@@ -313,6 +313,8 @@ router.post('/appointments/:reference/decision', async (req, res) => {
         'start_session',
         'undo_start_session',
         'skip_queue',
+        'long_visit',
+        'single_visit',
       ]),
       reason: z.string().trim().max(250).optional(),
       date: dateSchema.optional(),
@@ -821,6 +823,7 @@ router.post('/manual-booking', async (req, res) => {
   const arrivedNow = Boolean(rawBody.arrivedNow);
   const bypassDailyCapacity = Boolean(rawBody.bypassDailyCapacity);
   const allowOverlap = Boolean(rawBody.allowOverlap);
+  const longVisit = Boolean(rawBody.longVisit);
   const requestedAge =
     typeof rawBody.age === 'number'
       ? rawBody.age
@@ -831,6 +834,7 @@ router.post('/manual-booking', async (req, res) => {
   delete rawBody.arrivedNow;
   delete rawBody.bypassDailyCapacity;
   delete rawBody.allowOverlap;
+  delete rawBody.longVisit;
   delete rawBody.channel;
   delete rawBody.onlineChannelType;
   delete rawBody.age;
@@ -855,6 +859,7 @@ router.post('/manual-booking', async (req, res) => {
   const result = await createBooking(data, key, matchedUserId, {
     autoConfirm: true,
     allowOverlap,
+    longVisit,
     bypassPatientDailyLimit: true,
     bypassDailyCapacity,
     checkedInNow: arrivedNow,
@@ -870,7 +875,7 @@ router.post('/manual-booking', async (req, res) => {
     result.appointment.age = requestedAge;
     if (matchedUserId) {
       await User.updateOne(
-        { _id: matchedUserId, age: { $in: [null, undefined] } },
+        { _id: matchedUserId, age: null },
         { $set: { age: requestedAge } },
       );
     }

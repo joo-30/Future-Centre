@@ -90,7 +90,7 @@ export function RescheduleDialog({
                 onClick={() => setTime(s.time)}
                 aria-pressed={time === s.time}
               >
-                {timeLabel(s.time)}
+                {s.turnNumber ? `حوالي ${timeLabel(s.time)}` : timeLabel(s.time)}
               </button>
             ))}
         </div>

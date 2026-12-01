@@ -121,7 +121,13 @@ function getDonutSlicePath(
 ): string {
   const rad = Math.PI / 180;
   let angleDiff = endAngle - startAngle;
-  if (angleDiff >= 359.99) angleDiff = 359.99;
+  // A single service is 100% of the ring. An SVG arc whose start and end points are equal
+  // (as they become after rounding) is not drawn at all, so draw the full ring as two halves.
+  if (angleDiff >= 359.5) {
+    const ring = (r: number, sweep: 0 | 1) =>
+      `M ${cx} ${cy - r} A ${r} ${r} 0 1 ${sweep} ${cx} ${cy + r} A ${r} ${r} 0 1 ${sweep} ${cx} ${cy - r} Z`;
+    return `${ring(rOuter, 1)} ${ring(rInner, 0)}`;
+  }
   const actualEndAngle = startAngle + angleDiff;
 
   const x1 = cx + rOuter * Math.cos(startAngle * rad);
@@ -262,26 +268,30 @@ export function AdminAnalytics() {
   // 3. Subscriptions & Patients
   const activeSubs = overview?.activeSubscriptionsCount || (data?.week.subscriptionsActive ?? 0);
   const expiringSubs = overview?.expiringSubscriptionsCount || 0;
-  const newSubs = effectiveRange === 'month'
-    ? (data?.week.subscriptionsStarted ? data.week.subscriptionsStarted * 4 : 8)
-    : (data?.week.subscriptionsStarted ?? 0);
+  const newSubs = period?.subscriptionsStarted ?? data?.week.subscriptionsStarted ?? 0;
 
   // 4. Capacity & Working Hours (Dynamic by Period)
   const scheduledMinutes = useMemo(() => {
     if (period) return period.scheduledMinutes;
-    if (effectiveRange === 'today') return 360;
     return data?.week.days.reduce((sum, day) => sum + day.scheduledMinutes, 0) ?? 0;
-  }, [period, effectiveRange, data]);
+  }, [period, data]);
 
   const visitMinutes = useMemo(() => {
     if (period) return period.visitMinutes;
-    if (effectiveRange === 'today') return totalCompleted * 35;
     return data?.week.days.reduce((sum, day) => sum + day.visitMinutes, 0) ?? 0;
-  }, [period, effectiveRange, totalCompleted, data]);
+  }, [period, data]);
 
-  const capacityUtilization = scheduledMinutes > 0
-    ? Math.min(100, Math.round((visitMinutes / scheduledMinutes) * 100))
-    : (totalCompleted > 0 ? 75 : 0);
+  // Turn mode: occupancy = booked cases ÷ available turns. Otherwise: visit minutes ÷ working minutes.
+  const turnCapacityTotal = useMemo(() => {
+    if (period) return period.turnCapacity ?? 0;
+    return data?.week.days.reduce((sum, day) => sum + (day.turnCapacity ?? 0), 0) ?? 0;
+  }, [period, data]);
+
+  const capacityUtilization = turnCapacityTotal > 0
+    ? Math.min(100, Math.round((totalBooked / turnCapacityTotal) * 100))
+    : scheduledMinutes > 0
+      ? Math.min(100, Math.round((visitMinutes / scheduledMinutes) * 100))
+      : 0;
 
   const activeWorkDays = useMemo(() => {
     if (period?.days) return period.days.filter((d) => d.scheduledMinutes > 0).length;
@@ -618,9 +628,19 @@ export function AdminAnalytics() {
                   <div className="kpi-progress-fill is-emerald" style={{ width: `${capacityUtilization}%` }} />
                 </div>
                 <div className="kpi-sub-breakdown">
-                  <span>{hours(visitMinutes)} كشوفات منفذة</span>
-                  <span className="dot-sep">•</span>
-                  <span>{hours(scheduledMinutes)} مجدول</span>
+                  {turnCapacityTotal > 0 ? (
+                    <>
+                      <span>{totalBooked} حالة محجوزة</span>
+                      <span className="dot-sep">•</span>
+                      <span>من {turnCapacityTotal} دور متاح</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{hours(visitMinutes)} كشوفات منفذة</span>
+                      <span className="dot-sep">•</span>
+                      <span>{hours(scheduledMinutes)} مجدول</span>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="kpi-footer-badge is-neutral">
@@ -791,6 +811,7 @@ export function AdminAnalytics() {
                         key={idx}
                         d={slice.path}
                         fill={slice.color}
+                        fillRule="evenodd"
                         className="donut-slice-path"
                       >
                         <title>{`${slice.title}: ${slice.booked} مواعيد (${slice.percentage}%)`}</title>

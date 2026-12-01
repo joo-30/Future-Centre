@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Save, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CalendarRange, Clock, ListOrdered, Save, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { ErrorState, Loading } from '../../../components/ui';
+import { today } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
+import { AdvancedCapacityModal } from '../appointments/AdvancedCapacityModal';
 import { ConsoleTitle } from '../components/ConsoleTitle';
 import { Notice } from '../components/Notice';
-import { ScheduleEditor } from './ScheduleEditor';
+import { ScheduleEditor, type TurnLimits } from './ScheduleEditor';
 
 export function AdminSchedule() {
   const queryClient = useQueryClient();
@@ -14,6 +16,22 @@ export function AdminSchedule() {
     queryKey: ['admin', 'scheduling-durations'],
     queryFn: adminApi.schedulingDurations,
   });
+  const capacityQuery = useQuery({
+    queryKey: ['admin', 'capacity', 14],
+    queryFn: () => adminApi.capacity(14),
+  });
+  const [capacityModal, setCapacityModal] = useState<null | 'weekly' | 'specific' | 'slots'>(null);
+
+  const dailyLimit = capacityQuery.data?.dailyLimit;
+  const turnsOn = Boolean(dailyLimit?.enabled);
+  const turns = useMemo<TurnLimits | undefined>(() => {
+    if (!dailyLimit) return undefined;
+    const fallback = dailyLimit.maxPatients || 12;
+    return {
+      enabled: Boolean(dailyLimit.enabled),
+      limitFor: (weekday) => Number(dailyLimit.weekdayLimits?.[String(weekday)]) || fallback,
+    };
+  }, [dailyLimit]);
 
   const [bufferDraft, setBufferDraft] = useState<number>(0);
   const [plannedDrafts, setPlannedDrafts] = useState<Record<string, number>>({});
@@ -61,18 +79,56 @@ export function AdminSchedule() {
     <>
       <ConsoleTitle
         title="أوقات العمل والتوافر"
-        description="حددي أيام العمل والاستراحات والمدد التخطيطية للمواعيد بدون حد يومي ثابت."
+        description="أيام العمل والاستراحات وعدد الحالات في كل يوم. السيستم بيقسم ساعات اليوم على عدد الحالات ويطلّع الأدوار تلقائياً."
+      />
+
+      {/* One place for the day's setup: the turn system lives next to the hours it divides. */}
+      {capacityQuery.data && (
+        <section className="console-panel schedule-turns-card">
+          <div className="schedule-turns-head">
+            <span className="schedule-turns-icon" aria-hidden="true">
+              <ListOrdered size={20} />
+            </span>
+            <div>
+              <h2>{turnsOn ? 'نظام الأدوار شغّال' : 'نظام الأدوار متوقف'}</h2>
+              <p>
+                {turnsOn
+                  ? 'كل يوم بيتقسم على عدد حالاته، وكل حالة ليها دور ووقت تقريبي. الموقع والعيادة بيحجزوا من نفس الأدوار، فمفيش تضارب.'
+                  : 'دلوقتي كل حجز بيقفل مدة الخدمة كاملة (مثلاً 45 دقيقة)، فاليوم بيوسع حالات أقل بكتير. فعّلي نظام الأدوار علشان اليوم يتقسم على عدد الحالات.'}
+              </p>
+            </div>
+          </div>
+          <div className="schedule-turns-actions">
+            <button type="button" className="btn" onClick={() => setCapacityModal('weekly')}>
+              <CalendarRange size={16} aria-hidden="true" />
+              <span>عدد حالات كل يوم</span>
+            </button>
+            <button type="button" className="btn outline" onClick={() => setCapacityModal('specific')}>
+              <span>عدد حالات تاريخ معيّن</span>
+            </button>
+            <button type="button" className="btn outline" onClick={() => setCapacityModal('slots')}>
+              <span>{turnsOn ? 'إعدادات نظام الأدوار' : 'تفعيل نظام الأدوار'}</span>
+            </button>
+          </div>
+        </section>
+      )}
+      <AdvancedCapacityModal
+        open={capacityModal !== null}
+        onClose={() => setCapacityModal(null)}
+        selectedAgendaDate={today()}
+        initialTab={capacityModal || 'weekly'}
+        onSaved={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] })}
       />
       {scheduleQuery.isPending ? (
         <Loading />
       ) : scheduleQuery.error || !scheduleQuery.data ? (
         <ErrorState message={scheduleQuery.error?.message || 'تعذر تحميل الجدول.'} />
       ) : (
-        <ScheduleEditor initial={scheduleQuery.data} />
+        <ScheduleEditor initial={scheduleQuery.data} turns={turns} />
       )}
 
-      {/* Planning Duration & Safety Buffer Settings */}
-      {durationsQuery.data && (
+      {/* Duration-based settings only matter when the turn system is off. */}
+      {durationsQuery.data && capacityQuery.data && !turnsOn && (
         <section
           className="panel"
           style={{

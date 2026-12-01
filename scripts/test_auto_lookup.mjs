@@ -8,7 +8,7 @@ async function testAutoLookup() {
   const page = await context.newPage();
 
   // Book directly via API for date 2026-11-12
-  const res = await fetch('http://127.0.0.1:5001/api/appointments', {
+  const res = await fetch('http://127.0.0.1:5000/api/appointments', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

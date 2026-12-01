@@ -13,6 +13,7 @@ import { DoctorShift } from '../src/models/doctor-shift.model.js';
 import { Reservation } from '../src/models/reservation.model.js';
 import { User } from '../src/models/user.model.js';
 import { seed } from '../src/seed.js';
+import { startDoctorShift } from '../src/services/operations/doctor-shift.service.js';
 
 const dbName = 'future_center_ops_test_' + Date.now();
 const uri = `mongodb://127.0.0.1:27027/${dbName}?replicaSet=future-center`;
@@ -448,6 +449,8 @@ describe('Phase 1: Clinic Time & Operations Management Engine', () => {
       },
     ]);
 
+    // Live estimates start once the doctor has arrived ("الدكتورة وصلت").
+    await startDoctorShift(testDate);
     const res = await request(app)
       .get(`/api/admin/operations/waiting-predictions?date=${testDate}`)
       .set('X-Admin-Key', config.ADMIN_API_KEY);

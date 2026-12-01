@@ -27,6 +27,27 @@ interface DoctorShiftBarProps {
   onOpenPauseModal: () => void;
   onResumeShift: () => Promise<void>;
   isBusy: boolean;
+  /** Earliest booked time today ("HH:MM"), used to show how late the doctor is. */
+  firstBookedTime?: string;
+}
+
+/** Minute of day in Cairo for an instant. */
+function cairoMinute(ms: number) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(ms));
+  const h = Number(parts.find((p) => p.type === 'hour')?.value || 0) % 24;
+  const m = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  return h * 60 + m;
+}
+
+function clockLabel(minute: number) {
+  const h = Math.floor(minute / 60);
+  const m = minute % 60;
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`;
 }
 
 export function DoctorShiftBar({
@@ -38,21 +59,33 @@ export function DoctorShiftBar({
   onOpenPauseModal,
   onResumeShift,
   isBusy,
+  firstBookedTime,
 }: DoctorShiftBarProps) {
   const [showDriftBreakdown, setShowDriftBreakdown] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
 
+  // Tick while paused (pause timer) and while waiting for the doctor (lateness counter).
+  const waitingForDoctor = !shift?.startedAt;
   useEffect(() => {
-    if (!shift?.isPaused) return;
-    const interval = setInterval(() => setNowMs(Date.now()), 5000);
+    if (!shift?.isPaused && !waitingForDoctor) return;
+    const interval = setInterval(() => setNowMs(Date.now()), 15000);
     return () => clearInterval(interval);
-  }, [shift?.isPaused]);
+  }, [shift?.isPaused, waitingForDoctor]);
 
   if (!isToday) return null;
 
   const isStarted = Boolean(shift?.startedAt);
   const isEnded = Boolean(shift?.endedAt);
   const isPaused = Boolean(shift?.isPaused);
+
+  const firstMinute = firstBookedTime
+    ? Number(firstBookedTime.split(':')[0]) * 60 + Number(firstBookedTime.split(':')[1] || 0)
+    : null;
+  // Before arrival: how late she is now. After arrival: how late she arrived.
+  const lateNow = !isStarted && firstMinute !== null ? cairoMinute(nowMs) - firstMinute : 0;
+  const arrivedMinute = shift?.startedAt ? cairoMinute(new Date(shift.startedAt).getTime()) : null;
+  const lateAtArrival =
+    arrivedMinute !== null && firstMinute !== null ? arrivedMinute - firstMinute : 0;
 
   let activePauseMinutes = 0;
   if (isPaused && shift?.currentPauseStartedAt) {
@@ -102,9 +135,27 @@ export function DoctorShiftBar({
                 ? 'انتهى عمل اليوم'
                 : isStarted
                 ? 'تعمل حالياً بالعيادة'
-                : 'لم يبدأ بعد'}
+                : 'لسه موصلتش'}
             </span>
           </div>
+
+          {!isStarted && lateNow > 0 && firstMinute !== null && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+              <AlertTriangle size={14} className="text-amber-600" />
+              <span>
+                أول ميعاد {clockLabel(firstMinute)} · متأخرة {lateNow} دقيقة. أوقات الدخول المتوقعة
+                هتتحسب أول ما تدوسي «الدكتورة وصلت».
+              </span>
+            </div>
+          )}
+
+          {isStarted && arrivedMinute !== null && lateAtArrival >= 5 && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
+              <span>
+                وصلت {clockLabel(arrivedMinute)} · بعد أول ميعاد بـ {lateAtArrival} دقيقة
+              </span>
+            </div>
+          )}
 
           {isPaused && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium animate-fadeIn">
@@ -208,7 +259,7 @@ export function DoctorShiftBar({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-xs sm:text-sm shadow-sm transition-all"
             >
               <Play size={14} />
-              <span>بدء عمل الدكتورة</span>
+              <span>الدكتورة وصلت</span>
             </button>
           ) : isEnded ? (
             <div className="flex items-center gap-2">

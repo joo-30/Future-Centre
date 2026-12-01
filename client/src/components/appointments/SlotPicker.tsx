@@ -63,7 +63,11 @@ export function SlotPicker({
                 onClick={() => onTime(s.time)}
                 aria-pressed={time === s.time}
               >
-                {timeLabel(s.time)}
+                {s.turnNumber
+                  ? admin
+                    ? `دور ${s.turnNumber} · ${timeLabel(s.time)}`
+                    : `حوالي ${timeLabel(s.time)}`
+                  : timeLabel(s.time)}
               </button>
             ))}
           {!availabilityQuery.data?.slots.some((s) => s.available) && (

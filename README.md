@@ -12,7 +12,7 @@ npm run dev
 ```
 
 - الموقع: http://127.0.0.1:5176
-- API: http://127.0.0.1:5001/api/health
+- API: http://127.0.0.1:5000/api/health
 - MongoDB الخاصة بالمشروع: `127.0.0.1:27027`، قاعدة `future_center` وreplica set باسم `future-center`.
 
 أداة التشغيل على Windows تستخدم MongoDB المثبتة على الجهاز، وتضع البيانات في `.local/mongo` وتربط الخدمة بـlocalhost فقط. لا تعدّل خدمة MongoDB أخرى. يُنشأ `.env` مرة واحدة بقيم عشوائية مستقلة للأسرار؛ لا يُعرض محتواه في السجل ولا يُضاف إلى Git. لإعداد مختلف، انسخ `.env.example` وعدّل `MONGODB_URI` والأسرار قبل التشغيل. عند وجود MongoDB في مكان آخر، عيّن `MONGOD_PATH` أو استخدم replica set خارجية عبر `MONGODB_URI`.

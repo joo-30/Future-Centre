@@ -151,6 +151,8 @@ export interface ExpenseBalanceInfo {
 export interface AnalyticsPeriodDay {
   date: string;
   scheduledMinutes: number;
+  /** Turn mode: number of bookable turns on this day (0 when closed or turn mode is off). */
+  turnCapacity?: number;
   completed: number;
   booked: number;
   visitMinutes: number;
@@ -184,6 +186,10 @@ export interface AnalyticsPeriod {
   services: { id: string; title: string; booked: number; completed: number }[];
   scheduledMinutes: number;
   visitMinutes: number;
+  /** Turn mode: total bookable turns in the period. */
+  turnCapacity?: number;
+  /** Subscriptions that started inside the period. */
+  subscriptionsStarted?: number;
   days: AnalyticsPeriodDay[];
 }
 
@@ -205,7 +211,14 @@ export interface ClinicAnalytics {
   };
   week: {
     received: number;
-    days: { date: string; scheduledMinutes: number; completed: number; booked?: number; visitMinutes: number }[];
+    days: {
+      date: string;
+      scheduledMinutes: number;
+      turnCapacity?: number;
+      completed: number;
+      booked?: number;
+      visitMinutes: number;
+    }[];
     subscriptionsStarted: number;
     subscriptionsActive: number;
   };

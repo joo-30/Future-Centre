@@ -6,9 +6,17 @@ import { Appointment } from '../../models/appointment.model.js';
 import { Clinic, type ClinicRecord } from '../../models/clinic.model.js';
 import { Expense } from '../../models/expense.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
-import { minutes } from '../../services/booking/policy.js';
+import { dayTurnGrid, isTurnMode, minutes } from '../../services/booking/policy.js';
 
 export const router = Router();
+
+/** Turn mode: bookable turns on a working day (the day's patient limit split over its hours). */
+function turnCapacity(clinic: ClinicRecord, date: DateTime, iso: string) {
+  if (!isTurnMode(clinic)) return 0;
+  const hours = clinic.hours.find((day) => day.weekday === date.weekday);
+  if (!hours?.open) return 0;
+  return dayTurnGrid(clinic, iso).grid.length;
+}
 
 function scheduledMinutes(clinic: ClinicRecord, date: DateTime, iso: string) {
   const hours = clinic.hours.find((day) => day.weekday === date.weekday);
@@ -206,6 +214,7 @@ router.get('/analytics', async (req, res) => {
     return {
       date: iso,
       scheduledMinutes: scheduledMinutes(clinic, day, iso),
+      turnCapacity: turnCapacity(clinic, day, iso),
       completed: visits.length,
       booked: dayAppts.length,
       visitMinutes: visits.reduce((sum, a) => sum + (a.duration || 0), 0),
@@ -248,6 +257,7 @@ router.get('/analytics', async (req, res) => {
         return {
           date: iso,
           scheduledMinutes: scheduledMinutes(clinic, day, iso),
+          turnCapacity: turnCapacity(clinic, day, iso),
           completed: visits.length,
           booked: dayAppts.length,
           visitMinutes: visits.reduce((sum, appointment) => sum + (appointment.duration || 0), 0),
@@ -281,6 +291,10 @@ router.get('/analytics', async (req, res) => {
       ),
       scheduledMinutes: periodDays.reduce((sum, d) => sum + d.scheduledMinutes, 0),
       visitMinutes: periodDays.reduce((sum, d) => sum + d.visitMinutes, 0),
+      turnCapacity: periodDays.reduce((sum, d) => sum + (d.turnCapacity || 0), 0),
+      subscriptionsStarted: subscriptions.filter(
+        (s) => s.startDate >= periodStart && s.startDate <= periodEnd,
+      ).length,
       days: periodDays,
     },
   };

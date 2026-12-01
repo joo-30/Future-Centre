@@ -15,13 +15,13 @@ export default defineConfig({
     include: ['react', 'react-dom', 'react-router-dom', 'lucide-react', '@gsap/react', 'gsap'],
   },
   server: {
-    host: true,
+    host: '127.0.0.1',
     port: 5176,
     strictPort: true,
     allowedHosts: true,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:5001',
+        target: 'http://127.0.0.1:5000',
         changeOrigin: true,
         timeout: 90000,
         proxyTimeout: 90000,

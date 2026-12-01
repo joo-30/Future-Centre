@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Touch-target floor for phones (WCAG 2.5.5: at least 44 × 44 px).
+   Loaded last so it can lift controls that were sized for a mouse.
+   Only min-height/min-width are raised: layouts, colors and text stay as designed.
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Inline text links in the footer and contact lists become full-height rows. */
+  .footer-link-item,
+  .footer-policies a,
+  .footer-credit a,
+  .contact-numbers a,
+  .awaiting-wa-link,
+  .btn-quick-wa,
+  .tc-cta-btn {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 44px !important;
+  }
+
+  /* Compact buttons that were 29–42 px tall. */
+  .weekday-customize-btn,
+  .btn-story-action,
+  .btn-outcome-action,
+  .forecast-range-btn,
+  .custom-timepicker-trigger,
+  .add-break-btn,
+  .topbar-zoom-toggle-btn {
+    min-height: 44px !important;
+  }
+
+  /* Square icon buttons. */
+  .cal-arrow-btn,
+  .weekday-stepper-btn,
+  .topbar-qr-scan-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* Footer policy links sat 20 px tall side by side; give them room to breathe. */
+  .footer-policies {
+    column-gap: 16px;
+  }
+}

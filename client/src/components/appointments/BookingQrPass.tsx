@@ -1,3 +1,4 @@
+import { TURN_ARRIVE_EARLY_MINUTES } from '@future/shared';
 import {
   Calendar,
   Check,
@@ -26,6 +27,8 @@ interface BookingQrPassProps {
   clinicAddress?: string;
   qrToken?: string;
   price?: number;
+  /** Turn-based scheduling: the patient's turn; the time then reads as approximate. */
+  turnNumber?: number | null;
 }
 
 export function BookingQrPass({
@@ -39,7 +42,14 @@ export function BookingQrPass({
   clinicAddress = 'كفر الزيات، شارع الجيش عند توكيل أورنج',
   qrToken,
   price,
+  turnNumber,
 }: BookingQrPassProps) {
+  const confirmedTurn = status === 'confirmed' && turnNumber ? turnNumber : null;
+  const timeText = confirmedTurn
+    ? `دور ${confirmedTurn} · حوالي ${timeLabel(time)}`
+    : turnNumber
+      ? `حوالي ${timeLabel(time)}`
+      : timeLabel(time);
   const [qrUrl, setQrUrl] = useState<string>('');
   const [generating, setGenerating] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -253,7 +263,7 @@ export function BookingQrPass({
 
       drawRow('اسم المريض:', name);
       drawRow('الخدمة الطبية:', serviceTitle);
-      drawRow('تاريخ الموعد:', `${dateLabel(date)} · ${timeLabel(time)}`, true);
+      drawRow('تاريخ الموعد:', `${dateLabel(date)} · ${timeText}`, true);
       if (phoneMasked) drawRow('رقم الهاتف:', phoneMasked);
       drawRow('مكان الكشف:', clinicAddress);
       ctx.restore();
@@ -505,7 +515,7 @@ export function BookingQrPass({
       </div>
       <div class="detail-row">
         <span class="label">الموعد:</span>
-        <strong class="val">${dateLabel(date)} · ${timeLabel(time)}</strong>
+        <strong class="val">${dateLabel(date)} · ${timeText}</strong>
       </div>
       ${priceHtml}
       ${phoneHtml}
@@ -648,9 +658,18 @@ export function BookingQrPass({
               <span>{dateLabel(date)}</span>
               <span className="bqp-dot">·</span>
               <Clock size={12} />
-              <span>{timeLabel(time)}</span>
+              <span>{timeText}</span>
             </span>
           </div>
+
+          {confirmedTurn ? (
+            <div className="bqp-detail-row">
+              <span className="bqp-label">الحضور:</span>
+              <span className="bqp-val">
+                قبل موعدك بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق، والدخول بالدور
+              </span>
+            </div>
+          ) : null}
 
           {price ? (
             <div className="bqp-detail-row">
@@ -789,7 +808,7 @@ export function BookingQrPass({
               </div>
               <div className="bqp-zoom-summary-item">
                 <span className="bqp-zoom-item-label">الموعد:</span>
-                <strong className="bqp-zoom-item-val">{dateLabel(date)} · {timeLabel(time)}</strong>
+                <strong className="bqp-zoom-item-val">{dateLabel(date)} · {timeText}</strong>
               </div>
               <div className="bqp-zoom-summary-item">
                 <span className="bqp-zoom-item-label">الخدمة:</span>

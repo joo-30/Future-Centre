@@ -29,6 +29,7 @@ import {
   type DailyLimitData,
   type DayCapacityStat,
 } from '../../../lib/portal-api';
+import { Link } from 'react-router-dom';
 import { ConsoleTitle } from '../components/ConsoleTitle';
 import { Notice } from '../components/Notice';
 import { CapacityAnalyticsCharts, RANGE_OPTIONS } from './CapacityAnalyticsCharts';
@@ -337,8 +338,12 @@ export function AdminCapacity() {
     <div className="admin-capacity-page">
       <ConsoleTitle
         title="الحد اليومي وسعة العيادة"
-        description="تحكم ذكي في السعة الاستيعابية اليومية لدكتورة د. رنا ياسر الشوري لمنع التكدس وضمان جودة الرعاية."
+        description="عدد الحالات في كل يوم. السيستم بيقسم ساعات اليوم على العدد ده ويطلّع أدوار الحجز للموقع والعيادة."
       />
+      <p className="capacity-hours-link">
+        ساعات العمل والاستراحات بتتظبط من <Link to="/admin/schedule">صفحة أوقات العمل</Link>، وهناك برضه
+        تشوفي طول الدور في كل يوم.
+      </p>
 
       <Notice message={success} />
       <Notice message={error} error />

@@ -3,14 +3,77 @@ import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import { ApiError } from '../../lib/api-error.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
-import { Clinic } from '../../models/clinic.model.js';
+import { Clinic, type ClinicRecord } from '../../models/clinic.model.js';
 import { Reservation } from '../../models/reservation.model.js';
 import { ServiceModel } from '../../models/service.model.js';
-import { cells, minutes, resolveBookingPlanning, slotPolicy, timeString } from './policy.js';
+import {
+  cells,
+  dayTurnGrid,
+  isTurnMode,
+  minutes,
+  resolveBookingPlanning,
+  resolveDayLimit,
+  slotPolicy,
+  timeString,
+} from './policy.js';
 import { expirePending } from './reservations.js';
 
+type ClinicDoc = ClinicRecord;
+
+/**
+ * Turn mode: one slot per turn. A turn is taken as soon as any booking (website, front
+ * desk, or an older duration-based booking) holds any minute inside it.
+ */
+async function buildTurnSlots(params: {
+  clinic: ClinicDoc;
+  date: string;
+  ignoreAppointment?: string;
+  allowPast?: boolean;
+  allowClosedDay?: boolean;
+}) {
+  const { clinic, date, ignoreAppointment, allowPast = false, allowClosedDay = false } = params;
+  const { grid, pace } = dayTurnGrid(clinic, date, { allowClosedDay });
+  const [locks, bookedCount] = await Promise.all([
+    Reservation.find({
+      provider: 'main',
+      date,
+      ...(ignoreAppointment
+        ? { appointmentId: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
+        : {}),
+    })
+      .select('minute')
+      .lean(),
+    Appointment.countDocuments({
+      date,
+      status: { $in: ['pending', 'confirmed', 'completed'] },
+      ...(ignoreAppointment
+        ? { _id: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
+        : {}),
+    }),
+  ]);
+  const taken = new Set(locks.map((l) => l.minute));
+  const slots: Availability['slots'] = grid.map((turn) => {
+    const time = timeString(turn.start);
+    const policy = slotPolicy(clinic, date, time, turn.end - turn.start, DateTime.now(), {
+      allowPast,
+      allowClosedDay,
+    });
+    const busy = cells(turn.start, turn.end).some((m) => taken.has(m));
+    return {
+      time,
+      endTime: timeString(turn.end),
+      turnNumber: turn.turnNumber,
+      available: policy.ok && !busy,
+      reason: busy ? 'booked' : policy.ok ? 'available' : policy.reason,
+      bookedCount: busy ? 1 : 0,
+      capacity: 1,
+    };
+  });
+  return { slots, bookedCount, pace };
+}
+
 async function buildUnifiedSlots(params: {
-  clinic: NonNullable<Awaited<ReturnType<typeof Clinic.findOne>>>;
+  clinic: ClinicDoc;
   serviceId: string;
   date: string;
   totalBookedMinutes: number;
@@ -128,6 +191,26 @@ async function buildUnifiedSlots(params: {
   return { slots, bookedCount: activeBookedCount };
 }
 
+
+function dailyCapacityFor(
+  clinic: ClinicDoc,
+  date: string,
+  bookedCount: number,
+): Availability['dailyCapacity'] {
+  if (!clinic.dailyLimit?.enabled) return undefined;
+  const limit = resolveDayLimit(clinic, date);
+  return {
+    limit,
+    remaining: Math.max(0, limit - bookedCount),
+    bookedCount,
+    isFull: bookedCount >= limit,
+    showToPatients: clinic.dailyLimit.showToPatients !== false,
+  };
+}
+
+const closedForCapacityMessage =
+  'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.';
+
 export async function availability(
   serviceId: string,
   date: string,
@@ -163,6 +246,7 @@ export async function availability(
   if (day < today || day > today.plus({ days: 90 }))
     throw new ApiError(400, 'INVALID_DATE', 'اختاري يومًا خلال التسعين يومًا القادمة.');
   const hours = clinic.hours.find((h) => h.weekday === day.weekday);
+  const turnMode = isTurnMode(clinic);
   if (!hours?.open)
     return {
       date,
@@ -171,44 +255,18 @@ export async function availability(
       slots: [],
       closed: true,
       planning,
+      mode: turnMode ? 'turns' : 'duration',
       message: 'المركز مغلق في هذا اليوم. اختاري يومًا آخر.',
     };
 
-  // Optional Daily Capacity Limit (الإعداد الاختياري للحد اليومي)
-  let dailyCapacityInfo: Availability['dailyCapacity'] = undefined;
-  if (clinic.dailyLimit?.enabled) {
-    const weekdayKey = String(day.weekday);
-    const dateLimit =
-      clinic.dailyLimit.dateOverrides instanceof Map
-        ? clinic.dailyLimit.dateOverrides.get(date)
-        : clinic.dailyLimit.dateOverrides?.[date];
-    const weekdayLimit =
-      clinic.dailyLimit.weekdayLimits?.[weekdayKey] ??
-      (clinic.dailyLimit.weekdayLimits instanceof Map
-        ? clinic.dailyLimit.weekdayLimits.get(weekdayKey)
-        : undefined);
-    const limitForDay = Number(dateLimit) || Number(weekdayLimit) || clinic.dailyLimit.maxPatients || 12;
-
-    const bookedCount = await Appointment.countDocuments({
+  if (turnMode) {
+    const { slots, bookedCount, pace } = await buildTurnSlots({
+      clinic,
       date,
-      status: { $in: ['pending', 'confirmed', 'completed'] },
-      ...(ignoreAppointment
-        ? { _id: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
-        : {}),
+      ignoreAppointment,
     });
-
-    const isFull = bookedCount >= limitForDay;
-    const showToPatients = clinic.dailyLimit.showToPatients !== false;
-
-    dailyCapacityInfo = {
-      limit: limitForDay,
-      remaining: Math.max(0, limitForDay - bookedCount),
-      bookedCount,
-      isFull,
-      showToPatients,
-    };
-
-    if (isFull) {
+    const dailyCapacity = dailyCapacityFor(clinic, date, bookedCount);
+    if (dailyCapacity?.isFull)
       return {
         date,
         serviceId,
@@ -216,9 +274,47 @@ export async function availability(
         slots: [],
         closed: true,
         planning,
-        message:
-          clinic.dailyLimit.closedMessage ||
-          'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.',
+        mode: 'turns',
+        turnPaceMinutes: pace,
+        message: clinic.dailyLimit?.closedMessage || closedForCapacityMessage,
+        dailyCapacity,
+      };
+    return {
+      date,
+      serviceId,
+      timezone: clinic.timezone,
+      slots,
+      closed: false,
+      planning,
+      mode: 'turns',
+      turnPaceMinutes: pace,
+      message: slots.some((s) => s.available)
+        ? 'اختاري دورك. الوقت الظاهر تقريبي لدخولك.'
+        : 'لا توجد أدوار متاحة في هذا اليوم. اختاري يومًا آخر.',
+      dailyCapacity,
+    };
+  }
+
+  // Optional Daily Capacity Limit (الإعداد الاختياري للحد اليومي)
+  let dailyCapacityInfo: Availability['dailyCapacity'] = undefined;
+  if (clinic.dailyLimit?.enabled) {
+    const bookedCount = await Appointment.countDocuments({
+      date,
+      status: { $in: ['pending', 'confirmed', 'completed'] },
+      ...(ignoreAppointment
+        ? { _id: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
+        : {}),
+    });
+    dailyCapacityInfo = dailyCapacityFor(clinic, date, bookedCount);
+    if (dailyCapacityInfo?.isFull) {
+      return {
+        date,
+        serviceId,
+        timezone: clinic.timezone,
+        slots: [],
+        closed: true,
+        planning,
+        message: clinic.dailyLimit.closedMessage || closedForCapacityMessage,
         dailyCapacity: dailyCapacityInfo,
       };
     }
@@ -243,6 +339,7 @@ export async function availability(
     slots,
     closed: false,
     planning,
+    mode: 'duration',
     message: slots.some((s) => s.available)
       ? 'اختاري وقتًا متاحًا.'
       : 'لا توجد أوقات متاحة في هذا اليوم. اختاري يومًا آخر.',
@@ -269,6 +366,29 @@ export async function adminManualAvailability(serviceId: string, date: string): 
   };
 
   const hours = clinic.hours.find((h) => h.weekday === day.weekday);
+  const closedMessage = 'اليوم عطلة أسبوعية (متاح للتسجيل الإداري عند اللزوم).';
+
+  if (isTurnMode(clinic)) {
+    const { slots, bookedCount, pace } = await buildTurnSlots({
+      clinic,
+      date,
+      allowPast: false,
+      allowClosedDay: !hours?.open,
+    });
+    return {
+      date,
+      serviceId,
+      timezone: clinic.timezone,
+      slots,
+      closed: !hours?.open,
+      planning,
+      mode: 'turns',
+      turnPaceMinutes: pace,
+      message: hours?.open ? 'اختر دور المريض.' : closedMessage,
+      dailyCapacity: dailyCapacityFor(clinic, date, bookedCount),
+    };
+  }
+
   const openHours = clinic.hours.find((h) => h.open);
   const dayStartMin = hours?.open
     ? minutes(hours.start)
@@ -292,28 +412,6 @@ export async function adminManualAvailability(serviceId: string, date: string): 
     allowClosedDay: !hours?.open,
   });
 
-  let dailyCapacityInfo: Availability['dailyCapacity'] = undefined;
-  if (clinic.dailyLimit?.enabled) {
-    const weekdayKey = String(day.weekday);
-    const dateLimit =
-      clinic.dailyLimit.dateOverrides instanceof Map
-        ? clinic.dailyLimit.dateOverrides.get(date)
-        : clinic.dailyLimit.dateOverrides?.[date];
-    const weekdayLimit =
-      clinic.dailyLimit.weekdayLimits?.[weekdayKey] ??
-      (clinic.dailyLimit.weekdayLimits instanceof Map
-        ? clinic.dailyLimit.weekdayLimits.get(weekdayKey)
-        : undefined);
-    const limitForDay = Number(dateLimit) || Number(weekdayLimit) || clinic.dailyLimit.maxPatients || 12;
-    dailyCapacityInfo = {
-      limit: limitForDay,
-      remaining: Math.max(0, limitForDay - dailyBookedCount),
-      bookedCount: dailyBookedCount,
-      isFull: dailyBookedCount >= limitForDay,
-      showToPatients: clinic.dailyLimit.showToPatients !== false,
-    };
-  }
-
   return {
     date,
     serviceId,
@@ -321,8 +419,9 @@ export async function adminManualAvailability(serviceId: string, date: string): 
     slots,
     closed: !hours?.open,
     planning,
-    message: hours?.open ? 'اختر وقت الموعد.' : 'اليوم عطلة أسبوعية (متاح للتسجيل الإداري عند اللزوم).',
-    dailyCapacity: dailyCapacityInfo,
+    mode: 'duration',
+    message: hours?.open ? 'اختر وقت الموعد.' : closedMessage,
+    dailyCapacity: dailyCapacityFor(clinic, date, dailyBookedCount),
   };
 }
 

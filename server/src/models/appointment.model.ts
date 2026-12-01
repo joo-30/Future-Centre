@@ -23,6 +23,8 @@ export interface AppointmentRecord {
   bookedDurationMinutes?: number;
   bookingSource?: BookingSource;
   overlapOverridden?: boolean;
+  turnNumber?: number | null;
+  turnSpan?: number;
   price: number | null;
   name: string;
   phone: string;
@@ -73,6 +75,8 @@ const apptSchema = new Schema<AppointmentRecord>(
     bookedDurationMinutes: { type: Number, default: null },
     bookingSource: { type: String, enum: ['website', 'admin'], default: 'website', index: true },
     overlapOverridden: { type: Boolean, default: false },
+    turnNumber: { type: Number, default: null },
+    turnSpan: { type: Number, default: 1 },
     price: Number,
     name: String,
     phone: { type: String, select: false },

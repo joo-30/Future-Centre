@@ -20,7 +20,7 @@ for (const p of envPaths) {
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   HOST: z.string().default('127.0.0.1'),
-  PORT: z.coerce.number().int().default(5001),
+  PORT: z.coerce.number().int().default(5000),
   CLIENT_ORIGIN: z.url().default('http://localhost:5176'),
   PUBLIC_ORIGIN: z.url().default('http://localhost:5176'),
   MONGODB_URI: z.string().min(1),

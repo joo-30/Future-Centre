@@ -54,9 +54,17 @@ export interface Availability {
     reason: 'available' | 'booked' | 'blocked' | 'past';
     bookedCount?: number;
     capacity?: number;
+    /** Turn-based scheduling: the turn number this time belongs to. */
+    turnNumber?: number;
+    /** Turn-based scheduling: when this turn ends (start of the next one). */
+    endTime?: string;
   }[];
   closed: boolean;
   message: string;
+  /** 'turns' when the day is divided into numbered turns from the daily limit. */
+  mode?: 'turns' | 'duration';
+  /** Average minutes between turns on this day (turn mode only). */
+  turnPaceMinutes?: number;
   planning?: {
     plannedDurationMinutes: number;
     safetyBufferMinutes: number;
@@ -92,6 +100,10 @@ export interface AppointmentPublic {
   bookedDurationMinutes?: number;
   bookingSource?: BookingSource;
   overlapOverridden?: boolean;
+  /** Turn-based scheduling: the patient's turn number for the day. */
+  turnNumber?: number | null;
+  /** Turn-based scheduling: 2 for a long visit holding two consecutive turns. */
+  turnSpan?: number;
   status: AppointmentStatus;
   firstName: string;
   phoneMasked: string;
@@ -108,6 +120,8 @@ export interface AppointmentPublic {
   sessionEndedAt?: string | null;
   actualDurationMinutes?: number | null;
   queueOrder?: number | null;
+  /** Waiting-room order: manual order when set, otherwise the booked turn time (epoch ms). */
+  queueSortKey?: number;
   driftAnalysis?: AppointmentDriftAnalysis;
   waitingPrediction?: WaitingPrediction;
   channel?: ConsultationChannel;
@@ -252,6 +266,8 @@ export interface WaitingPrediction {
   note?: string;
   confidence: 'high' | 'medium' | 'estimated';
   isDynamicEstimate: true;
+  /** Today, before the doctor has arrived: no live estimate yet, the booked time is shown. */
+  awaitingDoctor?: boolean;
 }
 
 export interface ClinicOperationalStatus {

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 const [action, reference, ...rest] = process.argv.slice(2);
-const base = `http://127.0.0.1:${process.env.PORT || 5001}/api/admin`;
+const base = `http://127.0.0.1:${process.env.PORT || 5000}/api/admin`;
 const headers = {
   'X-Admin-Key': process.env.ADMIN_API_KEY || '',
   'Content-Type': 'application/json',

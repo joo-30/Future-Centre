@@ -272,19 +272,14 @@ export function Tracking() {
         {/* Single Smart Unified Search Box (UI/UX Pro Max) */}
         <div className="tracking-lookup-box">
           <div className="lookup-unified-header">
-            <div className="lookup-unified-badge">
-              <CheckCircle2 size={14} />
-              <span>البحث الذكي الموحد</span>
-            </div>
-            <h2>استعلام فوري عن تفاصيل الموعد</h2>
-            <p>أدخلي رقم هاتفكِ المسجل أو كود الحجز للوصول لموعدكِ وتذكرتكِ الرقمية فوراً.</p>
+            <h2>تابعي موعدكِ</h2>
+            <p>اكتبي رقم موبايلكِ اللي حجزتي بيه، أو كود الحجز اللي وصلكِ، وهتلاقي موعدكِ وتذكرتكِ.</p>
           </div>
 
           <form onSubmit={handleLookupSubmit} className="lookup-unified-form">
             <div className="lookup-unified-field">
               <label htmlFor="track-unified-input" className="lookup-unified-label">
-                <span>رقم الهاتف أو كود الحجز (4 أرقام)</span>
-                <span className="lookup-label-tag">حقل ذكي موحد</span>
+                <span>رقم الموبايل أو كود الحجز</span>
               </label>
 
               <div className="lookup-field-wrapper">
@@ -298,8 +293,9 @@ export function Tracking() {
                       setLookupQuery(e.target.value);
                       setLookupError('');
                     }}
-                    placeholder="اكتبي رقم الهاتف المسجل أو كود الحجز"
+                    placeholder="مثال: 01012345678 أو 4466"
                     dir="auto"
+                    inputMode="tel"
                     autoComplete="tel"
                     autoFocus
                     required
@@ -876,6 +872,7 @@ export function Tracking() {
               status={a.status}
               clinicAddress={catalog?.clinic.address}
               qrToken={a.qrToken}
+              turnNumber={a.turnNumber}
               price={svcPrice || undefined}
             />
 

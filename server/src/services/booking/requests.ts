@@ -8,10 +8,17 @@ import { hash } from '../../lib/crypto.js';
 import { tokenFor } from '../../lib/tracking-tokens.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
 import { Clinic } from '../../models/clinic.model.js';
-import { Reservation } from '../../models/reservation.model.js';
 import { ServiceModel } from '../../models/service.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
-import { minutes, resolveBookingPlanning, slotPolicy } from './policy.js';
+import {
+  dayTurnGrid,
+  isTurnMode,
+  minutes,
+  resolveBookingPlanning,
+  resolveTurnRange,
+  slotPolicy,
+  timeString,
+} from './policy.js';
 import { expirePending, reserve } from './reservations.js';
 
 async function generateAppointmentReference(session?: mongoose.ClientSession): Promise<string> {
@@ -48,6 +55,8 @@ export async function createBooking(
     checkedInNow?: boolean;
     actor?: string;
     bookingSource?: 'website' | 'admin';
+    /** Turn mode: hold two consecutive turns for an expected long visit. */
+    longVisit?: boolean;
   },
 ) {
   await expirePending();
@@ -55,7 +64,15 @@ export async function createBooking(
   const allowOverlap = Boolean(options?.allowOverlap);
   const checkedInNow = Boolean(options?.checkedInNow);
   const keyHash = hash(idempotencyKey);
-  const payloadHash = hash(JSON.stringify({ data, userId: userId || null, autoConfirm, allowOverlap }));
+  const payloadHash = hash(
+    JSON.stringify({
+      data,
+      userId: userId || null,
+      autoConfirm,
+      allowOverlap,
+      ...(options?.longVisit ? { longVisit: true } : {}),
+    }),
+  );
   const existing = async () =>
     Appointment.findOne({ idempotencyHash: keyHash })
       .select('+idempotencyHash +payloadHash +phone')
@@ -168,14 +185,41 @@ export async function createBooking(
         }
       }
 
-      const { plannedDurationMinutes, safetyBufferMinutes, totalBookedMinutes } =
-        resolveBookingPlanning(service, clinic);
-      const start = minutes(data.time);
-      const end = start + totalBookedMinutes;
-      const slotCapacity = Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1);
+      const planned = resolveBookingPlanning(service, clinic);
+      let { plannedDurationMinutes, safetyBufferMinutes, totalBookedMinutes } = planned;
+      let start = minutes(data.time);
+      let end = start + totalBookedMinutes;
+      let slotCapacity = Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1);
       const isAdminBooking = options?.actor === 'admin' || options?.bookingSource === 'admin';
       const bookingSource: 'website' | 'admin' =
         options?.bookingSource || (isAdminBooking ? 'admin' : 'website');
+
+      // Turn mode: the booking holds one whole turn (two for a long visit), one patient per turn.
+      let turnNumber: number | null = null;
+      let turnSpan = 1;
+      if (isTurnMode(clinic)) {
+        const { grid, pace } = dayTurnGrid(clinic, data.date, { allowClosedDay: isAdminBooking });
+        const turn = resolveTurnRange(grid, start, {
+          exact: !isAdminBooking,
+          longVisit: Boolean(options?.longVisit),
+        });
+        if (turn) {
+          // A walk-in entered at 3:07 keeps 3:07 as its time but holds the whole 3:00 turn.
+          turnNumber = turn.turnNumber;
+          turnSpan = turn.span;
+          start = turn.start;
+          end = turn.end;
+        } else if (!isAdminBooking) {
+          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'هذا الدور غير متاح. اختاري دورًا من القائمة.');
+        } else {
+          // Front desk entered a time outside every turn (e.g. late evening): hold one turn's length.
+          end = start + Math.max(5, Math.round(pace / 5) * 5 || totalBookedMinutes);
+        }
+        plannedDurationMinutes = end - start;
+        safetyBufferMinutes = 0;
+        totalBookedMinutes = end - start;
+        slotCapacity = 1;
+      }
 
       if (allowOverlap && isAdminBooking) {
         const day = DateTime.fromISO(data.date, { zone: clinic.timezone });
@@ -185,7 +229,7 @@ export async function createBooking(
         }
         await reserve(id, data.date, start, end, session, slotCapacity, true);
       } else {
-        const policy = slotPolicy(clinic, data.date, data.time, totalBookedMinutes, DateTime.now(), {
+        const policy = slotPolicy(clinic, data.date, timeString(start), end - start, DateTime.now(), {
           allowPast: isAdminBooking,
           allowClosedDay: isAdminBooking,
         });
@@ -225,6 +269,8 @@ export async function createBooking(
             bookedDurationMinutes: totalBookedMinutes,
             bookingSource,
             overlapOverridden: Boolean(allowOverlap && isAdminBooking),
+            turnNumber,
+            turnSpan,
             channel: 'clinic',
             price: service.price,
             name: data.name,

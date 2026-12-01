@@ -1,3 +1,4 @@
+import { TURN_ARRIVE_EARLY_MINUTES, turnPaceMinutes } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -28,12 +29,8 @@ const WEEKDAYS = [
 ] as const;
 
 const COMMON_PRESETS = [10, 15, 20, 25, 30, 35, 45] as const;
-const SLOT_INTERVALS = [
-  { val: 15, label: 'كل 15 دقيقة' },
-  { val: 20, label: 'كل 20 دقيقة' },
-  { val: 30, label: 'كل 30 دقيقة' },
-  { val: 45, label: 'كل 45 دقيقة' },
-] as const;
+/** Below this many minutes per turn the day is very likely to overrun. */
+const TIGHT_PACE_MINUTES = 12;
 
 export function AdvancedCapacityModal({
   open,
@@ -70,9 +67,36 @@ export function AdvancedCapacityModal({
   const [weeklyDraft, setWeeklyDraft] = useState<Record<string, number>>({});
   const [targetDate, setTargetDate] = useState<string>(selectedAgendaDate || today());
   const [targetLimit, setTargetLimit] = useState<number>(defaultLimit);
-  const [slotInterval, setSlotInterval] = useState<number>(45);
-  const [slotCapacity, setSlotCapacity] = useState<number>(1);
+  const [turnsEnabled, setTurnsEnabled] = useState<boolean>(true);
   const [saving, setSaving] = useState(false);
+
+  const clinicHours = capacityQuery.data?.clinicHours;
+  /** Minutes between turns for a weekday at a given limit; null when the day is closed. */
+  const paceFor = (weekday: number, limit: number) => {
+    const hours = clinicHours?.find((h) => h.weekday === weekday);
+    if (!hours?.open) return null;
+    const pace = turnPaceMinutes(hours, limit);
+    return pace ? Math.round(pace) : null;
+  };
+  const paceHint = (weekday: number, limit: number) => {
+    const pace = paceFor(weekday, limit);
+    if (pace === null) return null;
+    const tight = pace < TIGHT_PACE_MINUTES;
+    return (
+      <span
+        style={{
+          display: 'block',
+          marginTop: 4,
+          fontSize: '12px',
+          fontWeight: 700,
+          color: tight ? '#b45309' : '#475569',
+        }}
+      >
+        {tight ? '⚠️ ' : ''}دور كل {pace} دقيقة تقريبًا
+        {tight ? ' — اليوم غالبًا هيطوّل عن مواعيد العمل' : ''}
+      </span>
+    );
+  };
 
   useEffect(() => {
     if (dailyLimit) {
@@ -82,8 +106,7 @@ export function AdvancedCapacityModal({
           dailyLimit.weekdayLimits?.[String(w.id)] ?? defaultLimit;
       });
       setWeeklyDraft(wLimits);
-      setSlotInterval(dailyLimit.slotIntervalMinutes || 45);
-      setSlotCapacity(dailyLimit.slotCapacity || 1);
+      setTurnsEnabled(dailyLimit.enabled ?? true);
 
       // Target date draft
       const currentOverride = dailyLimit.dateOverrides?.[targetDate];
@@ -120,22 +143,17 @@ export function AdvancedCapacityModal({
   const saveCapacityAndClose = async (patch: {
     weekdayLimits?: Record<string, number>;
     dateOverrides?: Record<string, number>;
-    slotCapacity?: number;
-    slotIntervalMinutes?: number;
+    enabled?: boolean;
   }) => {
     if (!dailyLimit) return;
     setSaving(true);
     try {
       await adminApi.saveCapacity({
-        enabled: dailyLimit.enabled ?? true,
+        enabled: patch.enabled ?? dailyLimit.enabled ?? true,
         showToPatients: dailyLimit.showToPatients ?? true,
         maxPatients: dailyLimit.maxPatients || 12,
         weekdayLimits: patch.weekdayLimits ?? dailyLimit.weekdayLimits ?? {},
         dateOverrides: patch.dateOverrides ?? dailyLimit.dateOverrides ?? {},
-        ...(patch.slotCapacity !== undefined ? { slotCapacity: patch.slotCapacity } : {}),
-        ...(patch.slotIntervalMinutes !== undefined
-          ? { slotIntervalMinutes: patch.slotIntervalMinutes }
-          : {}),
         closedMessage: dailyLimit.closedMessage,
       });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
@@ -149,8 +167,7 @@ export function AdvancedCapacityModal({
 
   const handleSaveWeekly = () => saveCapacityAndClose({ weekdayLimits: weeklyDraft });
 
-  const handleSaveSlotPolicy = () =>
-    saveCapacityAndClose({ slotCapacity, slotIntervalMinutes: slotInterval });
+  const handleSaveTurns = () => saveCapacityAndClose({ enabled: turnsEnabled });
 
   const handleSaveSpecificDate = () => {
     if (!dailyLimit || !targetDate) return;
@@ -217,7 +234,7 @@ export function AdvancedCapacityModal({
               role="tab"
               aria-selected={tab === 'slots'}
             >
-              <span>فواصل المواعيد بالجدول</span>
+              <span>نظام الأدوار</span>
             </button>
           </div>
 
@@ -288,6 +305,7 @@ export function AdvancedCapacityModal({
                           <span className="status-unit">كشف متاح</span>
                         </div>
                       </div>
+                      {turnsEnabled && paceHint(w.id, currentVal)}
 
                       {/* Row 2: Tactile Stepper Row */}
                       <div className="weekly-stepper-row">
@@ -416,6 +434,7 @@ export function AdvancedCapacityModal({
                   حددي سعة الكشف المطلوبة لهذا اليوم بالتحديد:
                 </span>
 
+                {turnsEnabled && paceHint(targetDayLuxon, targetLimit)}
                 <div className="specific-stepper-cluster">
                   <div className="specific-stepper-row">
                     <button
@@ -472,60 +491,63 @@ export function AdvancedCapacityModal({
               <div className="specific-status-banner is-default">
                 <Sparkles size={18} />
                 <span>
-                  إعداد فاصل الفترات الأساسية في الجدول الموحد للموقع والسكرتيرة (تُحجز الخانات تلقائياً حسب المدة التخطيطية لكل خدمة + هامش الأمان، بدون أي حد يومي إجباري).
+                  السيستم بيقسم ساعات شغل اليوم على عدد حالات اليوم، وكل حالة بتاخد دور له وقت تقريبي
+                  (مثلًا 24 حالة من 1 لـ 9 = دور كل 20 دقيقة). الموقع والعيادة بيحجزوا من نفس الأدوار،
+                  فمستحيل اتنين ياخدوا نفس الدور. المريض بيشوف رقم دوره ووقته التقريبي، وبيتطلب منه
+                  يحضر قبلها بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق.
                 </span>
               </div>
 
               <div className="specific-controls-box">
-                <span className="specific-controls-label">1. الفاصل الزمني الأساسي بين المواعيد:</span>
-                <div className="specific-preset-pills" style={{ justifyContent: 'flex-start' }}>
-                  {SLOT_INTERVALS.map((opt) => (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      className={`specific-pill-btn ${slotInterval === opt.val ? 'is-active' : ''}`}
-                      onClick={() => setSlotInterval(opt.val)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
+                <label
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={turnsEnabled}
+                    onChange={(e) => setTurnsEnabled(e.target.checked)}
+                  />
+                  <span>تفعيل نظام الأدوار (عدد حالات اليوم يحدد الأدوار)</span>
+                </label>
+                {!turnsEnabled && (
+                  <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#b45309', fontWeight: 700 }}>
+                    بدون نظام الأدوار، كل حجز بيقفل مدة الخدمة كاملة (45 أو 30 دقيقة)، فاليوم بيوسع
+                    حالات أقل بكتير.
+                  </p>
+                )}
               </div>
 
-              <div className="specific-controls-box">
-                <span className="specific-controls-label">2. عدد الحالات المسموح بها في نفس التوقيت:</span>
-                <div className="specific-stepper-row">
-                  <button
-                    type="button"
-                    className="specific-step-btn"
-                    onClick={() => setSlotCapacity((prev) => Math.max(1, prev - 1))}
-                    aria-label="إنقاص"
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={slotCapacity}
-                    onChange={(e) => setSlotCapacity(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
-                    className="specific-step-input"
-                    dir="ltr"
-                  />
-                  <button
-                    type="button"
-                    className="specific-step-btn"
-                    onClick={() => setSlotCapacity((prev) => Math.min(10, prev + 1))}
-                    aria-label="زيادة"
-                  >
-                    <Plus size={18} />
-                  </button>
-                  <span className="specific-stepper-unit">حالة في نفس الفترة</span>
+              {turnsEnabled && (
+                <div className="specific-controls-box">
+                  <span className="specific-controls-label">الأدوار في كل يوم حسب عدد حالاته:</span>
+                  <div style={{ display: 'grid', gap: '6px', marginTop: '8px' }}>
+                    {WEEKDAYS.map((w) => {
+                      const limit = weeklyDraft[String(w.id)] ?? defaultLimit;
+                      const pace = paceFor(w.id, limit);
+                      return (
+                        <div
+                          key={w.id}
+                          style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '13px' }}
+                        >
+                          <strong>{w.name}</strong>
+                          <span
+                            style={{
+                              color: pace !== null && pace < TIGHT_PACE_MINUTES ? '#b45309' : '#334155',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {pace === null ? 'عطلة' : `${limit} حالة · دور كل ${pace} دقيقة`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+                    لو غيّرتي عدد حالات يوم بعد ما الحجز اتفتح، المحجوزين بيفضلوا على أوقاتهم، والأدوار
+                    الجديدة بتتحط في الأماكن الفاضية بس. الأفضل تحديد العدد قبل فتح الحجز.
+                  </p>
                 </div>
-                <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
-                  الوضع القياسي للعيادة هو حالة واحدة في نفس التوقيت (منع التداخل) مع فتح الموعد التالي مباشرة فور انتهاء المدة التخطيطية.
-                </p>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -598,11 +620,11 @@ export function AdvancedCapacityModal({
               <button
                 type="button"
                 disabled={saving}
-                onClick={handleSaveSlotPolicy}
+                onClick={handleSaveTurns}
                 className="acm-confirm-btn"
               >
                 <Check size={18} />
-                <span>{saving ? 'جاري الحفظ...' : 'اعتماد إعدادات مرونة المواعيد'}</span>
+                <span>{saving ? 'جاري الحفظ...' : 'اعتماد نظام الأدوار'}</span>
               </button>
               <button
                 type="button"

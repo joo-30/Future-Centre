@@ -1,4 +1,9 @@
-import { bookingSchema, type BookingData, type BookingInput } from '@future/shared';
+import {
+  bookingSchema,
+  TURN_ARRIVE_EARLY_MINUTES,
+  type BookingData,
+  type BookingInput,
+} from '@future/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -103,6 +108,9 @@ export function Booking() {
     refetchInterval: 20000,
     enabled: !!service,
   });
+  const turnMode = slots.data?.mode === 'turns';
+  // The turn number is only shown once the clinic confirms the booking.
+  const chosenTimeLabel = time ? (turnMode ? `حوالي ${timeLabel(time)}` : timeLabel(time)) : '';
   useEffect(() => {
     if (data && serviceId !== service?.id && service) setServiceId(service.id);
   }, [data, serviceId, service]);
@@ -385,7 +393,7 @@ export function Booking() {
                   <MapPin size={16} />
                   <span>
                     نوع الحضور: <strong>زيارة فعلية بمقر العيادة</strong> ·{' '}
-                    {data.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'} · يُرجى الوصول قبل الموعد بـ 15 إلى 30 دقيقة (وقت الوصول لا يغيّر موعد الدخول المحدد).
+                    {data.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'} · يُرجى الحضور قبل موعدك التقريبي بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق، والدخول بالدور.
                   </span>
                 </div>
                 <div ref={calendar} className="booking-calendar-card" tabIndex={-1} aria-label="اختيار اليوم والوقت">
@@ -570,6 +578,7 @@ export function Booking() {
                             disabled={!slot.available}
                             aria-pressed={time === slot.time}
                             aria-label={
+                              (turnMode ? 'حوالي ' : '') +
                               timeLabel(slot.time) +
                               ' · ' +
                               (slot.available
@@ -600,6 +609,12 @@ export function Booking() {
                           </button>
                         ))}
                       </div>
+                      {turnMode && slots.data.slots.some((s) => s.available) && (
+                        <p className="slot-note">
+                          الوقت الظاهر هو موعد دخولك التقريبي، وقد يتقدّم أو يتأخر دقائق قليلة حسب
+                          الكشوفات قبلك. يُرجى الحضور قبله بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق.
+                        </p>
+                      )}
                       {!slots.data.slots.some((s) => s.available) && (
                         <p className="slot-note">
                           لا يوجد وقت متاح. يمكنك اختيار يوم آخر من الأعلى.
@@ -617,7 +632,7 @@ export function Booking() {
                   <div className="booking-ticket-recap">
                     <div><span>قيمة الخدمة</span><strong>{formatPrice(service.price)}{service.price !== null && ' ج.م'}</strong></div>
                     <div><span>المدة التقديرية</span><strong>~ {service.duration} دقيقة</strong></div>
-                    <div><span>الموعد المختار</span><strong>{time ? dateLabel(date) + ' · ' + timeLabel(time) : 'اختاري الوقت'}</strong></div>
+                    <div><span>الموعد المختار</span><strong>{time ? dateLabel(date) + ' · ' + chosenTimeLabel : 'اختاري الوقت'}</strong></div>
                   </div>
                   <Button type="button" onClick={nextStep}>
                     {time ? 'متابعة لبيانات التواصل' : 'اختاري وقت الموعد'}
@@ -643,7 +658,7 @@ export function Booking() {
                       <MapPin size={13} /> {data.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'}
                     </span>
                     <br />
-                    {dateLabel(date)} · {time ? timeLabel(time) : 'لم يحدد الوقت'}
+                    {dateLabel(date)} · {time ? chosenTimeLabel : 'لم يحدد الوقت'}
                   </span>
                   <button type="button" className="link" onClick={() => {
                       setMobileStep(1);
@@ -788,7 +803,7 @@ export function Booking() {
                         <div className="review-val-tags">
                           {time ? (
                             <span className="review-tag is-highlight">
-                              <Clock size={12} /> الساعة {timeLabel(time)}
+                              <Clock size={12} /> {turnMode ? chosenTimeLabel : `الساعة ${timeLabel(time)}`}
                             </span>
                           ) : (
                             <span className="review-tag is-missing">

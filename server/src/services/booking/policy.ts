@@ -1,4 +1,10 @@
-import type { Availability, DayHours } from '@future/shared';
+import {
+  buildTurnGrid,
+  turnPaceMinutes,
+  type Availability,
+  type DayHours,
+  type TurnSlot,
+} from '@future/shared';
 import { DateTime } from 'luxon';
 import { ApiError } from '../../lib/api-error.js';
 import { type ClinicRecord } from '../../models/clinic.model.js';
@@ -74,6 +80,68 @@ export function slotPolicy(
   )
     return { ok: false, reason: 'blocked' };
   return { ok: true, reason: 'available' };
+}
+
+type LimitClinic = Pick<ClinicRecord, 'dailyLimit' | 'timezone'>;
+
+/** Patients allowed on `date`: date override, then weekday limit, then the default. */
+export function resolveDayLimit(clinic: LimitClinic, date: string): number {
+  const limits = clinic.dailyLimit;
+  if (!limits) return 12;
+  const weekday = String(DateTime.fromISO(date, { zone: clinic.timezone || 'Africa/Cairo' }).weekday);
+  const read = (source: unknown, key: string) =>
+    source instanceof Map ? source.get(key) : (source as Record<string, number> | undefined)?.[key];
+  return (
+    Number(read(limits.dateOverrides, date)) ||
+    Number(read(limits.weekdayLimits, weekday)) ||
+    Number(limits.maxPatients) ||
+    12
+  );
+}
+
+/**
+ * Turn mode is on whenever the clinic uses a daily patient limit: the day's working
+ * time is split evenly into that many turns, shared by website and front-desk bookings.
+ */
+export const isTurnMode = (clinic: Pick<ClinicRecord, 'dailyLimit'>) =>
+  Boolean(clinic.dailyLimit?.enabled);
+
+/**
+ * The turn grid for `date`. For a closed weekday the admin may still book; then the
+ * hours of the first open weekday are used, matching the manual-booking fallback.
+ */
+export function dayTurnGrid(
+  clinic: Pick<ClinicRecord, 'dailyLimit' | 'timezone' | 'hours'>,
+  date: string,
+  options?: { allowClosedDay?: boolean },
+): { grid: TurnSlot[]; pace: number; hours: DayHours | null } {
+  const day = DateTime.fromISO(date, { zone: clinic.timezone || 'Africa/Cairo' });
+  let hours = clinic.hours.find((h) => h.weekday === day.weekday) || null;
+  if (!hours?.open) hours = options?.allowClosedDay ? clinic.hours.find((h) => h.open) || null : null;
+  if (!hours) return { grid: [], pace: 0, hours: null };
+  const limit = resolveDayLimit(clinic, date);
+  return { grid: buildTurnGrid(hours, limit), pace: turnPaceMinutes(hours, limit), hours };
+}
+
+/**
+ * The time range a booking at `minute` holds in turn mode. Website bookings must start
+ * exactly on a turn; the front desk may enter any time inside a turn (a walk-in at 3:07
+ * takes the 3:00 turn). A long visit also holds the following turn.
+ */
+export function resolveTurnRange(
+  grid: TurnSlot[],
+  minute: number,
+  options: { exact: boolean; longVisit?: boolean },
+): { turnNumber: number; start: number; end: number; span: number } | null {
+  const idx = grid.findIndex((t) =>
+    options.exact ? t.start === minute : minute >= t.start && minute < t.end,
+  );
+  if (idx === -1) return null;
+  const turn = grid[idx];
+  const next = grid[idx + 1];
+  if (options.longVisit && next)
+    return { turnNumber: turn.turnNumber, start: turn.start, end: next.end, span: 2 };
+  return { turnNumber: turn.turnNumber, start: turn.start, end: turn.end, span: 1 };
 }
 
 export function validateHours(hours: DayHours[]) {

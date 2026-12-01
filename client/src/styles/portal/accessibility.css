@@ -42,14 +42,19 @@
   line-height: 1.4 !important;
 }
 
-/* Form Inputs & Selects: Comfortable height and clean borders */
-.clinic-console input[type="text"],
-.clinic-console input[type="tel"],
-.clinic-console input[type="number"],
-.clinic-console input[type="password"],
-.clinic-console input[type="date"],
-.clinic-console select,
-.clinic-console textarea {
+/* Form Inputs & Selects: Comfortable height and clean borders.
+   :where() keeps this a low-specificity default, so inputs with their own design
+   (search fields with an inline icon, steppers) keep their padding. */
+.clinic-console :where(
+  input[type="text"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="password"],
+  input[type="date"],
+  select,
+  textarea
+) {
   font-family: inherit !important;
   font-size: 14.5px !important;
   font-weight: 500 !important;
@@ -136,7 +141,9 @@
 /* ==========================================================================
    2. LAPTOP VIEWPORTS AT 110% ZOOM (Screen Width: 1025px - 1440px)
    ========================================================================== */
-@media (max-width: 1440px) {
+/* Laptops only: below 1025px the sidebar becomes a drawer (mobile.css), so these
+   fixed sidebar widths and offsets must not apply there. */
+@media (min-width: 1025px) and (max-width: 1440px) {
   /* Give main content 28px more width by optimizing sidebar */
   .console-sidebar {
     width: 264px !important;
@@ -334,15 +341,28 @@
   color: #065f46;
 }
 
+/* A setting, not an alert: the "on" state is a quiet tint, not a saturated green fill. */
 .topbar-zoom-toggle-btn.is-active {
-  background: #059669;
-  border-color: #059669;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
 }
 
-.topbar-zoom-toggle-btn.is-active svg {
-  color: #ffffff;
+.topbar-zoom-toggle-btn:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .topbar-zoom-toggle-btn {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+  .topbar-zoom-toggle-btn .zoom-label {
+    display: none;
+  }
 }
 
 /* Screen Reader and Accessibility Motion Preferences */

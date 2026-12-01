@@ -117,6 +117,7 @@ export function AppointmentActions({
             phoneMasked={a.phoneMasked}
             status={a.status}
             qrToken={a.qrToken}
+            turnNumber={a.turnNumber}
           />
         ) : mode === 'cancel' ? (
           <p>سيصبح الوقت متاحًا للآخرين بعد الإلغاء.</p>

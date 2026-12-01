@@ -7,6 +7,7 @@ import type {
   ClinicAnalytics,
   ClinicOperationalStatus,
   ClinicSchedulingConfig,
+  DayHours,
   DeviceCourse,
   DevicePackage,
   DeviceSessionsAnalytics,
@@ -40,6 +41,9 @@ export const send = <T>(url: string, body: unknown, method = 'POST') =>
     body: JSON.stringify(body),
   });
 export const authApi = {
+  quickRoles: () => request<{ roles: ('admin' | 'patient')[] }>('/auth/quick-login'),
+  quickLogin: (role: 'admin' | 'patient') =>
+    send<{ user: UserPublic }>('/auth/quick-login', { role }),
   me: (context?: 'admin' | 'patient') =>
     request<{ user: UserPublic | null }>(
       '/auth/me' + (context ? `?context=${context}` : ''),
@@ -146,6 +150,7 @@ export interface CapacityResponse {
   todayStats: DayCapacityStat;
   upcomingDays: DayCapacityStat[];
   targetDateStats?: DayCapacityStat | null;
+  clinicHours?: DayHours[];
 }
 
 export const adminApi = {

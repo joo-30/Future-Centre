@@ -1,5 +1,9 @@
 // Future Center Clinic PWA Service Worker
-const CACHE_NAME = 'future-center-pwa-v2';
+// v3: bumped so every browser drops the v2 cache, which could hold stale source modules.
+const CACHE_NAME = 'future-center-pwa-v3';
+// On the local dev server, Vite serves live source modules (/src/…, /@vite/…). Caching
+// them would show yesterday's code after an edit, so in dev only push notifications run here.
+const IS_LOCAL_DEV = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 
 const STATIC_ASSETS = [
   '/',
@@ -44,6 +48,11 @@ self.addEventListener('fetch', (event) => {
 
   // 1. NEVER cache or intercept API endpoints, auth checks, or non-GET requests
   if (request.method !== 'GET' || url.pathname.startsWith('/api')) {
+    return;
+  }
+
+  // 1b. Local development: let the browser talk to Vite directly (no caching at all).
+  if (IS_LOCAL_DEV) {
     return;
   }
 

@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronLeft, Copy, KeyRound, Lock, Phone, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -18,6 +18,7 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
   const [params] = useSearchParams();
   const { data: catalog } = useCatalog();
   const [error, setError] = useState('');
+  const [quickError, setQuickError] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
@@ -36,9 +37,44 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
     setName('');
     setRecoveryCode('');
     setError('');
+    setQuickError('');
   }, [mode]);
   const registering = mode === 'register';
   const recovering = mode === 'recover';
+  const quick = useQuery({
+    queryKey: ['local-quick-login'],
+    queryFn: authApi.quickRoles,
+    enabled: mode === 'login',
+    retry: false,
+    staleTime: 60000,
+  });
+
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      Boolean(import.meta.env.DEV));
+
+  const availableRoles = quick.data?.roles?.length
+    ? quick.data.roles
+    : isLocalHost
+      ? (['admin', 'patient'] as const)
+      : [];
+
+  async function quickLogin(role: 'admin' | 'patient') {
+    setBusy(true);
+    setQuickError('');
+    try {
+      const result = await authApi.quickLogin(role);
+      await replaceSession(client, result.user, ['local-quick-login']);
+      await auth.refresh();
+      navigate(destination(role), { replace: true });
+    } catch (e) {
+      setQuickError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const next = params.get('next');
   const destination = (role: string) =>
@@ -359,6 +395,40 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
           />
           <figcaption>د. رنا ياسر الشورى</figcaption>
         </figure>
+      </div>
+
+      <div className="access-utilities">
+        {mode === 'login' && availableRoles.length > 0 && (
+          <details className="access-dev-tools">
+            <summary>دخول سريع · بيئة التطوير المحلية</summary>
+            <div className="quick-login-panel">
+              <div className="quick-login-grid">
+                {availableRoles.map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    className={`quick-login-btn role-${role}`}
+                    disabled={busy}
+                    onClick={() => void quickLogin(role)}
+                  >
+                    <div className="quick-btn-info">
+                      <span className="quick-role-badge">
+                        {role === 'admin' ? 'إدارة المركز' : 'حساب المريض'}
+                      </span>
+                      <bdi dir="ltr">{role === 'admin' ? 'Admin Portal' : 'Patient Account'}</bdi>
+                    </div>
+                    <ArrowLeft size={16} className="quick-arrow" />
+                  </button>
+                ))}
+              </div>
+              {quickError && (
+                <p className="access-dev-error" role="alert">
+                  {quickError}
+                </p>
+              )}
+            </div>
+          </details>
+        )}
       </div>
     </main>
   );

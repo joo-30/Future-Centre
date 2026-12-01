@@ -56,6 +56,7 @@ router.get('/capacity', async (req, res) => {
   const todayStats = {
     date: todayStr,
     weekday: todayWeekday,
+    isOpen: Boolean(clinic?.hours?.find((h) => h.weekday === todayWeekday)?.open),
     bookedCount: todayBooked,
     limit: todayLimit,
     remaining: Math.max(0, todayLimit - todayBooked),

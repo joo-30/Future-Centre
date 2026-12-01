@@ -11,7 +11,7 @@ async function main() {
   console.log(`Sending image of size: ${(base64.length / 1024).toFixed(1)} KB...`);
 
   // Login
-  const loginRes = await fetch('http://127.0.0.1:5001/api/auth/login', {
+  const loginRes = await fetch('http://127.0.0.1:5000/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-FC-Request': '1' },
     body: JSON.stringify({ phone: '01285523418', password: 'Admin@123456' }),
@@ -19,7 +19,7 @@ async function main() {
   const cookie = loginRes.headers.get('set-cookie');
   console.log('Login status:', loginRes.status, 'Cookie acquired:', Boolean(cookie));
 
-  const extractRes = await fetch('http://127.0.0.1:5001/api/admin/inbody/extract', {
+  const extractRes = await fetch('http://127.0.0.1:5000/api/admin/inbody/extract', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

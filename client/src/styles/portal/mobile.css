@@ -1965,3 +1965,61 @@
     justify-content: center !important;
   }
 }
+
+/* Today's schedule on phones: one card instead of a card inside a card, and the
+   capacity line wraps between items instead of inside "سعة اليوم: 12 حالة". */
+@media (max-width: 760px) {
+  .today-agenda-section {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .today-chamber-header-row {
+    padding: 16px;
+    gap: 14px;
+  }
+  .today-chamber-icon-box {
+    display: none !important;
+  }
+  .today-chamber-sub-line,
+  .today-chamber-capacity-inline {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .today-chamber-capacity-inline > *,
+  .today-chamber-date-tag {
+    white-space: nowrap;
+  }
+  .today-chamber-sep {
+    display: none;
+  }
+  .today-chamber-capacity-inline {
+    column-gap: 12px;
+  }
+}
+
+/* "All visits done" banner and the live KPI cards on phones: stack instead of squeezing,
+   and let labels wrap instead of ending in "…". */
+@media (max-width: 760px) {
+  .live-all-done-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+  .live-all-done-banner .lcad-left {
+    align-items: flex-start;
+  }
+  .live-all-done-banner > a,
+  .live-all-done-banner > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .ctp-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+}

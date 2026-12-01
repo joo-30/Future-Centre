@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { Appointment } from '../../models/appointment.model.js';
 import { DoctorShift } from '../../models/doctor-shift.model.js';
 import { ServiceModel } from '../../models/service.model.js';
+import { waitingQueueKey } from '../../presenters/appointment.js';
 
 export function formatCairoClock(ms: number | Date): string {
   try {
@@ -74,6 +75,33 @@ export async function computeWaitingPredictions(
   const nowDT = DateTime.now().setZone(timezone);
   const nowMs = nowDT.toMillis();
 
+  // Today, before the doctor has arrived ("الدكتورة وصلت" not pressed and nobody in a
+  // session yet), there is nothing to estimate from: keep everyone on their booked turn,
+  // in turn order. Live estimates start the moment the doctor arrives.
+  const isToday = date === nowDT.toISODate();
+  const anyoneInSession = confirmed.some((a) => a.sessionStartedAt && !a.sessionEndedAt);
+  if (isToday && !shift?.startedAt && !anyoneInSession) {
+    const queue = confirmed
+      .filter((a) => !a.sessionEndedAt)
+      .sort((x, y) => waitingQueueKey({ ...x, date }) - waitingQueueKey({ ...y, date }));
+    queue.forEach((p, idx) => {
+      const scheduled = DateTime.fromISO(`${date}T${p.time}`, { zone: timezone });
+      predictions.set(p.reference, {
+        reference: p.reference,
+        queueOrder: idx + 1,
+        queueStage: p.arrivedAt ? 'waiting' : 'booked',
+        estimatedStartTime: scheduled.isValid ? formatCairoClock(scheduled.toMillis()) : p.time,
+        estimatedWaitMinutes: 0,
+        expectedDurationMinutes: expectedDurationFor(p),
+        note: 'الحساب الفعلي يبدأ أول ما الدكتورة توصل.',
+        confidence: 'estimated',
+        isDynamicEstimate: true,
+        awaitingDoctor: true,
+      });
+    });
+    return predictions;
+  }
+
   // Active in session
   const inSessionPatients = confirmed
     .filter((a) => Boolean(a.sessionStartedAt && !a.sessionEndedAt))
@@ -82,11 +110,7 @@ export async function computeWaitingPredictions(
   // In lobby waiting
   const waitingPatients = confirmed
     .filter((a) => Boolean(a.arrivedAt && !a.sessionStartedAt))
-    .sort((x, y) => {
-      const xOrder = x.queueOrder ?? new Date(x.arrivedAt!).getTime();
-      const yOrder = y.queueOrder ?? new Date(y.arrivedAt!).getTime();
-      return xOrder - yOrder;
-    });
+    .sort((x, y) => waitingQueueKey({ ...x, date }) - waitingQueueKey({ ...y, date }));
 
   // Booked / Not arrived yet
   const notArrivedPatients = confirmed

@@ -5,7 +5,6 @@ import { DoctorPauseModal } from './DoctorPauseModal';
 import { EndOfDayReportModal } from '../reports/EndOfDayReportModal';
 import {
   Activity,
-  AlertCircle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -32,8 +31,6 @@ import {
   Timer,
   Undo2,
   UserCheck,
-  UserPlus,
-  UserRound,
   Users,
   UserX,
   X,
@@ -48,7 +45,6 @@ import { Button, ErrorState, Loading, Modal } from '../../../components/ui';
 import {
   addDays,
   dateLabel,
-  fullDateLabel,
   relativeDateLabel,
   timeLabel,
   today,
@@ -266,6 +262,10 @@ export function AdminAppointments() {
 
   const agendaAppointments = agendaQuery.data?.appointments ?? [];
   const confirmedAppointments = agendaAppointments.filter((a) => a.status === 'confirmed');
+  const firstBookedTime = agendaAppointments
+    .filter((a) => a.status === 'confirmed' || a.status === 'completed')
+    .map((a) => a.time)
+    .sort()[0];
   const completedAppointments = agendaAppointments.filter((a) => a.status === 'completed');
   const noShowAppointments = agendaAppointments.filter((a) => a.status === 'no_show');
 
@@ -286,8 +286,8 @@ export function AdminAppointments() {
       confirmedAppointments
         .filter((a) => Boolean(a.arrivedAt && !a.sessionStartedAt))
         .sort((x, y) => {
-          const xOrder = x.queueOrder ?? new Date(x.arrivedAt!).getTime();
-          const yOrder = y.queueOrder ?? new Date(y.arrivedAt!).getTime();
+          const xOrder = x.queueSortKey ?? x.queueOrder ?? new Date(x.arrivedAt!).getTime();
+          const yOrder = y.queueSortKey ?? y.queueOrder ?? new Date(y.arrivedAt!).getTime();
           return xOrder - yOrder;
         }),
     [confirmedAppointments],
@@ -641,15 +641,7 @@ export function AdminAppointments() {
         </form>
       </section>
 
-      {awaitingQuery.data && (
-        <AwaitingOutcomeQueue
-          appointments={awaitingQuery.data.appointments}
-          total={awaitingQuery.data.total}
-          onOpen={setSelected}
-        />
-      )}
-
-      {/* جدول مواعيد اليوم · المطلوب منكِ اليوم */}
+      {/* جدول مواعيد اليوم · المطلوب منكِ اليوم (today's work comes first) */}
       <section className="today-agenda-section">
         {/* Modern Unified Chamber Hero Header */}
         <div className="today-chamber-hero-card">
@@ -929,6 +921,7 @@ export function AdminAppointments() {
                 onOpenPauseModal={() => setPauseModalOpen(true)}
                 onResumeShift={handleResumeShift}
                 isBusy={shiftBusy}
+                firstBookedTime={firstBookedTime}
               />
             )}
 
@@ -1337,8 +1330,8 @@ export function AdminAppointments() {
                     const rDiff = rank(x) - rank(y);
                     if (rDiff !== 0) return rDiff;
                     if (rank(x) === 0 && x.arrivedAt && y.arrivedAt) {
-                      const xOrder = x.queueOrder ?? new Date(x.arrivedAt).getTime();
-                      const yOrder = y.queueOrder ?? new Date(y.arrivedAt).getTime();
+                      const xOrder = x.queueSortKey ?? x.queueOrder ?? new Date(x.arrivedAt).getTime();
+                      const yOrder = y.queueSortKey ?? y.queueOrder ?? new Date(y.arrivedAt).getTime();
                       return xOrder - yOrder;
                     }
                     return x.time.localeCompare(y.time);
@@ -1527,7 +1520,11 @@ export function AdminAppointments() {
 
                                 {a.waitingPrediction && a.status === 'confirmed' && !isCurrentRoom && !isWaitingInLobby && (
                                   <div className="today-waiting-subtext">
-                                    <span>متوقع الدخول: ~ {a.waitingPrediction.estimatedStartTime}</span>
+                                    <span>
+                                      {a.waitingPrediction.awaitingDoctor
+                                        ? `ميعاده ${a.waitingPrediction.estimatedStartTime} · الحساب يبدأ لما الدكتورة توصل`
+                                        : `متوقع الدخول: ~ ${a.waitingPrediction.estimatedStartTime}`}
+                                    </span>
                                   </div>
                                 )}
                               </div>
@@ -1680,6 +1677,15 @@ export function AdminAppointments() {
         )}
       </section>
 
+      {/* Older confirmed visits still waiting for an outcome: important, but after today's schedule. */}
+      {awaitingQuery.data && (
+        <AwaitingOutcomeQueue
+          appointments={awaitingQuery.data.appointments}
+          total={awaitingQuery.data.total}
+          onOpen={setSelected}
+        />
+      )}
+
       <DailyRemindersModal
         open={remindersOpen}
         onClose={() => setRemindersOpen(false)}
@@ -1688,36 +1694,51 @@ export function AdminAppointments() {
       />
 
       <div className={'booking-console-grid ' + (current ? 'has-detail' : '')}>
-        <section className="console-panel">
-          {/* Card Header Containing Title & Key Actions */}
-          <div className="console-panel-card-header">
-            <div className="console-panel-card-title-group">
-              <div className="console-panel-header-icon" aria-hidden="true">
-                <CalendarDays size={20} />
+        {/* قائمة المواعيد: same visual language as "today" and "awaiting outcome" (header, tabs, cards) */}
+        <section className="awaiting-outcome-panel appointments-list-panel" aria-labelledby="appointments-list-heading">
+          <div className="awaiting-panel-accent-line is-brand" />
+
+          <header className="awaiting-panel-header">
+            <div className="awaiting-header-main">
+              <div className="awaiting-icon-container">
+                <CalendarDays size={22} />
               </div>
-              <div className="console-panel-headings">
-                <h2 className="admin-appointment-results" ref={results} tabIndex={-1}>
-                  قائمة المواعيد
-                </h2>
-                <p className="console-panel-subtitle">إدارة وتصفية ومتابعة مواعيد العيادة والحجوزات</p>
+              <div className="awaiting-header-titles">
+                <div className="awaiting-title-row">
+                  <h2
+                    id="appointments-list-heading"
+                    className="admin-appointment-results"
+                    ref={results}
+                    tabIndex={-1}
+                  >
+                    قائمة المواعيد
+                  </h2>
+                  <span className="awaiting-pulse-badge is-neutral">
+                    <span>{appointmentsQuery.data?.total ?? 0} موعد</span>
+                  </span>
+                </div>
+                <p className="awaiting-header-desc">
+                  كل الحجوزات من الموقع والعيادة في مكان واحد. صفّي بالحالة أو التاريخ أو الخدمة، وافتحي أي موعد لمراجعته.
+                </p>
               </div>
             </div>
-            <div className="console-panel-card-actions">
-              <Button
-                kind="outline"
-                className="console-panel-reminder-btn"
+            <div className="awaiting-header-tools">
+              <button
+                type="button"
+                className="btn-awaiting-collapse"
                 onClick={() => setRemindersOpen(true)}
                 disabled={todayAppointments.length === 0}
-                icon={false}
+                title="إرسال تذكيرات واتساب لمرضى اليوم"
               >
-                <WhatsAppIcon size={16} />
+                <WhatsAppIcon size={15} />
                 <span>تذكيرات مواعيد اليوم</span>
-              </Button>
+              </button>
             </div>
-          </div>
+          </header>
 
-          {/* Modern Segmented Status Tabs */}
-          <div className="admin-tabs-segmented" role="tablist" aria-label="تصفية حالة الحجز">
+          {/* Status tabs */}
+          <div className="awaiting-filter-tabs-bar">
+            <div className="awaiting-tabs-group appointments-list-tabs" role="tablist" aria-label="تصفية حالة الحجز">
             {[
               {
                 key: '',
@@ -1777,7 +1798,7 @@ export function AdminAppointments() {
                   key={tab.key}
                   role="tab"
                   aria-selected={isActive}
-                  className={`admin-tab-pill ${isActive ? 'is-active' : ''}`}
+                  className={`awaiting-tab-pill ${isActive ? 'is-active' : ''}`}
                   onClick={() => {
                     if (isTodayTab) {
                       setDate(todayStr);
@@ -1797,18 +1818,27 @@ export function AdminAppointments() {
                     }
                   }}
                 >
-                  <IconComp size={15} />
+                  <IconComp size={13} />
                   <span>{tab.label}</span>
                   {typeof tab.count === 'number' && (
-                    <span className={`admin-tab-count ${tab.isAlert ? 'is-alert' : ''}`}>
+                    <span className={`tab-pill-count ${tab.isAlert ? 'is-alert' : ''}`}>
                       {tab.count}
                     </span>
                   )}
                 </button>
               );
             })}
+            </div>
+            <div className="awaiting-view-stat">
+              <span>
+                {appointmentsQuery.data?.appointments.length
+                  ? `عرض ${appointmentsQuery.data.appointments.length} من أصل ${appointmentsQuery.data.total} موعد`
+                  : ''}
+              </span>
+            </div>
           </div>
 
+          <div className="appointments-list-filters">
           {/* Modern Filter & Search Controls */}
           <div className="admin-filters-bar-modern">
             <div className="admin-filter-chip-group">
@@ -2023,6 +2053,7 @@ export function AdminAppointments() {
               )}
             </div>
           </div>
+          </div>
 
           {appointmentsQuery.isPending ? (
             <Loading />
@@ -2032,332 +2063,172 @@ export function AdminAppointments() {
               onRetry={() => void appointmentsQuery.refetch()}
             />
           ) : !appointmentsQuery.data?.appointments.length ? (
-            <div className="portal-empty">
-              <CalendarDays />
-              <h2>لا توجد مواعيد بهذا الاختيار.</h2>
-              <p>سيظهر هنا كل طلب جديد بعد إرساله من الموقع.</p>
+            <div className="awaiting-empty-tab">
+              <CalendarDays size={24} />
+              <p>لا توجد مواعيد بهذا الاختيار. جرّبي تغيير الفلاتر أو مسحها.</p>
             </div>
           ) : (
-            <>
-              <div className="console-table-wrap">
-                <table className="console-table">
-                  <thead>
-                    <tr>
-                      <th className="th-client">
-                        <span className="th-content-pro">
-                          <UserRound size={14} />
-                          العميل / رقم الطلب
-                        </span>
-                      </th>
-                      <th className="th-service">
-                        <span className="th-content-pro">
-                          <Clock size={14} />
-                          الخدمة والموعد
-                        </span>
-                      </th>
-                      <th className="th-status">
-                        <span className="th-content-pro">
-                          <CheckCircle2 size={14} />
-                          حالة الحجز
-                        </span>
-                      </th>
-                      <th className="th-actions">
-                        <span className="sr-only">الإجراءات</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {appointmentsQuery.data.appointments.map((a) => (
-                      <tr key={a.reference} className={selected === a.reference ? 'selected' : ''}>
-                        <td className="td-client">
-                          <div className="table-person-pro">
-                            <span className="table-avatar-pro">{a.name.slice(0, 1)}</span>
-                            <div className="person-details-stack">
-                              <strong className="person-name-strong">{a.name}</strong>
-                              <div className="person-tags-row">
-                                {typeof a.age === 'number' && a.age > 0 && (
-                                  <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }} title="السن / العمر">
-                                    {a.age} سنة
-                                  </span>
-                                )}
-                                {a.fileNumber ? (
-                                  <span className="file-tag-pill" dir="rtl" title="رقم الملف الطبي الدائم للمريض">
-                                    ملف #{a.fileNumber}
-                                  </span>
-                                ) : null}
-                                  <span className="ref-tag-pill" dir="ltr" title="كود حجز هذا الموعد">
-                                    #{a.reference}
-                                  </span>
-                                  <span className={`user-type-tag ${a.userId ? 'is-user' : 'is-guest'}`}>
-                                    {a.userId ? 'حساب مريض' : 'حجز ضيف'}
-                                  </span>
-                                  <span
-                                    className="file-tag-pill"
-                                    style={{
-                                      background: a.bookingSource === 'admin' ? '#f0fdf4' : '#eff6ff',
-                                      color: a.bookingSource === 'admin' ? '#166534' : '#1d4ed8',
-                                      borderColor: a.bookingSource === 'admin' ? '#bbf7d0' : '#bfdbfe',
-                                    }}
-                                    title="مصدر تسجيل هذا الموعد"
-                                  >
-                                    {a.bookingSource === 'admin' ? 'تسجيل إداري' : 'حجز من الموقع'}
-                                  </span>
-                                </div>
-                                {a.lastVisit && (
-                                  <div className="table-patient-visit-indicator">
-                                    <span
-                                      className={`last-visit-badge is-${a.lastVisit.statusBadge}`}
-                                      title={
-                                        a.lastVisit.hasPreviousVisit
-                                          ? `آخر زيارة مسجلة: ${a.lastVisit.lastDate} (${a.lastVisit.serviceTitle || ''})`
-                                          : 'مريض جديد - لم يُسجل له كشف سابق'
-                                      }
-                                    >
-                                      {a.lastVisit.statusBadge === 'valid' && <CheckCircle2 size={11} />}
-                                      {a.lastVisit.statusBadge === 'expired' && <AlertCircle size={11} />}
-                                      {a.lastVisit.statusBadge === 'registered' && <UserCheck size={11} />}
-                                      {a.lastVisit.statusBadge === 'new' && <UserPlus size={11} />}
-                                      <span>
-                                        {a.lastVisit.hasPreviousVisit
-                                          ? `آخر كشف: ${a.lastVisit.history?.[0]?.humanRelative || a.lastVisit.lastDate}`
-                                          : a.lastVisit.isRegisteredPatient
-                                            ? 'أول زيارة بالجدول'
-                                            : 'أول زيارة بالعيادة'}
-                                      </span>
-                                    </span>
-                                  </div>
-                                )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="td-service">
-                          <div className="table-service-stack">
-                            <strong className="service-title-strong">{a.serviceTitle}</strong>
-                            <div className="appointment-timing-pill">
-                              <CalendarDays size={13} />
-                              <span>{fullDateLabel(a.date)}</span>
-                              <span className="timing-bullet">·</span>
-                              <Clock size={13} />
-                              <span dir="ltr">{timeLabel(a.time)}</span>
-                              <span className={`timing-rel-chip ${a.date === todayStr ? 'is-today' : ''}`}>
-                                {relativeDateLabel(a.date)}
+            <ul className="awaiting-cards-list" role="list">
+              {appointmentsQuery.data.appointments.map((a) => {
+                const isOpen = selected === a.reference;
+                const isToday = a.date === todayStr;
+                return (
+                  <li
+                    key={a.reference}
+                    className={`awaiting-card-item ${isOpen ? 'is-selected' : ''} ${a.status === 'pending' ? 'is-pending' : ''}`}
+                  >
+                    <div className="awaiting-card-grid">
+                      {/* Patient */}
+                      <div className="awaiting-patient-cell">
+                        <div className="awaiting-avatar-box" aria-hidden="true">
+                          <span>{a.name.trim().slice(0, 1)}</span>
+                        </div>
+                        <div className="awaiting-patient-info">
+                          <div className="awaiting-patient-name-row">
+                            <strong className="awaiting-patient-name">{a.name}</strong>
+                            {a.fileNumber ? (
+                              <span className="awaiting-file-tag">
+                                ملف <bdi dir="ltr">#{a.fileNumber}</bdi>
                               </span>
-                            </div>
+                            ) : null}
+                            <span className="awaiting-file-tag is-ref" title="كود الحجز">
+                              <bdi dir="ltr">#{a.reference}</bdi>
+                            </span>
                           </div>
-                        </td>
-                        <td className="td-status">
-                          <div className="status-cell-stack">
-                            <StatusBadge status={a.status} />
-                            {a.reschedule && (
-                              <span className="reschedule-alert-chip">
-                                <RefreshCw size={11} />
-                                طلب تغيير وقت
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="td-actions">
-                          <div className="table-actions-cell">
-                            <button
-                              type="button"
-                              className={`table-details-btn ${a.status === 'pending' ? 'is-pending' : ''} ${selected === a.reference ? 'is-open' : ''}`}
-                              onClick={() => setSelected(a.reference)}
-                              title="عرض كافة تفاصيل الموعد"
-                            >
-                              <Zap size={14} />
-                              <span>{selected === a.reference ? 'مفتوح' : 'التفاصيل'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="table-rebook-btn"
-                              title="حجز موعد جديد (كشف أو إعادة) لهذا المريض بنفس بياناته"
-                              onClick={() => openQuickBooking(a)}
-                            >
-                              <CalendarPlus size={15} />
-                              <span>حجز جديد</span>
-                            </button>
+                          <div className="awaiting-patient-sub-row">
+                            <span className="awaiting-service-name">{a.serviceTitle}</span>
                             <a
                               href={whatsappUrl(
                                 a.whatsapp || a.phone,
-                                `أهلاً بحضرتك ${a.name}، معك دكتورة د. رنا ياسر الشوري بخصوص موعد ${a.serviceTitle} يوم ${dateLabel(a.date)} الساعة ${timeLabel(a.time)} في مركز المستقبل للتغذية.`
+                                `أهلاً بحضرتك ${a.name}، معك عيادة د. رنا ياسر الشوري بخصوص موعد ${a.serviceTitle} يوم ${dateLabel(a.date)} الساعة ${timeLabel(a.time)} في مركز المستقبل للتغذية.`,
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="table-whatsapp-btn"
-                              title="مراسلة المريض عبر واتساب مباشرة"
+                              className="awaiting-wa-link"
+                              title="مراسلة المريض على واتساب"
                             >
-                              <WhatsAppIcon size={15} color="#166534" />
+                              <WhatsAppIcon size={13} color="#15803d" />
                               <span>واتساب</span>
                             </a>
-                            {['confirmed', 'completed'].includes(a.status) && (
-                              <button
-                                type="button"
-                                className="table-rx-action-btn"
-                                title="كتابة روشتة وبرنامج غذائي لهذا العميل"
-                                onClick={() =>
-                                  setPrescriptionPatient({
-                                    name: a.name,
-                                    phone: a.whatsapp || a.phone,
-                                  })
+                          </div>
+                          <div className="appointment-meta-row">
+                            <span className={`appointment-meta-chip ${a.bookingSource === 'admin' ? 'is-clinic' : 'is-web'}`}>
+                              {a.bookingSource === 'admin' ? 'سجّلته العيادة' : 'من الموقع'}
+                            </span>
+                            {!a.userId && <span className="appointment-meta-chip">بدون حساب</span>}
+                            {typeof a.age === 'number' && a.age > 0 && (
+                              <span className="appointment-meta-chip">{a.age} سنة</span>
+                            )}
+                            {a.lastVisit && (
+                              <span
+                                className={`appointment-meta-chip is-visit-${a.lastVisit.statusBadge}`}
+                                title={
+                                  a.lastVisit.hasPreviousVisit
+                                    ? `آخر زيارة مسجلة: ${a.lastVisit.lastDate} (${a.lastVisit.serviceTitle || ''})`
+                                    : 'لم يُسجل له كشف سابق'
                                 }
                               >
-                                <Printer size={15} />
-                                <span>روشتة</span>
-                              </button>
+                                {a.lastVisit.hasPreviousVisit
+                                  ? `آخر كشف ${a.lastVisit.history?.[0]?.humanRelative || a.lastVisit.lastDate}`
+                                  : 'أول زيارة'}
+                              </span>
                             )}
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mobile-bookings">
-                {appointmentsQuery.data.appointments.map((a) => (
-                  <article className="mobile-booking-card" key={a.reference}>
-                    <div className="mbc-card-topbar">
-                      <div className="status-cell-stack">
-                        <StatusBadge status={a.status} />
-                        {a.reschedule && (
-                          <span className="reschedule-alert-chip">
-                            <RefreshCw size={10} />
-                            طلب تغيير وقت
-                          </span>
-                        )}
+                        </div>
                       </div>
-                      <div className="mbc-meta-tags">
-                        <span className={`user-type-tag ${a.userId ? 'is-user' : 'is-guest'}`}>
-                          {a.userId ? 'حساب مريض' : 'حجز ضيف'}
-                        </span>
-                        <span className="ref-tag-pill" dir="ltr" title="كود حجز هذا الموعد">
-                          #{a.reference}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="mbc-patient-row">
-                      <span className="table-avatar-pro">{a.name.slice(0, 1)}</span>
-                      <div className="mbc-patient-text">
-                        <strong className="person-name-strong">{a.name}</strong>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          {typeof a.age === 'number' && a.age > 0 && (
-                            <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
-                              {a.age} سنة
-                            </span>
-                          )}
-                          {a.fileNumber && (
-                            <span className="file-tag-pill" dir="rtl" title="رقم الملف الطبي للمريض">
-                              ملف #{a.fileNumber}
-                            </span>
-                          )}
-                          {a.lastVisit && (
-                            <span className={`last-visit-badge is-${a.lastVisit.statusBadge}`}>
-                              {a.lastVisit.statusBadge === 'valid' && <CheckCircle2 size={10} />}
-                              {a.lastVisit.statusBadge === 'expired' && <AlertCircle size={10} />}
-                              {a.lastVisit.statusBadge === 'registered' && <UserCheck size={10} />}
-                              {a.lastVisit.statusBadge === 'new' && <UserPlus size={10} />}
-                              <span>
-                                {a.lastVisit.hasPreviousVisit
-                                  ? `آخر كشف: ${a.lastVisit.history?.[0]?.humanRelative || a.lastVisit.lastDate}`
-                                  : a.lastVisit.isRegisteredPatient
-                                    ? 'أول زيارة بالجدول'
-                                    : 'أول كشف بالعيادة'}
-                              </span>
+                      {/* Timing + status */}
+                      <div className="awaiting-timing-cell">
+                        <div className="awaiting-time-badges">
+                          <span className="awaiting-badge-time">
+                            <Clock size={13} />
+                            <span>{timeLabel(a.time)}</span>
+                          </span>
+                          <span className="awaiting-badge-date">
+                            <Calendar size={13} />
+                            <span>{dateLabel(a.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                          </span>
+                        </div>
+                        <div className="awaiting-urgency-row">
+                          <StatusBadge status={a.status} />
+                          <span className={`awaiting-urgency-chip ${isToday ? 'is-today' : 'is-past'}`}>
+                            {isToday && <span className="chip-dot" />}
+                            <span>{relativeDateLabel(a.date)}</span>
+                          </span>
+                          {a.reschedule && (
+                            <span className="reschedule-alert-chip">
+                              <RefreshCw size={11} />
+                              طلب تغيير وقت
                             </span>
                           )}
                         </div>
                       </div>
-                    </div>
 
-                    <div className="mbc-service-row">
-                      <strong className="service-title-strong">
-                        {a.serviceTitle}
-                      </strong>
-                      <div className="appointment-timing-pill">
-                        <span className="timing-part">
-                          <CalendarDays size={13} />
-                          <span>{dateLabel(a.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                        </span>
-                        <span className="timing-bullet">·</span>
-                        <span className="timing-part">
-                          <Clock size={13} />
-                          <span dir="ltr">{timeLabel(a.time)}</span>
-                        </span>
-                        <span className={`timing-rel-chip ${a.date === todayStr ? 'is-today' : ''}`}>
-                          {relativeDateLabel(a.date)}
-                        </span>
+                      {/* Actions */}
+                      <div className="awaiting-actions-cell">
+                        <div className="awaiting-normal-buttons">
+                          <button
+                            type="button"
+                            className={`btn-outcome-action ${a.status === 'pending' ? 'is-present' : 'is-details'}`}
+                            onClick={() => setSelected(a.reference)}
+                            aria-pressed={isOpen}
+                            title="عرض تفاصيل الموعد واتخاذ القرار"
+                          >
+                            {a.status === 'pending' ? <CheckCircle2 size={15} /> : <Zap size={14} />}
+                            <span>{a.status === 'pending' ? 'راجعي الطلب' : isOpen ? 'مفتوح' : 'التفاصيل'}</span>
+                            <ChevronLeft size={13} className="details-chevron" />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-outcome-action is-details"
+                            title="حجز موعد جديد لنفس المريض"
+                            onClick={() => openQuickBooking(a)}
+                          >
+                            <CalendarPlus size={15} />
+                            <span>حجز جديد</span>
+                          </button>
+                          {['confirmed', 'completed'].includes(a.status) && (
+                            <button
+                              type="button"
+                              className="btn-outcome-action is-details"
+                              title="كتابة روشتة وبرنامج غذائي"
+                              onClick={() =>
+                                setPrescriptionPatient({
+                                  name: a.name,
+                                  phone: a.whatsapp || a.phone,
+                                })
+                              }
+                            >
+                              <Printer size={15} />
+                              <span>روشتة</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-
-                    <div className="mbc-actions-grid">
-                      <button
-                        type="button"
-                        className={`mobile-details-btn ${a.status === 'pending' ? 'is-pending' : ''} ${selected === a.reference ? 'is-open' : ''}`}
-                        onClick={() => setSelected(a.reference)}
-                        title="عرض كافة تفاصيل الموعد"
-                      >
-                        <Zap size={14} />
-                        <span>{selected === a.reference ? 'مفتوح' : 'التفاصيل'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="mobile-rebook-btn"
-                        title="حجز موعد جديد (كشف أو إعادة) لهذا المريض بنفس بياناته"
-                        onClick={() => openQuickBooking(a)}
-                      >
-                        <CalendarPlus size={14} />
-                        <span>حجز جديد</span>
-                      </button>
-                      <a
-                        href={whatsappUrl(
-                          a.whatsapp || a.phone,
-                          `أهلاً بحضرتك ${a.name}، معك دكتورة د. رنا ياسر الشوري بخصوص موعد ${a.serviceTitle} يوم ${dateLabel(a.date)} الساعة ${timeLabel(a.time)} في مركز المستقبل للتغذية.`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mobile-whatsapp-btn"
-                        title="مراسلة المريض عبر واتساب مباشرة"
-                      >
-                        <WhatsAppIcon size={14} color="#166534" />
-                        <span>واتساب</span>
-                      </a>
-                      {['confirmed', 'completed'].includes(a.status) && (
-                        <button
-                          type="button"
-                          className="mobile-rx-action-btn"
-                          title="كتابة روشتة وبرنامج غذائي لهذا العميل"
-                          onClick={() =>
-                            setPrescriptionPatient({
-                              name: a.name,
-                              phone: a.whatsapp || a.phone,
-                            })
-                          }
-                        >
-                          <Printer size={14} />
-                          <span>روشتة</span>
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          <div className="console-pagination">
-            <span>{appointmentsQuery.data?.total ?? 0} موعد</span>
-            <div className="row">
-              <Button
-                icon={false}
-                kind="light"
+
+          {(appointmentsQuery.data?.total ?? 0) > 20 && (
+            <footer className="awaiting-panel-footer appointments-list-pager">
+              <button
+                type="button"
+                className="btn-awaiting-toggle-more"
                 disabled={page <= 1 || appointmentsQuery.isFetching}
                 onClick={() => setPage(page - 1)}
               >
-                السابق
-              </Button>
-              <span>{page}</span>
-              <Button
-                icon={false}
-                kind="light"
+                <ChevronRight size={15} />
+                <span>السابق</span>
+              </button>
+              <span className="awaiting-footer-note">
+                صفحة {page} من {Math.max(1, Math.ceil((appointmentsQuery.data?.total ?? 0) / 20))}
+              </span>
+              <button
+                type="button"
+                className="btn-awaiting-toggle-more"
                 disabled={
                   !appointmentsQuery.data ||
                   page * 20 >= appointmentsQuery.data.total ||
@@ -2365,10 +2236,11 @@ export function AdminAppointments() {
                 }
                 onClick={() => setPage(page + 1)}
               >
-                التالي
-              </Button>
-            </div>
-          </div>
+                <span>التالي</span>
+                <ChevronLeft size={15} />
+              </button>
+            </footer>
+          )}
         </section>
         {current && (
           <>

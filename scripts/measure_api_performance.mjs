@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 
-const BASE_URL = 'http://127.0.0.1:5001';
+const BASE_URL = 'http://127.0.0.1:5000';
 
 async function measureEndpoint(name, url, options = {}, iterations = 25) {
   const times = [];

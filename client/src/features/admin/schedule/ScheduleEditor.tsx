@@ -1,4 +1,4 @@
-import type { DayHours, ScheduleData } from '@future/shared';
+import { turnPaceMinutes, type DayHours, type ScheduleData } from '@future/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -21,7 +21,10 @@ import { refreshAdmin } from '../lib/cache';
 
 const weekdays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
 
-export function ScheduleEditor({ initial }: { initial: ScheduleData }) {
+/** Patients per weekday when turn mode is on (date overrides are edited elsewhere). */
+export type TurnLimits = { enabled: boolean; limitFor: (weekday: number) => number };
+
+export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turns?: TurnLimits }) {
   const client = useQueryClient();
   const [hours, setHours] = useState(initial.hours);
   const [blocks, setBlocks] = useState(initial.blocks);
@@ -57,9 +60,20 @@ export function ScheduleEditor({ initial }: { initial: ScheduleData }) {
     }
 
     const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
+    // Turn mode: capacity is exactly the sum of each open day's patient count.
+    const weeklyTurns = turns?.enabled
+      ? hours.filter((h) => h.open).reduce((sum, h) => sum + turns.limitFor(h.weekday), 0)
+      : null;
     const estimatedSlots = Math.floor(totalMinutes / 45);
-    return { openCount, totalHours, estimatedSlots };
-  }, [hours]);
+    return { openCount, totalHours, estimatedSlots, weeklyTurns };
+  }, [hours, turns]);
+
+  const dayTurnLine = (h: DayHours) => {
+    if (!turns?.enabled || !h.open) return null;
+    const limit = turns.limitFor(h.weekday);
+    const pace = Math.round(turnPaceMinutes(h, limit));
+    return pace ? `${limit} حالة · دور كل ${pace} د` : null;
+  };
 
   // Quick preset: Monday - Thursday 1:00 PM - 8:00 PM, No breaks
   const applyDoctorPreset = () => {
@@ -72,7 +86,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleData }) {
       { weekday: 6, open: false, start: '13:00', end: '20:00', breaks: [] },
       { weekday: 7, open: false, start: '13:00', end: '20:00', breaks: [] },
     ]);
-    setMessage('تم تطبيق جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بفواصل 45 دقيقة بدون استراحة). اضغطي حفظ لتأكيد التغيير.');
+    setMessage('تم تطبيق جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بدون استراحة). اضغطي حفظ لتأكيد التغيير.');
   };
 
   const clearAllBreaks = () => {
@@ -118,15 +132,35 @@ export function ScheduleEditor({ initial }: { initial: ScheduleData }) {
           <div className="metric-box">
             <span className="metric-icon"><Clock size={20} /></span>
             <div>
-              <div className="metric-num">~{stats.estimatedSlots} موعد</div>
-              <div className="metric-label">السعة الاستيعابية أسبوعياً (فواصل 45 دقيقة)</div>
+              {stats.weeklyTurns !== null ? (
+                <>
+                  <div className="metric-num">{stats.weeklyTurns} حالة</div>
+                  <div className="metric-label">أدوار الأسبوع (حسب عدد حالات كل يوم)</div>
+                </>
+              ) : (
+                <>
+                  <div className="metric-num">~{stats.estimatedSlots} موعد</div>
+                  <div className="metric-label">السعة الأسبوعية التقريبية</div>
+                </>
+              )}
             </div>
           </div>
           <div className="metric-box status-box">
             <span className="metric-icon"><CheckCircle2 size={20} /></span>
             <div>
-              <div className="metric-num">تكرار أسبوعي آلي</div>
-              <div className="metric-label">تتجدد المواعيد تلقائياً كل أسبوع</div>
+              {stats.weeklyTurns ? (
+                <>
+                  <div className="metric-num">
+                    دور كل {Math.round((stats.totalHours * 60) / stats.weeklyTurns)} د
+                  </div>
+                  <div className="metric-label">متوسط طول الدور هذا الأسبوع</div>
+                </>
+              ) : (
+                <>
+                  <div className="metric-num">يتكرر كل أسبوع</div>
+                  <div className="metric-label">الجدول ثابت لحد ما تعدّليه</div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -172,6 +206,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleData }) {
                         <span>{timeLabel(h.start)}</span>
                         <span className="sep">-</span>
                         <span>{timeLabel(h.end)}</span>
+                        {dayTurnLine(h) && <span className="day-pill-turns">{dayTurnLine(h)}</span>}
                       </>
                     ) : (
                       <span className="closed-label"><Moon size={13} /> عطلة</span>

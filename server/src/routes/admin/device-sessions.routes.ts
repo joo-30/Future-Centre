@@ -330,7 +330,7 @@ router.post('/device-sessions/courses', async (req, res) => {
 
       if (patientUserId && typeof body.patientAge === 'number') {
         await User.updateOne(
-          { _id: patientUserId, age: { $in: [null, undefined] } },
+          { _id: patientUserId, age: null },
           { $set: { age: body.patientAge } },
         );
       }

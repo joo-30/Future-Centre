@@ -2,7 +2,7 @@ import axios from 'axios';
 
 async function testHttpRbac() {
   console.log('\n--- Testing Real HTTP API RBAC across Roles ---');
-  const baseURL = 'http://127.0.0.1:5001';
+  const baseURL = 'http://127.0.0.1:5000';
 
   // 1. Health check
   const health = await axios.get(`${baseURL}/api/health`);

@@ -1701,3 +1701,165 @@
 }
 
 
+
+/* ==========================================================================
+   Appointments list ("قائمة المواعيد"): reuses the awaiting-outcome panel so the
+   whole appointments page reads as one family (header → tabs → filters → cards).
+   ========================================================================== */
+.awaiting-panel-accent-line.is-brand {
+  background: linear-gradient(90deg, #10b981 0%, #059669 50%, #10b981 100%);
+}
+
+.awaiting-pulse-badge.is-neutral {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.appointments-list-panel .awaiting-header-tools .btn-awaiting-collapse {
+  min-height: 40px;
+  padding: 0 14px;
+}
+.appointments-list-panel .awaiting-header-tools .btn-awaiting-collapse:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Six status tabs: wrap instead of a horizontal scrollbar. */
+.appointments-list-tabs {
+  flex-wrap: wrap;
+}
+.appointments-list-tabs .awaiting-tab-pill {
+  min-height: 34px;
+}
+.awaiting-tab-pill .tab-pill-count.is-alert {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Filters sit inside the panel as one calm row. */
+.appointments-list-filters .admin-filters-bar-modern {
+  padding: 12px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fbfcfa;
+}
+.appointments-list-filters .admin-filter-chip-group {
+  justify-content: flex-start;
+  flex: 1 1 100%;
+  width: 100%;
+}
+/* Date, service and status side by side while there is room (3 × 180px). */
+.appointments-list-filters .admin-filter-chip-group > .filter-chip-select,
+.appointments-list-filters .admin-filter-chip-group > .admin-custom-dropdown {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+/* Card states */
+.awaiting-card-item.is-pending {
+  border-inline-start: 3px solid #f59e0b;
+}
+.awaiting-card-item.is-selected {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+.awaiting-file-tag.is-ref {
+  background: #ffffff;
+  color: #64748b;
+}
+
+/* Secondary facts under the patient name: quiet chips, one line that wraps. */
+.appointment-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.appointment-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+.appointment-meta-chip.is-web {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.appointment-meta-chip.is-clinic {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.appointment-meta-chip.is-visit-expired {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.appointment-meta-chip.is-visit-new {
+  color: #6d28d9;
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+
+.appointments-list-panel .awaiting-urgency-row {
+  flex-wrap: wrap;
+}
+
+/* Pagination in the panel footer */
+.appointments-list-pager {
+  flex-direction: row;
+  justify-content: center;
+  gap: 14px;
+}
+.appointments-list-pager .btn-awaiting-toggle-more {
+  min-height: 40px;
+}
+.appointments-list-pager .btn-awaiting-toggle-more:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  /* Filters stack in a column here, so the desktop flex-basis would become a height. */
+  .appointments-list-filters .admin-filter-chip-group > .filter-chip-select,
+  .appointments-list-filters .admin-filter-chip-group > .admin-custom-dropdown {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .appointments-list-filters .admin-filters-bar-modern {
+    padding: 12px 16px;
+  }
+  /* Status tabs: a tidy two-column grid instead of a ragged stack. */
+  .appointments-list-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .appointments-list-tabs .awaiting-tab-pill {
+    justify-content: space-between;
+    min-height: 40px;
+    white-space: nowrap;
+    padding-inline: 10px;
+  }
+  .appointments-list-tabs .awaiting-tab-pill > svg {
+    display: none;
+  }
+  .appointments-list-panel .awaiting-normal-buttons {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .appointments-list-panel .awaiting-normal-buttons .btn-outcome-action {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+}

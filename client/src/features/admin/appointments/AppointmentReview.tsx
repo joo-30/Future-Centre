@@ -102,7 +102,12 @@ export function AppointmentReview({
     no_show: 'تسجيل عدم الحضور',
     decline_change: 'رفض طلب التغيير',
     update_price: 'تعديل رسوم الكشف',
+    long_visit: 'كشف مطوّل (دورين)',
+    single_visit: 'إرجاع لدور واحد',
   };
+  // Turn mode only: a long visit holds this turn and the next one.
+  const turnActions =
+    typeof a.turnNumber === 'number' ? [(a.turnSpan || 1) > 1 ? 'single_visit' : 'long_visit'] : [];
   return (
     <aside className="appointment-review">
       <div className="between">
@@ -175,7 +180,9 @@ export function AppointmentReview({
           <dd>
             {dateLabel(a.date)}
             <br />
-            {timeLabel(a.time)} · تخطيطي: {a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة
+            {typeof a.turnNumber === 'number'
+              ? `دور ${a.turnNumber}${(a.turnSpan || 1) > 1 ? ' (كشف مطوّل: دورين)' : ''} · حوالي ${timeLabel(a.time)}`
+              : `${timeLabel(a.time)} · تخطيطي: ${a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة`}
             {a.overlapOverridden && (
               <span style={{ display: 'block', color: '#b45309', fontSize: '11.5px', fontWeight: 700 }}>
                 تم تجاوز تعارض الموعد يدوياً
@@ -370,9 +377,16 @@ export function AppointmentReview({
       </div>
       <div className="review-decisions">
         {(['pending', 'expired'].includes(a.status)
-          ? ['approve', 'reschedule', ...(a.reschedule ? ['decline_change'] : []), 'reject']
+          ? [
+              'approve',
+              ...turnActions,
+              'reschedule',
+              ...(a.reschedule ? ['decline_change'] : []),
+              'reject',
+            ]
           : a.status === 'confirmed'
             ? [
+                ...turnActions,
                 'reschedule',
                 ...(a.reschedule ? ['decline_change'] : []),
                 'complete',
@@ -507,6 +521,13 @@ export function AppointmentReview({
               </div>
             ) : mode === 'no_show' ? (
               <p>يُسجل هذا القرار بعد انتهاء وقت الزيارة إذا لم يحضر المريض.</p>
+            ) : mode === 'long_visit' ? (
+              <p>
+                الزيارة هتحجز الدور ده والدور اللي بعده، علشان الحالة متوقع تاخد وقت أطول. لو الدور
+                اللي بعده محجوز لمريض تاني، مش هيتم التغيير.
+              </p>
+            ) : mode === 'single_visit' ? (
+              <p>الزيارة هترجع لدور واحد، والدور التاني هيتفتح للحجز.</p>
             ) : (
               <p>سيظهر القرار فورًا في صفحة متابعة العميل.</p>
             )}

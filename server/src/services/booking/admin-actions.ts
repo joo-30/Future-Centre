@@ -5,8 +5,8 @@ import { ApiError } from '../../lib/api-error.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
 import { Clinic } from '../../models/clinic.model.js';
 import { Reservation } from '../../models/reservation.model.js';
-import { publicAppointment } from '../../presenters/appointment.js';
-import { minutes, slotPolicy } from './policy.js';
+import { publicAppointment, waitingQueueKey } from '../../presenters/appointment.js';
+import { dayTurnGrid, isTurnMode, minutes, resolveTurnRange, slotPolicy, timeString } from './policy.js';
 import { expirePending, reserve } from './reservations.js';
 import { analyzeAppointmentDrift } from '../operations/schedule-drift.service.js';
 import { startDoctorShift } from '../operations/doctor-shift.service.js';
@@ -51,7 +51,7 @@ export async function adminDecision(
             appointment.startMinute,
             appointment.endMinute,
             session,
-            Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1),
+            isTurnMode(clinic) ? 1 : Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1),
           );
         }
         status = 'confirmed';
@@ -118,6 +118,47 @@ export async function adminDecision(
         appointment.sessionStartedAt = null;
         appointment.sessionEndedAt = null;
         message = 'تم إرجاع المريض إلى صالة الانتظار وإيقاف العداد.';
+      } else if (action === 'long_visit' || action === 'single_visit') {
+        if (!['pending', 'confirmed'].includes(appointment.status))
+          throw new ApiError(409, 'INVALID_STATE', 'هذا الإجراء متاح للمواعيد النشطة فقط.');
+        if (!isTurnMode(clinic))
+          throw new ApiError(409, 'INVALID_STATE', 'الكشف المطوّل متاح عند تفعيل نظام الأدوار فقط.');
+        const { grid } = dayTurnGrid(clinic, appointment.date, { allowClosedDay: true });
+        const turn = resolveTurnRange(grid, appointment.startMinute, {
+          exact: false,
+          longVisit: action === 'long_visit',
+        });
+        if (!turn) throw new ApiError(409, 'INVALID_STATE', 'هذا الموعد خارج أدوار اليوم.');
+        if (action === 'long_visit' && turn.span < 2)
+          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'لا يوجد دور بعد هذا الدور في نفس اليوم.');
+        await Reservation.deleteMany({ appointmentId: appointment._id }, { session });
+        await reserve(
+          appointment._id,
+          appointment.date,
+          turn.start,
+          turn.end,
+          session,
+          1,
+          Boolean(appointment.overlapOverridden),
+        );
+        appointment.startMinute = turn.start;
+        appointment.endMinute = turn.end;
+        appointment.turnNumber = turn.turnNumber;
+        appointment.turnSpan = turn.span;
+        appointment.plannedDurationMinutes = turn.end - turn.start;
+        appointment.bookedDurationMinutes = turn.end - turn.start;
+        appointment.history.push({
+          status: appointment.status,
+          at: new Date(),
+          message:
+            action === 'long_visit'
+              ? 'تم تسجيل الزيارة ككشف مطوّل (دورين متتاليين).'
+              : 'تم إرجاع الزيارة لدور واحد.',
+          actor: 'admin',
+        });
+        await appointment.save({ session });
+        result = appointment.toObject();
+        return;
       } else if (action === 'reject') {
         if (!['pending', 'expired'].includes(appointment.status))
           throw new ApiError(409, 'INVALID_STATE', 'لا يمكن رفض الطلب بحالته الحالية.');
@@ -186,25 +227,49 @@ export async function adminDecision(
           throw new ApiError(409, 'INVALID_STATE', 'لا يمكن تغيير موعد غير نشط.');
         const date = newDate || appointment.reschedule?.date;
         const time = newTime || appointment.reschedule?.time;
-        const lockedSpan =
-          typeof appointment.bookedDurationMinutes === 'number' && appointment.bookedDurationMinutes > 0
+        let lockStart = time ? minutes(time) : 0;
+        let lockEnd =
+          lockStart +
+          (typeof appointment.bookedDurationMinutes === 'number' && appointment.bookedDurationMinutes > 0
             ? appointment.bookedDurationMinutes
-            : appointment.duration;
-        if (!date || !time || !slotPolicy(clinic, date, time, lockedSpan).ok)
+            : appointment.duration);
+        let turnNumber: number | null = null;
+        let turnSpan = 1;
+        const turnMode = isTurnMode(clinic);
+        if (turnMode && date && time) {
+          const { grid } = dayTurnGrid(clinic, date, { allowClosedDay: true });
+          const turn = resolveTurnRange(grid, minutes(time), {
+            exact: false,
+            longVisit: (appointment.turnSpan || 1) > 1,
+          });
+          if (!turn) throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت الجديد خارج أدوار اليوم.');
+          lockStart = turn.start;
+          lockEnd = turn.end;
+          turnNumber = turn.turnNumber;
+          turnSpan = turn.span;
+        }
+        if (!date || !time || !slotPolicy(clinic, date, timeString(lockStart), lockEnd - lockStart).ok)
           throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت الجديد غير متاح.');
         await Reservation.deleteMany({ appointmentId: appointment._id }, { session });
         await reserve(
           appointment._id,
           date,
-          minutes(time),
-          minutes(time) + lockedSpan,
+          lockStart,
+          lockEnd,
           session,
-          Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1),
+          turnMode ? 1 : Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1),
         );
         appointment.date = date;
-        appointment.time = time;
-        appointment.startMinute = minutes(time);
-        appointment.endMinute = appointment.startMinute + lockedSpan;
+        appointment.time = turnMode ? timeString(lockStart) : time;
+        appointment.startMinute = lockStart;
+        appointment.endMinute = lockEnd;
+        if (turnMode) {
+          appointment.turnNumber = turnNumber;
+          appointment.turnSpan = turnSpan;
+          appointment.plannedDurationMinutes = lockEnd - lockStart;
+          appointment.bookedDurationMinutes = lockEnd - lockStart;
+          appointment.safetyBufferMinutes = 0;
+        }
         status = 'confirmed';
         message = 'اعتمد المركز تغيير موعدك وأكد الوقت الجديد.';
       } else throw new ApiError(400, 'INVALID_ACTION', 'الإجراء غير صحيح.');
@@ -213,7 +278,11 @@ export async function adminDecision(
       appointment.reschedule = null;
       appointment.history.push({ status, at: new Date(), message, actor: 'admin' });
       await appointment.save({ session });
-      if (!['pending', 'confirmed'].includes(status))
+      // Turn mode: a completed visit used its turn and still counts toward the day's limit,
+      // so its turn stays taken. Cancelled, rejected and no-show visits free it (none of
+      // them count toward the limit).
+      const keepsTurn = isTurnMode(clinic) && status === 'completed';
+      if (!['pending', 'confirmed'].includes(status) && !keepsTurn)
         await Reservation.deleteMany({ appointmentId: appointment._id }, { session });
       result = appointment.toObject();
     });
@@ -222,7 +291,9 @@ export async function adminDecision(
       throw new ApiError(
         409,
         'SLOT_UNAVAILABLE',
-        'الوقت الجديد حُجز أثناء المراجعة. الموعد الأصلي محفوظ.',
+        action === 'long_visit'
+          ? 'الدور التالي محجوز لمريض آخر، فلا يمكن جعل هذه الزيارة كشفًا مطوّلًا.'
+          : 'الوقت الجديد حُجز أثناء المراجعة. الموعد الأصلي محفوظ.',
       );
     throw e;
   } finally {
@@ -240,15 +311,17 @@ export async function reorderWaitingQueue(orderedReferences: string[]) {
     status: 'confirmed',
     arrivedAt: { $ne: null },
   })
-    .select('reference arrivedAt')
+    .select('reference date time')
     .lean();
 
   if (rows.length === 0) return { ok: true };
 
-  const arrivedTimes = rows
-    .map((r) => (r.arrivedAt ? new Date(r.arrivedAt).getTime() : Date.now()))
-    .filter((t) => Number.isFinite(t));
-  const baseMs = arrivedTimes.length > 0 ? Math.min(...arrivedTimes) : Date.now();
+  // Same scale as the default order (booked turn time), so patients who arrive after the
+  // reorder still slot in by their turn.
+  const turnTimes = rows
+    .map((r) => waitingQueueKey({ queueOrder: null, date: r.date, time: r.time }))
+    .filter((t) => Number.isFinite(t) && t < Number.MAX_SAFE_INTEGER);
+  const baseMs = turnTimes.length > 0 ? Math.min(...turnTimes) : Date.now();
 
   const validSet = new Set(rows.map((r) => r.reference));
   const ops = uniqueRefs

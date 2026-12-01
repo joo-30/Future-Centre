@@ -3,6 +3,16 @@ import { DateTime } from 'luxon';
 import { type AppointmentRecord } from '../models/appointment.model.js';
 import { generateSignedQrToken } from '../services/qr.service.js';
 
+/**
+ * Present patients enter by their booked turn: a patient who arrives late goes in right
+ * after whoever is inside, ahead of later turns. A manual reorder (queueOrder) wins.
+ */
+export function waitingQueueKey(a: Pick<AppointmentRecord, 'queueOrder' | 'date' | 'time'>) {
+  if (typeof a.queueOrder === 'number') return a.queueOrder;
+  const scheduled = DateTime.fromISO(`${a.date}T${a.time}`, { zone: 'Africa/Cairo' });
+  return scheduled.isValid ? scheduled.toMillis() : Number.MAX_SAFE_INTEGER;
+}
+
 function resolveQueueStage(a: AppointmentRecord): ClinicQueueStage {
   if (a.status === 'completed' || a.sessionEndedAt) return 'completed';
   if (a.sessionStartedAt && a.status === 'confirmed') return 'in_session';
@@ -32,6 +42,8 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
       appointment.bookingSource ||
       (appointment.history?.[0]?.actor === 'admin' ? 'admin' : 'website'),
     overlapOverridden: Boolean(appointment.overlapOverridden),
+    turnNumber: typeof appointment.turnNumber === 'number' ? appointment.turnNumber : null,
+    turnSpan: typeof appointment.turnSpan === 'number' ? appointment.turnSpan : 1,
     status: appointment.status,
     firstName: appointment.name.split(/\s+/)[0],
     phoneMasked: appointment.phone
@@ -52,6 +64,7 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
         ? appointment.actualDurationMinutes
         : null,
     queueOrder: typeof appointment.queueOrder === 'number' ? appointment.queueOrder : null,
+    queueSortKey: waitingQueueKey(appointment),
     history: (appointment.history || []).map((h) => ({
       status: h.status,
       at: new Date(h.at).toISOString(),

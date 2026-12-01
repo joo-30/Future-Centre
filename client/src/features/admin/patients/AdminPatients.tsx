@@ -786,19 +786,6 @@ export function AdminPatients() {
                       أحدث ملف مسجل: ملف #{patients.data.patients[patients.data.patients.length - 1]?.fileNumber || patients.data.patients.length} ({patients.data.patients[patients.data.patients.length - 1]?.name})
                     </span>
                   )}
-                  <Button
-                    type="button"
-                    kind="primary"
-                    icon={false}
-                    onClick={() => {
-                      resetCreatePatientModal();
-                      setCreatePatientModal(true);
-                    }}
-                    style={{ background: '#183d33', color: '#fff', padding: '6px 14px', borderRadius: '10px', fontSize: '13px' }}
-                  >
-                    <UserPlus size={15} />
-                    <span>+ فتح ملف مريض جديد</span>
-                  </Button>
                 </div>
               </div>
             </div>

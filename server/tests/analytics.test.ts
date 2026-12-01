@@ -108,6 +108,7 @@ it('reports Cairo-local requests, completed visits per service and net weekly sc
   expect(result.body.week.days).toContainEqual({
     date,
     scheduledMinutes: 330,
+    turnCapacity: 0,
     completed: 2,
     visitMinutes: 75,
     booked: 3,

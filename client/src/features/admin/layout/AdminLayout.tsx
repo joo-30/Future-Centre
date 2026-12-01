@@ -18,8 +18,7 @@ import {
   Settings,
   Users,
   X,
-  ZoomIn,
-  ZoomOut,
+  Type,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -297,14 +296,12 @@ export function AdminLayout() {
               type="button"
               className={`topbar-zoom-toggle-btn ${zoomLevel === '110' ? 'is-active' : ''}`}
               onClick={toggleZoom}
-              title={
-                zoomLevel === '110'
-                  ? 'وضع تكبير الشاشة والخط 110% مفعّل لضعاف النظر (انقري للعودة للوضع العادي 100%)'
-                  : 'انقري لتكبير الشاشة والخط 110% لمساعدة ضعاف النظر'
-              }
+              aria-pressed={zoomLevel === '110'}
+              aria-label={zoomLevel === '110' ? 'حجم الخط كبير، اضغطي للعودة للحجم العادي' : 'حجم الخط عادي، اضغطي للتكبير'}
+              title={zoomLevel === '110' ? 'الخط كبير (110%). اضغطي للحجم العادي' : 'كبّري الخط لراحة العين (110%)'}
             >
-              {zoomLevel === '110' ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
-              <span>{zoomLevel === '110' ? 'زوم 110% (مكبر)' : 'تكبير 110%'}</span>
+              <Type size={15} aria-hidden="true" />
+              <span className="zoom-label">الخط: {zoomLevel === '110' ? 'كبير' : 'عادي'}</span>
             </button>
 
             <button

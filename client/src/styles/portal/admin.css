@@ -4177,6 +4177,71 @@
 .day-pill-time .sep {
   color: #9cb195;
 }
+/* Turn system panel on the working-hours page. */
+.schedule-turns-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.schedule-turns-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.schedule-turns-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ecf5e6;
+  color: #1f5f3a;
+}
+.schedule-turns-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #12261f;
+}
+.schedule-turns-head p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #4f6058;
+  max-width: 62ch;
+}
+.schedule-turns-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schedule-turns-actions .btn {
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .schedule-turns-actions,
+  .schedule-turns-actions .btn {
+    width: 100%;
+  }
+}
+
+/* Turn mode: patients and minutes per turn under the hours. */
+.day-pill-time:has(.day-pill-turns) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.day-pill-turns {
+  flex-basis: 100%;
+  text-align: center;
+  font-weight: 700;
+  color: #1f5f3a;
+}
 .closed-label {
   display: inline-flex;
   align-items: center;
@@ -12565,3 +12630,16 @@ dialog.advanced-capacity-modal-dialog {
 
 
 
+
+/* Capacity page: pointer to where hours are set. */
+.capacity-hours-link {
+  margin: -6px 0 18px;
+  font-size: 14px;
+  color: #4f6058;
+}
+.capacity-hours-link a {
+  color: #1f5f3a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

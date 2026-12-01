@@ -78,6 +78,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
   const [arrivedNow, setArrivedNow] = useState<boolean>(false);
   const [bypassDailyCapacity, setBypassDailyCapacity] = useState<boolean>(false);
   const [allowOverlap, setAllowOverlap] = useState<boolean>(false);
+  const [longVisit, setLongVisit] = useState<boolean>(false);
   const [historyExpanded, setHistoryExpanded] = useState<boolean>(false);
   const [consent, setConsent] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -156,10 +157,14 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
   const dailyCapacity = availabilityQuery.data?.dailyCapacity;
   const planningInfo = availabilityQuery.data?.planning;
 
-  const selectedSlotMeta = useMemo(
-    () => availabilityQuery.data?.slots.find((s) => s.time === time),
-    [availabilityQuery.data, time],
-  );
+  const turnMode = availabilityQuery.data?.mode === 'turns';
+  // In turn mode a typed time (e.g. a walk-in at 3:07) belongs to the turn that contains it.
+  const selectedSlotMeta = useMemo(() => {
+    const list = availabilityQuery.data?.slots || [];
+    const exact = list.find((s) => s.time === time);
+    if (exact || !turnMode || !time) return exact;
+    return list.find((s) => s.endTime && s.time <= time && time < s.endTime);
+  }, [availabilityQuery.data, time, turnMode]);
   const hasTimeConflict = Boolean(
     time &&
       selectedSlotMeta &&
@@ -223,6 +228,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
       phone: phone.trim(),
       consent: true,
       ...(allowOverlap ? { allowOverlap: true } : {}),
+      ...(turnMode && longVisit ? { longVisit: true } : {}),
       ...(age.trim() && !isNaN(Number(age)) ? { age: Number(age) } : {}),
       ...(date === todayStr && arrivedNow ? { arrivedNow: true } : {}),
       ...(bypassDailyCapacity ? { bypassDailyCapacity: true } : {}),
@@ -618,7 +624,13 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         {/* Slots Grid + Flexible Walk-In Now Action */}
         <div className="mb-slots-box">
           <div className="mb-slots-header">
-            <span>الفترات المتاحة ليوم {dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+            <span>
+              {turnMode ? 'أدوار يوم' : 'الفترات المتاحة ليوم'}{' '}
+              {dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long' })}
+              {turnMode && availabilityQuery.data?.turnPaceMinutes
+                ? ` · دور كل ${Math.round(availabilityQuery.data.turnPaceMinutes)} دقيقة`
+                : ''}
+            </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {dailyCapacity && (
                 <span style={{ fontSize: '12px', color: dailyCapacity.isFull ? '#b45309' : '#1b532f', fontWeight: 700 }}>
@@ -688,7 +700,10 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                       }
                     >
                       <Clock size={12} />
-                      <span>{timeLabel(s.time)}</span>
+                      <span>
+                        {s.turnNumber ? `${s.turnNumber}. ` : ''}
+                        {timeLabel(s.time)}
+                      </span>
                       {isBooked ? (
                         <span className={`mb-slot-tag is-booked ${isChosen ? 'is-selected' : ''}`}>
                           محجوز ({count})
@@ -755,6 +770,16 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                   />
                   <span>تجاوز تعارض الوقت يدوياً (عند الحاجة)</span>
                 </label>
+                {turnMode && (
+                  <label className="mb-arrived-toggle">
+                    <input
+                      type="checkbox"
+                      checked={longVisit}
+                      onChange={(e) => setLongVisit(e.target.checked)}
+                    />
+                    <span>كشف مطوّل (يحجز الدور ده والدور اللي بعده)</span>
+                  </label>
+                )}
                 {date === todayStr && (
                   <label className="mb-arrived-toggle">
                     <input
