@@ -1,3 +1,4 @@
+import type { UserRole } from '@future/shared';
 import mongoose, { Schema } from 'mongoose';
 import { schemaOptions } from './options.js';
 
@@ -6,7 +7,8 @@ export interface UserRecord {
   fileNumber?: number;
   name: string;
   phone: string;
-  role: 'patient' | 'admin';
+  role: UserRole;
+  age?: number | null;
   passwordHash: string;
   recoveryHash: string;
   authVersion: number;
@@ -20,7 +22,8 @@ const userSchema = new Schema<UserRecord>(
     fileNumber: { type: Number, unique: true, sparse: true, index: true },
     name: { type: String, required: true },
     phone: { type: String, unique: true, required: true },
-    role: { type: String, enum: ['patient', 'admin'], default: 'patient', index: true },
+    role: { type: String, enum: ['patient', 'admin', 'doctor', 'receptionist'], default: 'patient', index: true },
+    age: { type: Number, default: null },
     passwordHash: { type: String, required: true, select: false },
     recoveryHash: { type: String, required: true, select: false },
     authVersion: { type: Number, default: 0 },

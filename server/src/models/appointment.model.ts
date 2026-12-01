@@ -1,4 +1,10 @@
-import type { AppointmentStatus } from '@future/shared';
+import type {
+  AppointmentDriftAnalysis,
+  AppointmentStatus,
+  BookingSource,
+  ConsultationChannel,
+  OnlineConsultationDetails,
+} from '@future/shared';
 import mongoose, { Schema } from 'mongoose';
 import { schemaOptions } from './options.js';
 
@@ -12,6 +18,11 @@ export interface AppointmentRecord {
   serviceId: string;
   serviceTitle: string;
   duration: number;
+  plannedDurationMinutes?: number;
+  safetyBufferMinutes?: number;
+  bookedDurationMinutes?: number;
+  bookingSource?: BookingSource;
+  overlapOverridden?: boolean;
   price: number | null;
   name: string;
   phone: string;
@@ -22,6 +33,15 @@ export interface AppointmentRecord {
   endMinute: number;
   status: AppointmentStatus;
   holdUntil: Date | null;
+  arrivedAt?: Date | null;
+  sessionStartedAt?: Date | null;
+  sessionEndedAt?: Date | null;
+  actualDurationMinutes?: number | null;
+  queueOrder?: number | null;
+  driftAnalysis?: AppointmentDriftAnalysis | null;
+  channel?: ConsultationChannel;
+  onlineDetails?: OnlineConsultationDetails | null;
+  age?: number | null;
   history: { status: AppointmentStatus; at: Date; message: string; actor: string }[];
   reschedule: { date: string; time: string; requestedAt: Date } | null;
   createdAt: Date;
@@ -48,6 +68,11 @@ const apptSchema = new Schema<AppointmentRecord>(
     serviceId: String,
     serviceTitle: String,
     duration: Number,
+    plannedDurationMinutes: { type: Number, default: null },
+    safetyBufferMinutes: { type: Number, default: 0 },
+    bookedDurationMinutes: { type: Number, default: null },
+    bookingSource: { type: String, enum: ['website', 'admin'], default: 'website', index: true },
+    overlapOverridden: { type: Boolean, default: false },
     price: Number,
     name: String,
     phone: { type: String, select: false },
@@ -58,6 +83,15 @@ const apptSchema = new Schema<AppointmentRecord>(
     endMinute: Number,
     status: { type: String, index: true },
     holdUntil: Date,
+    arrivedAt: { type: Date, default: null },
+    sessionStartedAt: { type: Date, default: null },
+    sessionEndedAt: { type: Date, default: null },
+    actualDurationMinutes: { type: Number, default: null },
+    queueOrder: { type: Number, default: null },
+    driftAnalysis: { type: Schema.Types.Mixed, default: null },
+    channel: { type: String, enum: ['clinic', 'online'], default: 'clinic', index: true },
+    onlineDetails: { type: Schema.Types.Mixed, default: null },
+    age: { type: Number, default: null },
     history: { type: [historySchema], default: [] },
     reschedule: { type: rescheduleEntry, default: null },
   },

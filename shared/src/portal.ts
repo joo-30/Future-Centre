@@ -101,6 +101,53 @@ export interface ScheduleData {
   demoSchedule: boolean;
 }
 
+export type ExpenseCategory =
+  | 'supplies'
+  | 'hospitality'
+  | 'maintenance'
+  | 'transport'
+  | 'rent_utilities'
+  | 'other';
+
+export type ExpenseFundingSource = 'daily_drawer' | 'monthly_budget';
+
+export interface ExpensePublic {
+  id: string;
+  date: string;
+  title: string;
+  category: ExpenseCategory;
+  fundingSource: ExpenseFundingSource;
+  billingMonth?: string;
+  amount: number;
+  notes?: string;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface ExpenseLedgerSummary {
+  startDate: string;
+  endDate: string;
+  totalAmount: number;
+  drawerAmount: number;
+  budgetAmount: number;
+  periodGrossRevenue: number;
+  periodNetRevenue: number;
+  uncoveredDeficit: number;
+  byCategory: { category: ExpenseCategory; amount: number; count: number }[];
+}
+
+export interface ExpenseBalanceInfo {
+  date: string;
+  dailyGrossRevenue: number;
+  dailyDrawerExpenses: number;
+  availableDailyDrawer: number;
+  monthStart: string;
+  monthEnd: string;
+  monthGrossRevenue: number;
+  monthTotalExpenses: number;
+  availableMonthBalance: number;
+}
+
 export interface AnalyticsPeriodDay {
   date: string;
   scheduledMinutes: number;
@@ -109,6 +156,10 @@ export interface AnalyticsPeriodDay {
   visitMinutes: number;
   revenue?: number;
   expectedRevenue?: number;
+  expenses?: number;
+  drawerExpenses?: number;
+  budgetExpenses?: number;
+  netRevenue?: number;
 }
 
 export interface AnalyticsPeriod {
@@ -119,6 +170,11 @@ export interface AnalyticsPeriod {
   expectedRevenue?: number;
   appointmentRevenue?: number;
   subscriptionRevenue?: number;
+  expenses?: number;
+  drawerExpenses?: number;
+  budgetExpenses?: number;
+  netRevenue?: number;
+  uncoveredDeficit?: number;
   booked: number;
   completed: number;
   confirmed: number;
@@ -198,6 +254,7 @@ export interface PatientHistoryData {
     name: string;
     phone: string;
     role?: string;
+    age?: number | null;
     createdAt?: string;
   };
   metrics: PatientHistoryMetrics;

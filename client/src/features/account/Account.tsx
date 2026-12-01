@@ -24,6 +24,7 @@ import {
   Pill,
   Plus,
   Printer,
+  RotateCcw,
   Scale,
   ShieldCheck,
   Smartphone,
@@ -1127,10 +1128,14 @@ export function Account() {
                 </div>
               )}
 
-              <div className="member-quick-actions">
+              <div className="member-quick-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <ButtonLink to="/booking" className="btn-action-primary">
                   <Plus size={18} />
-                  <span>حجز موعد كشف جديد بالعيادة</span>
+                  <span>حجز موعد كشف جديد</span>
+                </ButtonLink>
+                <ButtonLink to="/booking?service=followup" kind="outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <RotateCcw size={16} />
+                  <span>حجز إعادة كشف ومتابعة (70 ج.م)</span>
                 </ButtonLink>
               </div>
             </div>
@@ -1172,7 +1177,12 @@ export function Account() {
                     <div className="appointment-info">
                       <div className="between appointment-header-row">
                         <div className="appointment-title-block">
-                          <h3>{a.serviceTitle}</h3>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <h3>{a.serviceTitle}</h3>
+                            {a.serviceId === 'followup' && (
+                              <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>إعادة كشف</span>
+                            )}
+                          </div>
                           {a.status === 'pending' && !awaitingUpdate && (
                             <span className="appointment-pending-chip">
                               <Clock size={12} />

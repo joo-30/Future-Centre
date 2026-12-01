@@ -2,6 +2,8 @@ import { phoneSchema, type Service } from '@future/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeft,
+  Award,
   Check,
   CheckCircle2,
   Clock,
@@ -9,9 +11,7 @@ import {
   Layers,
   Loader2,
   Phone,
-  Send,
   ShieldCheck,
-  Award,
   User,
   X,
 } from 'lucide-react';
@@ -92,6 +92,7 @@ export function ProgramInterest({
       open={!!program}
       onClose={close}
       title={result ? 'تم إرسال طلبكِ بنجاح' : program?.title ? `طلب ${program.title}` : 'طلب برنامج'}
+      className="program-interest-dialog"
     >
       <div className="interest-modal-wrap">
         {result ? (
@@ -178,66 +179,69 @@ export function ProgramInterest({
             })}
             noValidate
           >
-            {/* 1. Program Showcase Hero Card */}
+            {/* 1. Deluxe Clinical Program Showcase Card */}
             {program && (
               <div className="interest-hero-card">
                 <div className="interest-hero-top">
                   <div className="interest-hero-title-wrap">
                     <span className="interest-hero-badge">
-                      <Award size={12} />
-                      <span>{program.period || 'برنامج علاجي متكامل'}</span>
+                      <span>{program.period || 'باقة شهرية متكاملة بالعيادة'}</span>
                     </span>
                     <h3 className="interest-hero-title">{program.title}</h3>
                   </div>
 
                   {program.price !== null && program.price !== undefined && (
                     <div className="interest-hero-price-badge">
-                      <span className="interest-price-val">{formatPrice(program.price)} ج.م</span>
-                      <span className="interest-price-period">قيمة البرنامج</span>
+                      <div className="interest-price-row">
+                        <span className="interest-price-val">{formatPrice(program.price)}</span>
+                        <span className="interest-price-currency">ج.م</span>
+                      </div>
+                      <span className="interest-price-period">قيمة الاشتراك</span>
                     </div>
                   )}
                 </div>
 
-                <div className="interest-hero-chips">
-                  {program.sessions ? (
-                    <span className="interest-chip-item">
-                      <Layers size={13} />
-                      <span>{program.sessions} جلسات متابعة</span>
-                    </span>
-                  ) : null}
-                  {program.duration ? (
-                    <span className="interest-chip-item">
-                      <Clock size={13} />
-                      <span>صلاحية {program.duration} يوماً</span>
-                    </span>
-                  ) : null}
-                  <span className="interest-chip-item">
-                    <CheckCircle2 size={13} />
-                    <span>متابعة سريرية مباشرة</span>
-                  </span>
+                {/* 3 Deluxe Feature Spec Pills */}
+                <div className="interest-specs-row">
+                  <div className="interest-spec-pill">
+                    <Layers size={15} />
+                    <span>{program.sessions ? `${program.sessions} جلسات متابعة` : 'جلسات متابعة'}</span>
+                  </div>
+
+                  <div className="interest-spec-pill">
+                    <Clock size={15} />
+                    <span>{program.duration ? `صلاحية ${program.duration} يوماً` : 'صلاحية 30 يوماً'}</span>
+                  </div>
+
+                  <div className="interest-spec-pill">
+                    <Award size={15} />
+                    <span>فحص سريري</span>
+                  </div>
                 </div>
 
-                {Array.isArray(program.includes) && program.includes.length > 0 && (
-                  <ul className="interest-hero-highlights">
-                    {program.includes.slice(0, 2).map((inc, idx) => (
-                      <li key={idx}>
-                        <Check size={14} />
-                        <span>{inc}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {/* Clinical Benefit Bullets */}
+                <div className="interest-perks-list">
+                  <div className="interest-perk-item">
+                    <span className="perk-check-icon">
+                      <Check size={12} strokeWidth={2.8} />
+                    </span>
+                    <span>خطة متابعة غذائية مفصلة تناسب أهدافكِ الصحية وتفاصيل يومكِ</span>
+                  </div>
+                  <div className="interest-perk-item">
+                    <span className="perk-check-icon">
+                      <Check size={12} strokeWidth={2.8} />
+                    </span>
+                    <span>فحص قياسات أسبوعي ونحت محيط القوام بدون ترهلات</span>
+                  </div>
+                </div>
               </div>
             )}
 
             {/* 2. Full Name Input */}
             <div className="interest-field-group">
-              <div className="interest-label-row">
-                <label htmlFor="interest-name-field" className="interest-label-text">
-                  الاسم بالكامل
-                </label>
-                <span className="interest-label-tag is-accent">مطلوب للحجز</span>
-              </div>
+              <label htmlFor="interest-name-field" className="interest-label-text">
+                الاسم بالكامل
+              </label>
 
               <div className="interest-input-wrap">
                 <span className="interest-input-icon">
@@ -268,12 +272,9 @@ export function ProgramInterest({
 
             {/* 3. Phone & WhatsApp Input */}
             <div className="interest-field-group">
-              <div className="interest-label-row">
-                <label htmlFor="interest-phone-field" className="interest-label-text">
-                  رقم الهاتف والواتساب
-                </label>
-                <span className="interest-label-tag">للتواصل وتأكيد الموعد</span>
-              </div>
+              <label htmlFor="interest-phone-field" className="interest-label-text">
+                رقم الهاتف والواتساب
+              </label>
 
               <div className="interest-input-wrap">
                 <span className="interest-input-icon">
@@ -318,14 +319,14 @@ export function ProgramInterest({
               }}
             >
               <div className="interest-checkbox-indicator">
-                <Check size={14} strokeWidth={3} />
+                <Check size={13} strokeWidth={3} />
               </div>
               <div className="interest-consent-content">
                 <span className="interest-consent-title">
-                  أوافق على التواصل معي عبر واتساب لتأكيد تفاصيل ومواعيد البرنامج
+                  الموافقة على التواصل عبر واتساب لتأكيد تفاصيل ومواعيد البرنامج
                 </span>
                 <span className="interest-consent-sub">
-                  لن نرسل أي رسائل دعائية أو إعلانات مزعجة إطلاقاً.
+                  بياناتك مشفرة ومحمية بخصوصية طبية تامة.
                 </span>
               </div>
             </div>
@@ -338,7 +339,7 @@ export function ProgramInterest({
               </div>
             )}
 
-            {/* 5. Luxury Submit CTA */}
+            {/* 5. Luxury Submit CTA Matching Signature Action Style */}
             <button
               type="submit"
               className="interest-submit-btn"
@@ -346,13 +347,13 @@ export function ProgramInterest({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" />
+                  <Loader2 size={19} className="animate-spin" />
                   <span>جارِ تسجيل طلبكِ بالمركز...</span>
                 </>
               ) : (
                 <>
-                  <Send size={16} />
                   <span>إرسال طلب البرنامج</span>
+                  <ArrowLeft size={19} aria-hidden="true" />
                 </>
               )}
             </button>

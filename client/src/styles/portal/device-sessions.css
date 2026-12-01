@@ -1,0 +1,2297 @@
+/* ==========================================================================
+   Future Center - Device Sessions & Revenue Styles (UI/UX Pro Max v2)
+   Minimal Clinical Emerald (#064e3b) & Crisp Porcelain (#ffffff)
+   ========================================================================== */
+
+.ds-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem 1.5rem 2.25rem;
+  width: 100%;
+  max-width: 1380px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 auto;
+  direction: rtl;
+  font-family: inherit;
+}
+
+@media (max-width: 640px) {
+  .ds-page-container {
+    padding: 0.85rem 0.75rem 1.75rem;
+    gap: 0.85rem;
+  }
+}
+
+/* Compact Header Bar */
+.ds-v2-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ds-v2-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ds-v2-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: -0.015em;
+}
+
+.ds-v2-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ds-v2-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.ds-btn-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: #064e3b;
+  color: #ffffff;
+  height: 40px;
+  padding: 0 1.15rem;
+  border-radius: 10px;
+  font-weight: 750;
+  font-size: 0.88rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 2px 6px rgba(6, 78, 59, 0.18);
+}
+
+.ds-btn-main:hover:not(:disabled) {
+  background: #04382a;
+  transform: translateY(-1px);
+}
+
+.ds-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: #ffffff;
+  color: #334155;
+  height: 40px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-btn-outline:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+/* Unified Single Clinical Metrics Strip */
+.ds-metrics-strip {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.ds-metric-cell {
+  padding: 1rem 1.25rem;
+  border-left: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ds-metric-cell:last-child {
+  border-left: none;
+}
+
+.ds-metric-lbl {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ds-metric-num {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.ds-metric-num.is-emerald {
+  color: #064e3b;
+}
+
+.ds-metric-num.is-amber {
+  color: #b45309;
+}
+
+.ds-metric-foot {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+  .ds-metrics-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds-metric-cell {
+    border-bottom: 1px solid #f1f5f9;
+  }
+}
+
+@media (max-width: 600px) {
+  .ds-metrics-strip {
+    grid-template-columns: 1fr;
+  }
+  .ds-metric-cell {
+    border-left: none;
+  }
+}
+
+/* Sleek Full-Width Architectural Filter Ribbon */
+.ds-filter-bar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
+}
+
+.ds-filter-tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ds-filter-tab {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.ds-filter-tab:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.ds-filter-tab .ds-ft-icon {
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+.ds-filter-tab .ds-ft-count {
+  min-width: 24px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Default ("All") Selected */
+.ds-filter-tab.is-selected {
+  background: #064e3b;
+  border-color: #064e3b;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.16);
+}
+
+.ds-filter-tab.is-selected .ds-ft-icon {
+  opacity: 1;
+}
+
+.ds-filter-tab.is-selected .ds-ft-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Debt cue */
+.ds-filter-tab.is-debt .ds-ft-icon {
+  color: #d97706;
+}
+
+.ds-filter-tab.is-debt .ds-ft-count {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ds-filter-tab.is-debt.is-selected {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.12);
+}
+
+.ds-filter-tab.is-debt.is-selected .ds-ft-count {
+  background: #b45309;
+  color: #ffffff;
+}
+
+/* Paid cue */
+.ds-filter-tab.is-paid .ds-ft-icon {
+  color: #059669;
+}
+
+.ds-filter-tab.is-paid .ds-ft-count {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.ds-filter-tab.is-paid.is-selected {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.12);
+}
+
+.ds-filter-tab.is-paid.is-selected .ds-ft-count {
+  background: #059669;
+  color: #ffffff;
+}
+
+/* Running/Active cue */
+.ds-filter-tab.is-running .ds-ft-icon {
+  color: #2563eb;
+}
+
+.ds-filter-tab.is-running .ds-ft-count {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ds-filter-tab.is-running.is-selected {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1e40af;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+}
+
+.ds-filter-tab.is-running.is-selected .ds-ft-count {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.ds-view-divider {
+  width: 1px;
+  height: 26px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.ds-view-toggle {
+  display: inline-flex;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ds-view-btn {
+  height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.ds-view-btn.is-active {
+  background: #ffffff;
+  color: #064e3b;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 960px) {
+  .ds-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ds-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ds-filter-tab {
+    flex: 1 1 130px;
+    min-width: 0;
+    height: auto;
+    min-height: 38px;
+    padding: 6px 10px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .ds-view-divider {
+    display: none;
+  }
+  .ds-view-toggle {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 440px) {
+  .ds-filter-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .ds-filter-tab {
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+  .ds-view-toggle {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ds-view-btn {
+    justify-content: center;
+  }
+}
+
+/* Search, Period & Visible Device Boxes */
+.ds-controls-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.ds-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ds-v2-search-box {
+  flex: 1 1 240px;
+  min-width: 0;
+  position: relative;
+}
+
+.ds-v2-search-box input {
+  width: 100%;
+  height: 42px;
+  padding: 0 2.45rem 0 2.2rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ds-v2-search-box input:focus {
+  border-color: #064e3b;
+  box-shadow: 0 0 0 3px rgba(6, 78, 59, 0.1);
+}
+
+.ds-v2-search-icon {
+  position: absolute;
+  right: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.ds-v2-search-clear {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ds-dropdown-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Visible Device Filter Boxes */
+.ds-device-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-device-box {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-align: right;
+}
+
+.ds-device-box:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.ds-device-box.is-active {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #064e3b;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(5, 150, 105, 0.1);
+}
+
+.ds-device-box-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-device-box-badge {
+  font-size: 0.71rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.ds-device-box.is-active .ds-device-box-badge {
+  background: #064e3b;
+  color: #ffffff;
+}
+
+.ds-device-box-count {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-device-box.is-active .ds-device-box-count {
+  background: #059669;
+  color: #ffffff;
+}
+
+/* Empty State */
+.ds-empty-state {
+  text-align: center;
+  padding: 3.5rem 2rem;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1.5px dashed #cbd5e1;
+}
+
+.ds-empty-state h3 {
+  font-size: 1.08rem;
+  font-weight: 850;
+  color: #1e293b;
+  margin: 0 0 0.4rem 0;
+}
+
+.ds-empty-state p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0 0 1rem 0;
+}
+
+/* ==========================================================================
+   Option A: Ultra-Minimal Clinical Cards Grid
+   ========================================================================== */
+.ds-v2-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ds-v2-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.1rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.025);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ds-v2-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.ds-v2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.65rem;
+  min-width: 0;
+}
+
+.ds-v2-person {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ds-v2-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #edf5ea;
+  color: #064e3b;
+  font-size: 1rem;
+  font-weight: 850;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-v2-avatar.is-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.82rem;
+}
+
+.ds-v2-person-meta {
+  min-width: 0;
+}
+
+.ds-v2-name {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 850;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-v2-phone {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 600;
+  direction: ltr;
+  display: inline-block;
+}
+
+.ds-v2-code {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #064e3b;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Device Line */
+.ds-v2-device-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+  min-width: 0;
+}
+
+.ds-v2-device-title {
+  font-size: 0.84rem;
+  font-weight: 750;
+  color: #334155;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-v2-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: #047857;
+  white-space: nowrap;
+}
+
+.ds-v2-status-dot i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+}
+
+.ds-v2-status-dot.is-completed {
+  color: #2563eb;
+}
+
+.ds-v2-status-dot.is-completed i {
+  background: #3b82f6;
+}
+
+.ds-v2-status-dot.is-muted {
+  color: #64748b;
+}
+
+.ds-v2-status-dot.is-muted i {
+  background: #94a3b8;
+}
+
+/* Visual Session Stepper Block */
+.ds-v2-sessions-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ds-v2-block-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.ds-v2-block-row strong {
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.ds-stepper-track {
+  display: grid;
+  gap: 6px;
+}
+
+.ds-stepper-track.is-compact {
+  width: 96px;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.ds-stepper-seg {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: background-color 0.2s ease;
+}
+
+.ds-stepper-track.is-compact .ds-stepper-seg {
+  height: 5px;
+}
+
+.ds-stepper-seg.is-done {
+  background: #064e3b;
+}
+
+.ds-v2-last-note {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* Finance Line */
+.ds-v2-finance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.5rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #f1f5f9;
+  min-width: 0;
+}
+
+.ds-v2-paid-text {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ds-v2-paid-text b {
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.ds-v2-balance-pill {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.ds-v2-balance-pill.is-debt {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.ds-v2-balance-pill.is-clear {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+/* 1-Row Card Footer Actions */
+.ds-v2-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.2rem;
+  min-width: 0;
+}
+
+.ds-c-btn-primary {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 9px;
+  border: none;
+  background: #064e3b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.ds-c-btn-primary:hover {
+  background: #04382a;
+}
+
+.ds-c-btn-primary.is-amber {
+  background: #b45309;
+}
+
+.ds-c-btn-primary.is-amber:hover {
+  background: #92400e;
+}
+
+.ds-c-btn-primary.is-renew {
+  background: #ecfdf5;
+  color: #064e3b;
+  border: 1px solid #a7f3d0;
+}
+
+.ds-c-btn-primary.is-renew:hover {
+  background: #d1fae5;
+}
+
+.ds-c-btn-secondary {
+  height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ds-c-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.ds-c-btn-secondary.is-debt {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.ds-c-btn-secondary.is-debt:hover {
+  background: #fef3c7;
+}
+
+.ds-icon-action {
+  width: 32px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  flex-shrink: 0;
+}
+
+.ds-icon-action:hover,
+.ds-icon-action.is-open {
+  border-color: #94a3b8;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.ds-icon-action.is-wa {
+  color: #15803d;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.ds-icon-action.is-wa:hover {
+  background: #dcfce7;
+}
+
+/* Overflow Popover Menu */
+.ds-overflow-wrap {
+  position: relative;
+}
+
+.ds-overflow-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  min-width: 175px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-overflow-item {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: right;
+}
+
+.ds-overflow-item:hover {
+  background: #f8fafc;
+}
+
+.ds-overflow-item.is-danger {
+  color: #dc2626;
+}
+
+.ds-overflow-item.is-danger:hover {
+  background: #fef2f2;
+}
+
+/* ==========================================================================
+   Option B: Smart Clinic Ledger Table View
+   ========================================================================== */
+.ds-table-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.ds-table-scroll {
+  overflow-x: auto;
+}
+
+.ds-ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 760px;
+}
+
+.ds-ledger-table th {
+  text-align: right;
+  padding: 0.72rem 0.55rem;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.ds-ledger-table td {
+  padding: 0.75rem 0.55rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.ds-ledger-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ds-ledger-table tbody tr:hover td {
+  background: #fafcfb;
+}
+
+.ds-tbl-patient {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ds-tbl-patient-name {
+  display: block;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.ds-tbl-patient-phone {
+  color: #64748b;
+  font-size: 0.74rem;
+  direction: ltr;
+  display: inline-block;
+}
+
+.ds-tbl-device {
+  display: block;
+  color: #1e293b;
+  font-weight: 750;
+  max-width: 155px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-tbl-status {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ds-tbl-status.is-completed {
+  color: #2563eb;
+}
+
+.ds-tbl-sessions strong {
+  font-size: 0.78rem;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.ds-tbl-money {
+  white-space: nowrap;
+}
+
+.ds-tbl-money strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.ds-tbl-money small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.ds-tbl-date {
+  display: block;
+  color: #334155;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ds-tbl-staff {
+  color: #64748b;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.ds-tbl-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.ds-tbl-btn-primary {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: none;
+  background: #064e3b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ds-tbl-btn-primary.is-amber {
+  background: #b45309;
+}
+
+.ds-tbl-btn-amber {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.ds-tbl-btn-outline {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.ds-tbl-btn-wa {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-table-card .ds-icon-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+   Interactive Modals & Custom Input Components
+   ========================================================================== */
+
+/* Clean Modal Sizing */
+.modal:has([class*="ds-"]) {
+  width: min(680px, calc(100% - 24px));
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px 26px;
+  border-radius: 18px;
+}
+
+.modal:has(.ds-pkg-admin-wrap) {
+  width: min(720px, calc(100% - 24px));
+}
+
+.ds-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  direction: rtl;
+}
+
+/* Field Containers */
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ds-field label {
+  font-size: 0.84rem;
+  font-weight: 750;
+  color: #1e293b;
+}
+
+.ds-field input,
+.ds-field textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.92rem;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s ease;
+}
+
+.ds-field input:focus,
+.ds-field textarea:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+/* Quick Chip Selector (For Target Area, Time, Amounts) */
+.ds-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.ds-chip-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ds-chip-btn:hover {
+  border-color: #059669;
+  color: #059669;
+  background: #f0fdf4;
+}
+
+.ds-chip-btn.active {
+  background: #064e3b;
+  border-color: #064e3b;
+  color: #ffffff;
+}
+
+/* Interactive Payment Method Cards */
+.ds-pay-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.5rem;
+}
+
+.ds-pay-method-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-pay-method-card:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.ds-pay-method-card.active {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #064e3b;
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.12);
+}
+
+/* Interactive Device Packages Selector Cards in Course Modal */
+.ds-packages-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+
+.ds-pkg-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.95rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: right;
+  transition: all 0.15s ease;
+}
+
+.ds-pkg-choice-card:hover {
+  border-color: #cbd5e1;
+}
+
+.ds-pkg-choice-card.active {
+  background: #ecfdf5;
+  border-color: #059669;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.12);
+}
+
+.ds-pkg-choice-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ds-pkg-choice-price {
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: #059669;
+}
+
+.ds-pkg-choice-sessions {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+/* Calculation Feedback Card */
+.ds-calculation-card {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.9rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ds-calc-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.ds-calc-item.highlight {
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 0.5rem;
+  font-size: 0.98rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+/* Sticky Modal Actions Footer */
+.ds-modal-actions-sticky {
+  position: sticky;
+  bottom: -24px;
+  background: #ffffff;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  gap: 0.65rem;
+  justify-content: flex-end;
+  z-index: 10;
+  margin-top: 0.5rem;
+}
+
+
+/* ==========================================================================
+   Patient Dossier & Statement Modal (CourseHistoryModal) UI/UX Pro Max
+   ========================================================================== */
+
+.ds-dossier-head {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.ds-dossier-patient-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ds-dossier-user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ds-dossier-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #064e3b;
+  font-weight: 850;
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #a7f3d0;
+  flex-shrink: 0;
+}
+
+.ds-dossier-meta h3 {
+  margin: 0 0 0.2rem 0;
+  font-size: 1.2rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.ds-dossier-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.ds-dossier-submeta .code-badge {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 750;
+}
+
+.ds-dossier-submeta .phone-text {
+  direction: ltr;
+}
+
+.ds-dossier-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ds-dossier-pkg-badge {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.ds-dossier-status-pill {
+  font-size: 0.78rem;
+  font-weight: 750;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+
+.ds-dossier-status-pill.active {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.ds-dossier-status-pill.completed {
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+/* 4-Stat Metric Row in Dossier */
+.ds-dossier-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.85rem;
+}
+
+@media (max-width: 650px) {
+  .ds-dossier-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ds-dossier-metric-card {
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ds-dossier-metric-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ds-dossier-metric-val {
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.ds-dossier-metric-val.paid {
+  color: #059669;
+}
+
+.ds-dossier-metric-val.debt {
+  color: #b45309;
+}
+
+.ds-dossier-metric-val.cleared {
+  color: #166534;
+}
+
+/* Navigation Tabs inside Modal */
+.ds-dossier-nav-tabs {
+  display: flex;
+  gap: 0.4rem;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.ds-dossier-nav-tab {
+  border: none;
+  background: transparent;
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 750;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+}
+
+.ds-dossier-nav-tab.active {
+  background: #ffffff;
+  color: #064e3b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ds-dossier-nav-tab .tab-count {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.ds-dossier-nav-tab.active .tab-count {
+  background: #ecfdf5;
+  color: #064e3b;
+}
+
+/* Timeline of Sessions */
+.ds-sessions-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.ds-session-timeline-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.ds-session-timeline-card:hover {
+  border-color: #cbd5e1;
+}
+
+.ds-session-right-block {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ds-session-num-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #064e3b;
+  color: #ffffff;
+  font-weight: 850;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-session-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ds-session-date-time {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ds-session-area-pill {
+  font-size: 0.76rem;
+  color: #065f46;
+  background: #d1fae5;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-weight: 700;
+  width: fit-content;
+}
+
+.ds-session-notes-quote {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 0.15rem;
+}
+
+.ds-session-left-financial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.ds-session-paid-chip {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+
+.ds-session-no-pay-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+/* Timeline of Payment Receipts */
+.ds-payments-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.ds-payment-receipt-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ds-payment-right-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ds-payment-receipt-title {
+  font-size: 0.9rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.ds-payment-date-method {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.ds-pay-method-badge {
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ds-payment-left-amount {
+  font-size: 1.15rem;
+  font-weight: 850;
+  color: #059669;
+  white-space: nowrap;
+}
+
+/* Dossier Footer Actions */
+.ds-dossier-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 1rem;
+  margin-top: 0.25rem;
+}
+
+.ds-btn-renew-course {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #064e3b;
+  color: #ffffff;
+  padding: 0.65rem 1.15rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  border: 1.5px solid #064e3b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-btn-renew-course:hover {
+  background: #04382a;
+  border-color: #04382a;
+  transform: translateY(-1px);
+}
+
+.ds-btn-pay-installment {
+  flex: 1;
+  min-width: 95px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-btn-pay-installment:hover {
+  background: #f0fdf4;
+  border-color: #059669;
+  color: #064e3b;
+}
+
+.ds-dossier-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ds-btn-whatsapp-dossier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #f0fdf4;
+  border: 1.5px solid #bbf7d0;
+  color: #15803d;
+  padding: 0.65rem 1.15rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-btn-whatsapp-dossier:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #14532d;
+  transform: translateY(-1px);
+}
+
+.ds-btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  color: #334155;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ds-btn-print:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   Manage Packages Modal (UI/UX Pro Max)
+   ========================================================================== */
+
+.ds-pkg-admin-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  direction: rtl;
+}
+
+.ds-pkg-admin-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem 1.15rem;
+}
+
+.ds-pkg-admin-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.ds-pkg-admin-banner-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ds-pkg-admin-banner-sub {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.ds-pkg-admin-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.ds-pkg-admin-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.ds-pkg-admin-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.ds-pkg-admin-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ds-pkg-admin-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ds-pkg-admin-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.ds-pkg-admin-type-chip {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.76rem;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.ds-pkg-admin-status-badge {
+  font-size: 0.75rem;
+  font-weight: 750;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ds-pkg-admin-status-badge.active {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.ds-pkg-admin-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  background: #f8fafc;
+  padding: 0.6rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid #f1f5f9;
+  font-size: 0.84rem;
+  direction: rtl;
+}
+
+.ds-pkg-admin-metric-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #64748b;
+  font-size: 0.84rem;
+  font-family: inherit;
+  direction: rtl;
+}
+
+.ds-pkg-admin-metric-item strong {
+  color: #0f172a;
+  font-weight: 850;
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.ds-pkg-admin-metric-item.ds-metric-price strong {
+  color: #059669;
+  font-size: 0.95rem;
+}
+
+.ds-pkg-admin-metric-item.per-session {
+  color: #065f46;
+  background: #e6fcf5;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 750;
+  font-size: 0.78rem;
+}
+
+.ds-pkg-admin-desc {
+  font-size: 0.82rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.ds-pkg-admin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.65rem;
+  margin-top: 0.15rem;
+}
+
+.ds-btn-pkg-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #1e293b;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ds-btn-pkg-edit:hover {
+  background: #f8fafc;
+  border-color: #059669;
+  color: #064e3b;
+}
+
+.ds-btn-pkg-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #94a3b8;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ds-btn-pkg-delete:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* Package Editor Form */
+.ds-pkg-form-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  direction: rtl;
+  padding-bottom: 1.5rem;
+}
+
+.ds-pkg-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.75rem;
+  border-bottom: 1.5px solid #f1f5f9;
+}
+
+.ds-pkg-form-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #064e3b;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ds-pkg-live-rate {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-pkg-form-sticky-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  position: sticky;
+  bottom: -24px;
+  background: #ffffff;
+  padding-top: 0.85rem;
+  padding-bottom: 0.5rem;
+  border-top: 1.5px solid #f1f5f9;
+  margin-top: 0.6rem;
+  z-index: 10;
+}
+
+/* ==========================================================================
+   Print Stylesheet for Course Dossier & Official Receipt
+   ========================================================================== */
+@media print {
+  /* Hide page background, navigation, sidebar, and non-printable controls */
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .admin-sidebar,
+  .ds-v2-header,
+  .ds-metrics-strip,
+  .ds-filter-bar,
+  .ds-controls-block,
+  .ds-search-row,
+  .ds-v2-cards-grid,
+  .ds-table-card,
+  .ds-header-bar,
+  .ds-kpi-row,
+  .ds-control-card,
+  .ds-cards-grid,
+  .modal-close,
+  .ds-dossier-footer,
+  .ds-dossier-nav-tabs {
+    display: none !important;
+  }
+
+  .modal-backdrop,
+  .modal-overlay {
+    background: transparent !important;
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .modal:has([class*="ds-"]) {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .ds-dossier-head {
+    border: 1.5px solid #064e3b !important;
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+
+  .ds-sessions-timeline,
+  .ds-payments-timeline {
+    max-height: none !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+  }
+
+  .ds-session-timeline-card,
+  .ds-payment-receipt-card {
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .ds-history-delete-btn {
+    display: none !important;
+  }
+}
+
+/* Package Revenue Strip & Staff Attribution Chips */
+.ds-pkg-breakdown-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.ds-pkg-breakdown-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.ds-pkg-breakdown-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ds-pkg-breakdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font-size: 0.78rem;
+  color: #334155;
+  font-weight: 650;
+}
+
+.ds-pkg-breakdown-pill strong {
+  color: #059669;
+  font-weight: 850;
+}
+
+.ds-badge-status.muted {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.ds-recorded-by-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f1f5f9;
+  color: #334155;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+
+
+

@@ -3,13 +3,15 @@ import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import { ApiError } from '../../lib/api-error.js';
+import { assertFollowupAllowed } from '../../lib/consultation-eligibility.js';
 import { hash } from '../../lib/crypto.js';
 import { tokenFor } from '../../lib/tracking-tokens.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
 import { Clinic } from '../../models/clinic.model.js';
+import { Reservation } from '../../models/reservation.model.js';
 import { ServiceModel } from '../../models/service.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
-import { minutes, slotPolicy } from './policy.js';
+import { minutes, resolveBookingPlanning, slotPolicy } from './policy.js';
 import { expirePending, reserve } from './reservations.js';
 
 async function generateAppointmentReference(session?: mongoose.ClientSession): Promise<string> {
@@ -38,11 +40,22 @@ export async function createBooking(
   data: BookingData,
   idempotencyKey: string,
   userId?: string,
-  options?: { bypassPatientDailyLimit?: boolean },
+  options?: {
+    bypassPatientDailyLimit?: boolean;
+    bypassDailyCapacity?: boolean;
+    autoConfirm?: boolean;
+    allowOverlap?: boolean;
+    checkedInNow?: boolean;
+    actor?: string;
+    bookingSource?: 'website' | 'admin';
+  },
 ) {
   await expirePending();
+  const autoConfirm = Boolean(options?.autoConfirm);
+  const allowOverlap = Boolean(options?.allowOverlap);
+  const checkedInNow = Boolean(options?.checkedInNow);
   const keyHash = hash(idempotencyKey);
-  const payloadHash = hash(JSON.stringify({ data, userId: userId || null }));
+  const payloadHash = hash(JSON.stringify({ data, userId: userId || null, autoConfirm, allowOverlap }));
   const existing = async () =>
     Appointment.findOne({ idempotencyHash: keyHash })
       .select('+idempotencyHash +payloadHash +phone')
@@ -77,6 +90,12 @@ export async function createBooking(
       const service = await ServiceModel.findOne({ id: data.serviceId }).session(session).lean();
       if (!clinic || !service || service.active === false)
         throw new ApiError(404, 'SERVICE_NOT_FOUND', 'الخدمة غير متاحة.');
+      await assertFollowupAllowed(session, {
+        serviceId: data.serviceId,
+        date: data.date,
+        userId,
+        phone: data.phone,
+      });
       const already = await Appointment.findOne({ idempotencyHash: keyHash })
         .select('+idempotencyHash +payloadHash +phone')
         .session(session)
@@ -121,7 +140,7 @@ export async function createBooking(
       }
 
       // Enforce: Daily Capacity Limit
-      if (clinic.dailyLimit?.enabled) {
+      if (clinic.dailyLimit?.enabled && !options?.bypassDailyCapacity) {
         const dObj = DateTime.fromISO(data.date, { zone: clinic.timezone || 'Africa/Cairo' });
         const weekdayKey = String(dObj.weekday);
         const dateLimit =
@@ -149,13 +168,46 @@ export async function createBooking(
         }
       }
 
-      const policy = slotPolicy(clinic, data.date, data.time, service.duration);
-      if (!policy.ok)
-        throw new ApiError(409, 'SLOT_UNAVAILABLE', 'هذا الوقت غير متاح. اختاري وقتًا آخر.');
+      const { plannedDurationMinutes, safetyBufferMinutes, totalBookedMinutes } =
+        resolveBookingPlanning(service, clinic);
       const start = minutes(data.time);
-      const end = start + service.duration;
-      await reserve(id, data.date, start, end, session);
+      const end = start + totalBookedMinutes;
+      const slotCapacity = Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1);
+      const isAdminBooking = options?.actor === 'admin' || options?.bookingSource === 'admin';
+      const bookingSource: 'website' | 'admin' =
+        options?.bookingSource || (isAdminBooking ? 'admin' : 'website');
+
+      if (allowOverlap && isAdminBooking) {
+        const day = DateTime.fromISO(data.date, { zone: clinic.timezone });
+        const todayStart = DateTime.now().setZone(clinic.timezone).startOf('day');
+        if (!day.isValid || day < todayStart || day > todayStart.plus({ days: 90 })) {
+          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'يرجى اختيار تاريخ صحيح خلال 90 يوماً.');
+        }
+        await reserve(id, data.date, start, end, session, slotCapacity, true);
+      } else {
+        const policy = slotPolicy(clinic, data.date, data.time, totalBookedMinutes, DateTime.now(), {
+          allowPast: isAdminBooking,
+          allowClosedDay: isAdminBooking,
+        });
+        if (!policy.ok)
+          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'هذا الوقت غير متاح. اختاري وقتًا آخر.');
+        await reserve(id, data.date, start, end, session, slotCapacity, false);
+      }
+
       const reference = await generateAppointmentReference(session);
+      const initialStatus: AppointmentRecord['status'] = autoConfirm ? 'confirmed' : 'pending';
+      const initialHoldUntil = autoConfirm
+        ? null
+        : DateTime.fromISO(`${data.date}T${data.time}`, { zone: clinic.timezone }).toJSDate();
+      const overlapNote = allowOverlap && isAdminBooking ? ' (مع تجاوز تعارض الوقت إدارياً)' : '';
+      const initialHistoryMessage = autoConfirm
+        ? checkedInNow
+          ? `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز مع تسجيل الوصول لصالة الانتظار${overlapNote}.`
+          : `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${overlapNote}.`
+        : 'تم استلام طلب الموعد، بانتظار موافقة المركز.';
+      const initialActor = options?.actor || (userId ? 'patient' : 'guest');
+      const nowDate = new Date();
+
       const [createdAppointment] = await Appointment.create(
         [
           {
@@ -168,6 +220,12 @@ export async function createBooking(
             serviceId: service.id,
             serviceTitle: service.title,
             duration: service.duration,
+            plannedDurationMinutes,
+            safetyBufferMinutes,
+            bookedDurationMinutes: totalBookedMinutes,
+            bookingSource,
+            overlapOverridden: Boolean(allowOverlap && isAdminBooking),
+            channel: 'clinic',
             price: service.price,
             name: data.name,
             phone: data.phone,
@@ -176,14 +234,15 @@ export async function createBooking(
             time: data.time,
             startMinute: start,
             endMinute: end,
-            status: 'pending',
-            holdUntil: DateTime.fromISO(`${data.date}T${data.time}`, { zone: clinic.timezone }).toJSDate(),
+            status: initialStatus,
+            holdUntil: initialHoldUntil,
+            arrivedAt: checkedInNow ? nowDate : null,
             history: [
               {
-                status: 'pending',
-                at: new Date(),
-                message: 'تم استلام طلب الموعد، بانتظار موافقة المركز.',
-                actor: userId ? 'patient' : 'guest',
+                status: initialStatus,
+                at: nowDate,
+                message: initialHistoryMessage,
+                actor: initialActor,
               },
             ],
             reschedule: null,

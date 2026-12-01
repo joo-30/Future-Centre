@@ -1,7 +1,14 @@
-import type { AppointmentPublic } from '@future/shared';
+import type { AppointmentPublic, ClinicQueueStage } from '@future/shared';
 import { DateTime } from 'luxon';
 import { type AppointmentRecord } from '../models/appointment.model.js';
 import { generateSignedQrToken } from '../services/qr.service.js';
+
+function resolveQueueStage(a: AppointmentRecord): ClinicQueueStage {
+  if (a.status === 'completed' || a.sessionEndedAt) return 'completed';
+  if (a.sessionStartedAt && a.status === 'confirmed') return 'in_session';
+  if (a.arrivedAt && a.status === 'confirmed') return 'waiting';
+  return 'booked';
+}
 
 export function publicAppointment(appointment: AppointmentRecord): AppointmentPublic {
   return {
@@ -11,6 +18,20 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
     date: appointment.date,
     time: appointment.time,
     duration: appointment.duration,
+    plannedDurationMinutes:
+      typeof appointment.plannedDurationMinutes === 'number'
+        ? appointment.plannedDurationMinutes
+        : appointment.duration,
+    safetyBufferMinutes:
+      typeof appointment.safetyBufferMinutes === 'number' ? appointment.safetyBufferMinutes : 0,
+    bookedDurationMinutes:
+      typeof appointment.bookedDurationMinutes === 'number'
+        ? appointment.bookedDurationMinutes
+        : appointment.duration,
+    bookingSource:
+      appointment.bookingSource ||
+      (appointment.history?.[0]?.actor === 'admin' ? 'admin' : 'website'),
+    overlapOverridden: Boolean(appointment.overlapOverridden),
     status: appointment.status,
     firstName: appointment.name.split(/\s+/)[0],
     phoneMasked: appointment.phone
@@ -18,6 +39,19 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
       : '',
     price: appointment.price,
     holdUntil: appointment.holdUntil?.toISOString() ?? null,
+    queueStage: resolveQueueStage(appointment),
+    arrivedAt: appointment.arrivedAt ? new Date(appointment.arrivedAt).toISOString() : null,
+    sessionStartedAt: appointment.sessionStartedAt
+      ? new Date(appointment.sessionStartedAt).toISOString()
+      : null,
+    sessionEndedAt: appointment.sessionEndedAt
+      ? new Date(appointment.sessionEndedAt).toISOString()
+      : null,
+    actualDurationMinutes:
+      typeof appointment.actualDurationMinutes === 'number'
+        ? appointment.actualDurationMinutes
+        : null,
+    queueOrder: typeof appointment.queueOrder === 'number' ? appointment.queueOrder : null,
     history: (appointment.history || []).map((h) => ({
       status: h.status,
       at: new Date(h.at).toISOString(),
@@ -38,5 +72,9 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
       DateTime.fromISO(`${appointment.date}T${appointment.time}`, { zone: 'Africa/Cairo' }) >
         DateTime.now(),
     qrToken: generateSignedQrToken(appointment.reference, appointment.date, appointment.time),
+    driftAnalysis: appointment.driftAnalysis || undefined,
+    channel: appointment.channel || 'clinic',
+    onlineDetails: appointment.onlineDetails || null,
+    age: typeof appointment.age === 'number' ? appointment.age : null,
   };
 }

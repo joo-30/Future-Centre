@@ -1,5 +1,19 @@
 import type { AdminAppointment } from '@future/shared';
-import { ArrowLeft, FolderHeart, Printer, RefreshCw, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CalendarDays,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  FolderHeart,
+  History,
+  Printer,
+  RefreshCw,
+  UserCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../../../components/StatusBadge';
@@ -13,15 +27,18 @@ import { Notice } from '../components/Notice';
 import { InBodyEditor } from '../patients/InBodyEditor';
 import { PatientHistoryDrawer } from '../patients/PatientHistoryDrawer';
 import { DietPrescriptionModal } from '../prescription/DietPrescriptionModal';
+import type { ManualBookingPatient } from './ManualBooking';
 
 export function AppointmentReview({
   a,
   onClose,
   onDone,
+  onRebook,
 }: {
   a: AdminAppointment;
   onClose: () => void;
   onDone: () => void;
+  onRebook?: (patient: ManualBookingPatient) => void;
 }) {
   useEffect(() => {
     if (window.matchMedia('(max-width:1350px)').matches)
@@ -47,6 +64,7 @@ export function AppointmentReview({
   }, [a.price]);
   const [prescriptionOpen, setPrescriptionOpen] = useState(false);
   const [patientHistoryOpen, setPatientHistoryOpen] = useState(false);
+  const [visitsModalOpen, setVisitsModalOpen] = useState(false);
   const [inbodyOpen, setInbodyOpen] = useState(false);
   const [inbodyPatient, setInbodyPatient] = useState<{
     userId?: string;
@@ -95,6 +113,11 @@ export function AppointmentReview({
       </div>
       <h2>{a.name}</h2>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', margin: '6px 0 10px' }}>
+        {typeof a.age === 'number' && a.age > 0 && (
+          <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }} title="السن / العمر">
+            {a.age} سنة
+          </span>
+        )}
         {a.fileNumber && (
           <span className="file-tag-pill" dir="rtl" title="رقم الملف الطبي الدائم">
             ملف #{a.fileNumber}
@@ -106,6 +129,40 @@ export function AppointmentReview({
         <span className={`user-type-tag ${a.userId ? 'is-user' : 'is-guest'}`}>
           {a.userId ? 'حساب مريض' : 'حجز ضيف'}
         </span>
+        <span
+          className="file-tag-pill"
+          style={{
+            background: a.bookingSource === 'admin' ? '#f0fdf4' : '#eff6ff',
+            color: a.bookingSource === 'admin' ? '#166534' : '#1d4ed8',
+            borderColor: a.bookingSource === 'admin' ? '#bbf7d0' : '#bfdbfe',
+          }}
+          title="مصدر تسجيل الحجز"
+        >
+          {a.bookingSource === 'admin' ? 'تسجيل إداري' : 'حجز من الموقع'}
+        </span>
+        {a.lastVisit && (
+          <span
+            className={`last-visit-badge is-${a.lastVisit.statusBadge}`}
+            style={{ fontSize: '12px', padding: '3px 8.5px', borderRadius: '7px' }}
+            title={
+              a.lastVisit.hasPreviousVisit
+                ? `آخر زيارة مسجلة: ${a.lastVisit.lastDate} (${a.lastVisit.serviceTitle || ''})`
+                : 'أول زيارة مسجلة بالعيادة'
+            }
+          >
+            {a.lastVisit.statusBadge === 'valid' && <CheckCircle2 size={12} />}
+            {a.lastVisit.statusBadge === 'expired' && <AlertCircle size={12} />}
+            {a.lastVisit.statusBadge === 'registered' && <UserCheck size={12} />}
+            {a.lastVisit.statusBadge === 'new' && <UserPlus size={12} />}
+            <span>
+              {a.lastVisit.hasPreviousVisit
+                ? `آخر زيارة: ${a.lastVisit.history?.[0]?.humanRelative || a.lastVisit.lastDate}`
+                : a.lastVisit.isRegisteredPatient
+                  ? 'أول زيارة بالجدول'
+                  : 'أول كشف بالعيادة'}
+            </span>
+          </span>
+        )}
       </div>
       <StatusBadge status={a.status} />
       <dl>
@@ -118,7 +175,12 @@ export function AppointmentReview({
           <dd>
             {dateLabel(a.date)}
             <br />
-            {timeLabel(a.time)} · {a.duration} دقيقة
+            {timeLabel(a.time)} · تخطيطي: {a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة
+            {a.overlapOverridden && (
+              <span style={{ display: 'block', color: '#b45309', fontSize: '11.5px', fontWeight: 700 }}>
+                تم تجاوز تعارض الموعد يدوياً
+              </span>
+            )}
           </dd>
         </div>
         <div>
@@ -131,7 +193,7 @@ export function AppointmentReview({
         </div>
         <div>
           <dt>قيمة الخدمة وقت الطلب</dt>
-          <dd style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <dd style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px' }}>
             <span>{a.price === null ? 'تُحدد مع المركز' : formatPrice(a.price) + ' ج.م'}</span>
             <button
               type="button"
@@ -158,6 +220,27 @@ export function AppointmentReview({
           </dd>
         </div>
       </dl>
+
+      {/* زر سجل الزيارات والكشوفات السابقة */}
+      <div style={{ margin: '14px 0 10px' }}>
+        <button
+          type="button"
+          className="ar-history-card-btn pvh-view-modal-btn"
+          onClick={() => setVisitsModalOpen(true)}
+        >
+          <span className="ar-history-start">
+            <span className="ar-history-icon-badge">
+              <History size={16} />
+            </span>
+            <span className="ar-history-label">سجل الزيارات والكشوفات السابقة</span>
+          </span>
+          <span className="ar-history-pill">
+            <span>عرض السجل</span>
+            <ArrowLeft size={13} />
+          </span>
+        </button>
+      </div>
+
       {a.reschedule && (
         <div className="change-request">
           <RefreshCw size={18} />
@@ -244,6 +327,37 @@ export function AppointmentReview({
           <FolderHeart size={16} />
           <span>فتح ملف وسجل المريض الشامل</span>
         </button>
+        {onRebook && (
+          <button
+            type="button"
+            className="btn outline"
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              background: '#f0fdf4',
+              borderColor: '#86efac',
+              color: '#166534',
+              fontWeight: 700,
+            }}
+            onClick={() => {
+              onClose();
+              onRebook({
+                name: a.name,
+                phone: a.phone || a.whatsapp,
+                userId: a.userId,
+                fileNumber: a.fileNumber,
+                age: a.age,
+                lastVisit: a.lastVisit,
+              });
+            }}
+          >
+            <CalendarPlus size={16} />
+            <span>حجز موعد جديد لهذا المريض</span>
+          </button>
+        )}
         <button
           type="button"
           className="btn outline"
@@ -446,6 +560,198 @@ export function AppointmentReview({
           }}
         />
       )}
+
+      {/* نافذة سجل الزيارات والكشوفات السابقة الكاملة */}
+      <Modal
+        open={visitsModalOpen}
+        onClose={() => setVisitsModalOpen(false)}
+        title="سجل الزيارات والكشوفات السابقة للمريض"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '72vh', overflowY: 'auto', padding: '4px' }}>
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '10px',
+              padding: '12px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <strong style={{ fontSize: '15px', color: '#0f172a' }}>{a.name}</strong>
+                {typeof a.age === 'number' && a.age > 0 && (
+                  <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
+                    {a.age} سنة
+                  </span>
+                )}
+                {a.fileNumber && (
+                  <span className="file-tag-pill">ملف #{a.fileNumber}</span>
+                )}
+              </div>
+              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                <bdi dir="ltr">{a.whatsapp || a.phone}</bdi>
+              </div>
+            </div>
+            <span className="pvh-count-pill">
+              {a.lastVisit?.history && a.lastVisit.history.length > 0
+                ? `${a.lastVisit.history.length} زيارات سابقة مسجلة`
+                : 'أول ميعاد مسجل'}
+            </span>
+          </div>
+
+          {/* ملخص صلاحية الاستشارة الـ 30 يوماً داخل المودال */}
+          {a.lastVisit && (
+            <div
+              className={`pvh-consultation-status-card is-${
+                a.lastVisit.isConsultationValid
+                  ? 'valid'
+                  : a.lastVisit.hasPreviousVisit
+                    ? 'expired'
+                    : 'registered'
+              }`}
+            >
+              {a.lastVisit.isConsultationValid ? (
+                <>
+                  <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+                  <div>
+                    <strong>استشارة سارية ومتابعة مستحقة:</strong> متبقي للمريض{' '}
+                    <strong>{a.lastVisit.daysRemaining} يوم</strong> في فترة الاستشارة المخفضة (70 ج.م).
+                  </div>
+                </>
+              ) : a.lastVisit.hasPreviousVisit ? (
+                <>
+                  <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                  <div>
+                    <strong>انتهت صلاحية المتابعة (+30 يوم):</strong> مر{' '}
+                    <strong>{a.lastVisit.daysAgo} يوماً</strong> على آخر موعد مسجل، وأي حجز جديد يُحاسب كـ{' '}
+                    <strong>«كشف واستشارة بالعيادة (200 ج.م)»</strong>.
+                  </div>
+                </>
+              ) : (
+                <>
+                  <UserCheck size={18} style={{ flexShrink: 0 }} />
+                  <div>
+                    <strong>أول ميعاد مسجل بالعيادة:</strong>{' '}
+                    {fullDateLabel(a.date)} · {timeLabel(a.time)} ({a.serviceTitle})
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* بطاقة آخر زيارة مسجلة بالتفصيل */}
+          {a.lastVisit?.history && a.lastVisit.history.length > 0 && (
+            <div className="pvh-last-visit-box">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <CalendarDays size={14} color="#059669" />
+                <span>
+                  <strong>آخر زيارة مسجلة:</strong> {fullDateLabel(a.lastVisit.history[0].date)} ({a.lastVisit.history[0].serviceTitle})
+                </span>
+              </div>
+              <span className="pvh-rel-badge">{a.lastVisit.history[0].humanRelative}</span>
+            </div>
+          )}
+
+          {a.lastVisit?.history && a.lastVisit.history.length > 0 ? (
+            <div className="pvh-list">
+              {a.lastVisit.history.map((item, idx) => (
+                <div key={item.reference || idx} className="pvh-item-card">
+                  <div className="pvh-item-top">
+                    <div className="pvh-item-service">
+                      <span className="pvh-item-num">#{idx + 1}</span>
+                      <strong>{item.serviceTitle}</strong>
+                    </div>
+                    <span className={`pvh-status-chip is-${item.status}`}>
+                      {item.status === 'completed' ? 'تم الحضور والكشف' : 'موعد مؤكد'}
+                    </span>
+                  </div>
+                  <div className="pvh-item-meta">
+                    <span className="pvh-meta-part">
+                      <CalendarDays size={13} color="#475569" />
+                      <span>{fullDateLabel(item.date)}</span>
+                    </span>
+                    <span className="pvh-meta-part">
+                      <Clock size={13} color="#475569" />
+                      <span dir="ltr">{timeLabel(item.time)}</span>
+                    </span>
+                    <span className="pvh-rel-badge">{item.humanRelative}</span>
+                    {item.price !== null && item.price !== undefined && (
+                      <span className="pvh-price-tag">{item.price} ج.م مسددة</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="pvh-list">
+              <div className="pvh-item-card">
+                <div className="pvh-item-top">
+                  <div className="pvh-item-service">
+                    <span className="pvh-item-num">#1</span>
+                    <strong>{a.serviceTitle}</strong>
+                  </div>
+                  <StatusBadge status={a.status} />
+                </div>
+                <div className="pvh-item-meta">
+                  <span className="pvh-meta-part">
+                    <CalendarDays size={13} color="#475569" />
+                    <span>{fullDateLabel(a.date)}</span>
+                  </span>
+                  <span className="pvh-meta-part">
+                    <Clock size={13} color="#475569" />
+                    <span dir="ltr">{timeLabel(a.time)}</span>
+                  </span>
+                  <span className="pvh-rel-badge">أول ميعاد مسجل</span>
+                  {a.price !== null && a.price !== undefined && (
+                    <span className="pvh-price-tag">{formatPrice(a.price)} ج.م</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              gap: '8px',
+              marginTop: '8px',
+            }}
+          >
+            {onRebook && (
+              <Button
+                icon={false}
+                onClick={() => {
+                  setVisitsModalOpen(false);
+                  onClose();
+                  onRebook({
+                    name: a.name,
+                    phone: a.phone || a.whatsapp,
+                    userId: a.userId,
+                    fileNumber: a.fileNumber,
+                    age: a.age,
+                    lastVisit: a.lastVisit,
+                  });
+                }}
+                style={{ gap: '7px' }}
+              >
+                <CalendarPlus size={16} />
+                <span>حجز موعد جديد</span>
+              </Button>
+            )}
+            <Button kind="outline" icon={false} onClick={() => setVisitsModalOpen(false)}>
+              إغلاق النافذة
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         open={inbodyOpen}

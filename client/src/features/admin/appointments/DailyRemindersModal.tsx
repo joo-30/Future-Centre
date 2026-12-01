@@ -24,12 +24,12 @@ export interface DailyReminderAppointment {
 export function DailyRemindersModal({
   open,
   onClose,
-  appointments,
+  appointments = [],
   todayStr,
 }: {
   open: boolean;
   onClose: () => void;
-  appointments: DailyReminderAppointment[];
+  appointments?: DailyReminderAppointment[];
   todayStr: string;
 }) {
   const storageKey = `future_sent_reminders_${todayStr}`;
@@ -55,7 +55,7 @@ export function DailyRemindersModal({
 
   // Filter only relevant active appointments for today
   const todayList = useMemo(() => {
-    return appointments
+    return (appointments || [])
       .filter((a) => a.date === todayStr && a.status !== 'cancelled' && a.status !== 'rejected')
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [appointments, todayStr]);

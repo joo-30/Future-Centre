@@ -26,11 +26,16 @@ export const loginSchema = z
   })
   .strict();
 
+export const staffRoles = ['admin', 'doctor', 'receptionist'] as const;
+export type StaffRole = (typeof staffRoles)[number];
+export type UserRole = 'patient' | StaffRole;
+
 export interface UserPublic {
   id: string;
   fileNumber?: number;
   name: string;
   phone: string;
-  role: 'patient' | 'admin';
+  role: UserRole;
+  age?: number | null;
   createdAt: string;
 }

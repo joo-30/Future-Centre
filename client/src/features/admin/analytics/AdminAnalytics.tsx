@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock3,
   Coins,
+  FileText,
   Gauge,
   Sparkles,
   TrendingUp,
@@ -19,6 +20,7 @@ import { DatePicker } from '../../../components/forms/DatePicker';
 import { ErrorState, Loading } from '../../../components/ui';
 import { formatPrice } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
+import { EndOfDayReportModal } from '../reports/EndOfDayReportModal';
 
 const number = new Intl.NumberFormat('ar-EG-u-nu-latn');
 const dayName = new Intl.DateTimeFormat('ar-EG', {
@@ -147,9 +149,10 @@ const SERVICE_COLORS = [
 ];
 
 export function AdminAnalytics() {
-  const [timeframe, setTimeframe] = useState<Timeframe>('today');
+  const [timeframe, setTimeframe] = useState<Timeframe>('week');
   const [date, setDate] = useState('');
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
+  const [eodReportOpen, setEodReportOpen] = useState(false);
 
   const effectiveRange = date ? 'today' : timeframe;
 
@@ -200,6 +203,30 @@ export function AdminAnalytics() {
     if (period?.expectedRevenue !== undefined) return period.expectedRevenue;
     return overview?.todayExpectedRevenue || 0;
   }, [period, overview]);
+
+  const periodExpenses = useMemo(() => {
+    if (period?.expenses !== undefined) return period.expenses;
+    if (effectiveRange === 'today' && !date) return overview?.todayExpenses || 0;
+    return 0;
+  }, [period, effectiveRange, date, overview]);
+
+  const periodDrawerExpenses = useMemo(() => {
+    if (period?.drawerExpenses !== undefined) return period.drawerExpenses;
+    if (effectiveRange === 'today' && !date) return overview?.todayDrawerExpenses || 0;
+    return periodExpenses;
+  }, [period, effectiveRange, date, overview, periodExpenses]);
+
+  const netRevenue = useMemo(() => {
+    if (period?.netRevenue !== undefined) return Math.max(0, period.netRevenue);
+    const deducted = effectiveRange === 'today' ? periodDrawerExpenses : periodExpenses;
+    return Math.max(0, totalRevenue - deducted);
+  }, [period, effectiveRange, totalRevenue, periodDrawerExpenses, periodExpenses]);
+
+  const uncoveredDeficit = useMemo(() => {
+    if (period?.uncoveredDeficit !== undefined) return period.uncoveredDeficit;
+    const deducted = effectiveRange === 'today' ? periodDrawerExpenses : periodExpenses;
+    return Math.max(0, deducted - totalRevenue);
+  }, [period, effectiveRange, totalRevenue, periodDrawerExpenses, periodExpenses]);
 
   // 2. Appointment & Visits Metrics (Dynamic by Period)
   const totalBooked = useMemo(() => {
@@ -443,6 +470,14 @@ export function AdminAnalytics() {
                 الرجوع لليوم
               </button>
             )}
+            <button
+              type="button"
+              className="analytics-eod-btn"
+              onClick={() => setEodReportOpen(true)}
+            >
+              <FileText size={15} />
+              <span>تقرير نهاية اليوم</span>
+            </button>
           </div>
         </div>
       </header>
@@ -458,21 +493,33 @@ export function AdminAnalytics() {
         <>
           {/* 💳 Section 1: Executive KPI Cards Grid */}
           <div className="kpi-cards-grid">
-            {/* Card 1: Revenue */}
+            {/* Card 1: Revenue & Net Drawer */}
             <div className="kpi-card is-revenue">
               <div className="kpi-card-header">
-                <span className="kpi-label">إجمالي دخل العيادة ({timeframeBadgeLabel})</span>
+                <span className="kpi-label">
+                  {periodExpenses > 0
+                    ? effectiveRange === 'today'
+                      ? `صافي درج اليوم (${timeframeBadgeLabel})`
+                      : `صافي إيراد العيادة (${timeframeBadgeLabel})`
+                    : `إجمالي دخل العيادة (${timeframeBadgeLabel})`}
+                </span>
                 <span className="kpi-icon-pill icon-emerald">
                   <Coins size={18} />
                 </span>
               </div>
               <div className="kpi-body">
                 <div className="kpi-primary-val">
-                  <strong>{formatPrice(totalRevenue)}</strong>
+                  <strong>{formatPrice(netRevenue)}</strong>
                   <span className="kpi-currency">ج.م</span>
                 </div>
                 <div className="kpi-sub-breakdown">
-                  <span>{formatPrice(apptRevenue)} ج.م كشوفات مكتملة</span>
+                  {periodExpenses > 0 && (
+                    <>
+                      <span>الإيراد الكلي: {formatPrice(totalRevenue)} ج.م</span>
+                      <span className="dot-sep">•</span>
+                    </>
+                  )}
+                  <span>{formatPrice(apptRevenue)} ج.م كشوفات</span>
                   <span className="dot-sep">•</span>
                   <span>{formatPrice(subRevenue)} ج.م باقات</span>
                   {expectedRevenue > 0 && (
@@ -484,10 +531,11 @@ export function AdminAnalytics() {
                     </>
                   )}
                 </div>
-              </div>
-              <div className="kpi-footer-badge is-positive">
-                <TrendingUp size={13} />
-                <span>مباشر ومحسوب تلقائيًا</span>
+                {uncoveredDeficit > 0 && (
+                  <div className="kpi-deficit-note">
+                    مصروفات أكبر من إيراد الفترة بـ {formatPrice(uncoveredDeficit)} ج.م (مغطاة من الخزنة)
+                  </div>
+                )}
               </div>
             </div>
 
@@ -942,6 +990,12 @@ export function AdminAnalytics() {
           </div>
         </>
       )}
+
+      <EndOfDayReportModal
+        open={eodReportOpen}
+        onClose={() => setEodReportOpen(false)}
+        initialDate={date || undefined}
+      />
     </section>
   );
 }

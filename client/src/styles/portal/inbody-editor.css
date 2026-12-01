@@ -1,7 +1,7 @@
 /* ==========================================================================
-   InBody Editor Pro Max & Temp Password Modal Pro
+   InBody Editor Deluxe • Apple / Linear / Vercel Clinical AI Aesthetic
    Future Center Clinic — Dr. Rana El-Shoury
-   Strict Standard: Apple / Stripe / Linear SaaS Aesthetic
+   Refined, Minimalist, AI-First Interface
    ========================================================================== */
 
 /* 1. Main InBody Form Container */
@@ -13,89 +13,505 @@
   color: #0f172a;
 }
 
-/* Educational/Status Banner */
-.inbody-info-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  background: #f0fdf4;
-  border: 1.5px solid #bbf7d0;
-  border-radius: 14px;
-  padding: 12px 16px;
-}
-
-.inbody-info-icon-box {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: #063e32;
-  color: #ffffff;
+/* Context Header Strip (Replacing the bulky green alert) */
+.inbody-header-strip {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(6, 62, 50, 0.18);
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: linear-gradient(135deg, rgba(6, 62, 50, 0.03) 0%, rgba(16, 185, 129, 0.06) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.16);
+  border-radius: 12px;
+  gap: 10px;
 }
 
-.inbody-info-text strong {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 850;
-  color: #064e3b;
-  margin-bottom: 2px;
-}
-
-.inbody-info-text p {
+.inbody-header-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 12px;
+  font-weight: 800;
+  color: #064e3b;
+  white-space: nowrap;
+}
+
+.inbody-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  animation: inbodyPulse 2s infinite ease-in-out;
+}
+
+@keyframes inbodyPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.6;
+  }
+}
+
+.inbody-header-hint {
+  font-size: 11.5px;
   color: #047857;
   margin: 0;
-  line-height: 1.5;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Section Card */
-.inbody-section-card {
+/* 2. Refined Section Card */
+.inbody-clean-card {
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+  transition: border-color 0.2s ease;
 }
 
-.inbody-section-header {
+.inbody-clean-card:hover {
+  border-color: #cbd5e1;
+}
+
+.inbody-clean-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
 }
 
-.inbody-section-title {
+.inbody-section-title-clean {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
-  font-weight: 850;
+  font-weight: 800;
   color: #0f172a;
-  white-space: nowrap !important;
 }
 
-.inbody-section-title svg {
+.inbody-section-title-clean svg {
   color: #063e32;
   flex-shrink: 0;
 }
 
-.inbody-section-hint {
+.inbody-section-hint-clean {
   font-size: 11.5px;
   color: #64748b;
   font-weight: 600;
 }
 
-/* 2. Grid & Modern Metric Input Fields */
+/* Connected Patient Pill */
+.inbody-connected-patient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.inbody-connected-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inbody-connected-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #063e32;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.inbody-connected-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.inbody-connected-file {
+  font-size: 11px;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+
+.inbody-connected-status {
+  font-size: 11px;
+  color: #047857;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 3. Smart Vision AI Scanner Card (High-Tech Ethereal Design) */
+.inbody-ai-scanner-card {
+  background: radial-gradient(130% 120% at 50% 0%, #f0fdf4 0%, #ffffff 65%);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  box-shadow: 0 4px 20px -2px rgba(6, 62, 50, 0.04), 0 0 0 1px rgba(16, 185, 129, 0.06);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inbody-ai-scanner-card.is-dragover {
+  border-color: #059669;
+  background: #ecfdf5;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+  transform: scale(1.005);
+}
+
+.inbody-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inbody-ai-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inbody-ai-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #063e32 0%, #047857 100%);
+  color: #a7f3d0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(6, 62, 50, 0.18);
+  flex-shrink: 0;
+}
+
+.inbody-ai-title {
+  font-size: 13.5px;
+  font-weight: 850;
+  color: #064e3b;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inbody-ai-subtitle {
+  font-size: 11.5px;
+  color: #047857;
+  margin: 2px 0 0 0;
+  font-weight: 600;
+}
+
+.inbody-ai-pill-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* Dropzone Action Center */
+.inbody-ai-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px dashed rgba(16, 185, 129, 0.35);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  gap: 8px;
+}
+
+.inbody-ai-dropzone:hover {
+  background: #ffffff;
+  border-color: #10b981;
+  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.1);
+}
+
+.inbody-ai-dropzone-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+
+.inbody-ai-dropzone:hover .inbody-ai-dropzone-icon {
+  transform: translateY(-2px);
+  background: #d1fae5;
+}
+
+.inbody-ai-dropzone-main-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.inbody-ai-dropzone-sub-text {
+  font-size: 11.5px;
+  color: #64748b;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inbody-kbd-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  font-family: inherit;
+}
+
+/* Action Buttons Bar */
+.inbody-ai-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-inbody-ai-action {
+  flex: 1;
+  min-width: 110px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-inbody-ai-action:hover {
+  border-color: #a7f3d0;
+  color: #047857;
+  background: #f0fdf4;
+}
+
+.btn-inbody-ai-action.is-active {
+  background: #063e32;
+  color: #ffffff;
+  border-color: #063e32;
+}
+
+/* Scanning Animation (Laser Sweep) */
+.inbody-scanning-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #10b981;
+  position: relative;
+  overflow: hidden;
+  gap: 10px;
+}
+
+.inbody-scanning-laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #10b981, #34d399, transparent);
+  box-shadow: 0 0 12px #10b981, 0 0 24px #34d399;
+  animation: inbodyScanSweep 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes inbodyScanSweep {
+  0% {
+    top: 5%;
+    opacity: 0.6;
+  }
+  100% {
+    top: 92%;
+    opacity: 1;
+  }
+}
+
+.inbody-scanning-title {
+  font-size: 13.5px;
+  font-weight: 850;
+  color: #064e3b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inbody-scanning-desc {
+  font-size: 11.5px;
+  color: #047857;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* Extraction Success Banner */
+.inbody-extracted-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-radius: 11px;
+  padding: 9px 12px;
+  animation: inbodyFadeIn 0.3s ease;
+}
+
+@keyframes inbodyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.inbody-extracted-text {
+  font-size: 12px;
+  font-weight: 800;
+  color: #065f46;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-inbody-rescan {
+  background: none;
+  border: none;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 2px 4px;
+}
+
+.btn-inbody-rescan:hover {
+  color: #064e3b;
+}
+
+/* Camera Live Viewfinder */
+.inbody-camera-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #0f172a;
+  border-radius: 12px;
+  padding: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.inbody-camera-video {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #000;
+}
+
+.inbody-camera-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px;
+}
+
+.btn-inbody-snap {
+  flex: 1;
+  height: 38px;
+  border-radius: 8px;
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 850;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-inbody-snap:hover {
+  background: #059669;
+}
+
+.btn-inbody-camera-cancel {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #334155;
+  color: #ffffff;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-inbody-camera-cancel:hover {
+  background: #475569;
+}
+
+/* 4. Grid & Modern Clean Metric Input Fields */
 .inbody-inputs-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -115,43 +531,27 @@
   min-width: 0;
 }
 
-.inbody-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.inbody-field-label {
+.inbody-field-label-clean {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 750;
   color: #1e293b;
   margin: 0;
 }
 
-.inbody-field-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #f1f5f9;
-  color: #64748b;
+.inbody-field-label-clean .required-star {
+  color: #dc2626;
+  margin-right: 3px;
 }
 
-.inbody-field-tag.is-required {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-/* Input Box with Leading Icon on Right and Unit Badge on Left (RTL) */
-.inbody-input-box {
+/* Clean Input Box: Icon on right, Suffix Unit on left (RTL) */
+.inbody-input-clean-box {
   position: relative;
   display: flex;
   align-items: center;
   width: 100%;
 }
 
-.inbody-input-leading-icon {
+.inbody-input-icon-clean {
   position: absolute;
   right: 12px;
   color: #94a3b8;
@@ -163,15 +563,15 @@
   transition: color 0.15s ease;
 }
 
-.inbody-pro-input {
+.inbody-clean-input {
   width: 100% !important;
   height: 44px !important;
   padding-right: 36px !important;
   padding-left: 48px !important;
-  background: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 11px !important;
-  font-size: 14px !important;
+  font-size: 14.5px !important;
   font-weight: 700 !important;
   color: #0f172a !important;
   outline: none !important;
@@ -182,152 +582,160 @@
   box-sizing: border-box !important;
 }
 
-.inbody-pro-input:focus {
-  background: #ffffff !important;
+.inbody-clean-input:focus {
   border-color: #063e32 !important;
-  box-shadow: 0 0 0 3px rgba(6, 62, 50, 0.1) !important;
+  box-shadow: 0 0 0 3px rgba(6, 62, 50, 0.08) !important;
 }
 
-.inbody-pro-input:focus ~ .inbody-input-leading-icon,
-.inbody-input-box:focus-within .inbody-input-leading-icon {
+.inbody-clean-input:focus ~ .inbody-input-icon-clean,
+.inbody-input-clean-box:focus-within .inbody-input-icon-clean {
   color: #063e32 !important;
 }
 
-.inbody-unit-badge {
+.inbody-unit-clean-suffix {
   position: absolute;
-  left: 10px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: #e2e8f0;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 800;
+  left: 14px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
   pointer-events: none;
   z-index: 2;
-  white-space: nowrap;
+  user-select: none;
+  transition: color 0.15s ease;
 }
 
-.inbody-input-box:focus-within .inbody-unit-badge {
-  background: #d1fae5;
-  color: #065f46;
+.inbody-input-clean-box:focus-within .inbody-unit-clean-suffix {
+  color: #064e3b;
+  font-weight: 800;
 }
 
-/* Patient Textarea */
-.inbody-pro-textarea {
+/* Subtle AI Auto-Filled Highlighting Animation */
+.inbody-clean-input.is-autofilled {
+  border-color: #10b981 !important;
+  background-color: #f0fdf4 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+  animation: inbodyAutofillPulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes inbodyAutofillPulse {
+  0% {
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+  }
+}
+
+/* Modern Textarea */
+.inbody-clean-textarea {
   width: 100% !important;
-  padding: 10px 12px !important;
-  background: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
-  border-radius: 11px !important;
+  padding: 10px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   color: #0f172a !important;
   outline: none !important;
-  line-height: 1.5 !important;
+  line-height: 1.6 !important;
   resize: vertical !important;
   box-sizing: border-box !important;
   transition: all 0.2s ease !important;
 }
 
-.inbody-pro-textarea:focus {
-  background: #ffffff !important;
+.inbody-clean-textarea:focus {
   border-color: #063e32 !important;
-  box-shadow: 0 0 0 3px rgba(6, 62, 50, 0.1) !important;
+  box-shadow: 0 0 0 3px rgba(6, 62, 50, 0.08) !important;
 }
 
-/* 3. Automatic Notification & Dispatch Card */
-.inbody-notify-card {
+/* 5. Minimal Footer Status & Dispatch Bar */
+.inbody-footer-sync-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  background: #f0fdf4;
-  border: 1.5px solid #86efac;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.06);
-}
-
-.inbody-notify-left {
-  display: flex;
-  align-items: center;
   gap: 10px;
 }
 
-.inbody-notify-icon-circle {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: #10b981;
-  color: #ffffff;
+.inbody-sync-status {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
 }
 
-.inbody-notify-text strong {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 850;
-  color: #064e3b;
-}
-
-.inbody-notify-text span {
-  font-size: 11px;
-  color: #047857;
-  font-weight: 600;
-}
-
-.inbody-notify-badge {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #6ee7b7;
-  color: #065f46;
+.inbody-sync-pill {
   font-size: 11px;
   font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
   white-space: nowrap;
 }
 
-/* 4. Action Buttons */
+/* 6. Action Buttons Bar */
 .inbody-actions-bar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-.btn-inbody-submit {
+.btn-inbody-submit-clean {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 22px;
+  padding: 11px 24px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #063e32 0%, #047857 100%);
+  background: linear-gradient(135deg, #062b22 0%, #063e32 100%);
   color: #ffffff;
   border: none;
   font-size: 13.5px;
   font-weight: 850;
   cursor: pointer;
-  box-shadow: 0 3px 12px rgba(6, 62, 50, 0.22);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(6, 43, 34, 0.25);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-inbody-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #053329 0%, #059669 100%);
-  transform: translateY(-1.5px);
-  box-shadow: 0 5px 16px rgba(6, 62, 50, 0.3);
+.btn-inbody-submit-clean:hover:not(:disabled) {
+  background: linear-gradient(135deg, #041f18 0%, #053329 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(6, 43, 34, 0.32);
 }
 
-.btn-inbody-submit:disabled {
+.btn-inbody-submit-clean:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+  transform: none;
 }
 
-/* 5. InBody Post-Save Success Modal & WhatsApp Share Dialog */
+.btn-inbody-cancel-clean {
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-inbody-cancel-clean:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* 7. InBody Post-Save Success Modal & WhatsApp Share Dialog */
 .inbody-success-dialog {
   display: flex;
   flex-direction: column;
@@ -339,8 +747,8 @@
 }
 
 .inbody-success-icon-wrap {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   border-radius: 999px;
   background: #ecfdf5;
   border: 2px solid #6ee7b7;
@@ -348,12 +756,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.18);
 }
 
 .inbody-success-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17.5px;
   font-weight: 900;
   color: #063e32;
 }
@@ -368,7 +776,7 @@
 .inbody-metrics-summary-card {
   width: 100%;
   background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 12px 14px;
   display: grid;
@@ -398,24 +806,24 @@
 
 .btn-inbody-whatsapp-share {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border-radius: 12px;
   background: #25d366;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 850;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   text-decoration: none;
-  box-shadow: 0 3px 12px rgba(37, 211, 102, 0.3);
+  box-shadow: 0 3px 12px rgba(37, 211, 102, 0.28);
   transition: all 0.15s ease;
 }
 
 .btn-inbody-whatsapp-share:hover {
   background: #20bd5a;
-  transform: translateY(-1.5px);
+  transform: translateY(-1px);
 }
 
 .btn-inbody-done-close {
@@ -436,7 +844,7 @@
 }
 
 /* ==========================================================================
-   6. Temporary Password Reset Modal Pro (Image 2 Redesign)
+   8. Temporary Password Reset Modal Pro
    ========================================================================== */
 
 .pwd-modal-content {

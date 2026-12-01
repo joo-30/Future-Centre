@@ -49,18 +49,27 @@ export async function requestReschedule(token: string, date: string, time: strin
     throw new ApiError(409, 'INVALID_STATE', 'لا يمكن تغيير موعد سابق أو غير نشط.');
   const service = await ServiceModel.findOne({ id: appointment.serviceId }).lean();
   const clinic = await Clinic.findOne({ key: 'main' }).lean();
-  if (!service || !clinic || !slotPolicy(clinic, date, time, appointment.duration).ok)
+  const lockedSpan =
+    typeof appointment.bookedDurationMinutes === 'number' && appointment.bookedDurationMinutes > 0
+      ? appointment.bookedDurationMinutes
+      : appointment.duration;
+  if (!service || !clinic || !slotPolicy(clinic, date, time, lockedSpan).ok)
     throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت المقترح غير متاح.');
   if (date === appointment.date && time === appointment.time)
     throw new ApiError(400, 'SAME_SLOT', 'اختاري وقتًا مختلفًا عن موعدك الحالي.');
   const start = minutes(time);
-  const locks = await Reservation.exists({
+  const slotCapacity = Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1);
+  const locks = await Reservation.find({
     date,
     provider: 'main',
-    minute: { $gte: start, $lt: start + appointment.duration },
+    minute: { $gte: start, $lt: start + lockedSpan },
     appointmentId: { $ne: appointment._id },
-  });
-  if (locks) throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت المقترح أصبح محجوزًا.');
+  })
+    .select('slotIndex')
+    .lean();
+  const usedSlots = new Set(locks.map((l) => l.slotIndex ?? 0));
+  if (usedSlots.size >= slotCapacity)
+    throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت المقترح أصبح محجوزًا.');
   const updated = await Appointment.findOneAndUpdate(
     { _id: appointment._id, status: { $in: ['pending', 'confirmed'] } },
     {

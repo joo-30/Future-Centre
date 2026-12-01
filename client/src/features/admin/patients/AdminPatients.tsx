@@ -173,7 +173,7 @@ export function AdminPatients() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(searchParams.get('tab') || 'requests');
+  const [tab, setTab] = useState(searchParams.get('tab') || 'patients');
   const [subFilter, setSubFilter] = useState<SubFilterType>(
     searchParams.get('radar') === 'expiring' ? 'expiring' : 'all'
   );
@@ -232,6 +232,7 @@ export function AdminPatients() {
   const [createPatientModal, setCreatePatientModal] = useState(false);
   const [newPatientName, setNewPatientName] = useState('');
   const [newPatientPhone, setNewPatientPhone] = useState('');
+  const [newPatientAge, setNewPatientAge] = useState('');
   const [newPatientCustomPassword, setNewPatientCustomPassword] = useState('');
   const [useCustomPassword, setUseCustomPassword] = useState(false);
   const [createPatientBusy, setCreatePatientBusy] = useState(false);
@@ -245,6 +246,7 @@ export function AdminPatients() {
   const resetCreatePatientModal = () => {
     setNewPatientName('');
     setNewPatientPhone('');
+    setNewPatientAge('');
     setNewPatientCustomPassword('');
     setUseCustomPassword(false);
     setCreatePatientBusy(false);
@@ -256,20 +258,28 @@ export function AdminPatients() {
   const handleCreatePatientSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreatePatientError('');
-    if (!newPatientName.trim() || newPatientName.trim().length < 2) {
+
+    const trimmedName = newPatientName.trim();
+    const cleanPhone = newPatientPhone
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[\s\-]/g, '');
+
+    if (!trimmedName || trimmedName.length < 2) {
       setCreatePatientError('يرجى إدخال اسم المريض بشكل صحيح (حرفين على الأقل).');
       return;
     }
-    if (!newPatientPhone.trim() || newPatientPhone.trim().replace(/\D/g, '').length < 8) {
-      setCreatePatientError('يرجى إدخال رقم هاتف صحيح للمريض.');
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 8) {
+      setCreatePatientError('يرجى إدخال رقم هاتف صحيح للمريض (مثال: 01012345678).');
       return;
     }
     setCreatePatientBusy(true);
     try {
       const res = await adminApi.createPatient({
-        name: newPatientName.trim(),
-        phone: newPatientPhone.trim(),
+        name: trimmedName,
+        phone: cleanPhone,
         password: useCustomPassword && newPatientCustomPassword.trim() ? newPatientCustomPassword.trim() : undefined,
+        age: newPatientAge.trim() && !isNaN(Number(newPatientAge)) ? Number(newPatientAge) : undefined,
       });
       setCreatePatientSuccess(res);
       await client.invalidateQueries({ queryKey: ['admin', 'patients'] });
@@ -810,6 +820,11 @@ export function AdminPatients() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <strong>{p.name}</strong>
+                      {typeof p.age === 'number' && p.age > 0 && (
+                        <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
+                          {p.age} سنة
+                        </span>
+                      )}
                       {p.fileNumber && (
                         <span className="patient-file-tag" title="رقم الملف الطبي الدائم">
                           ملف #{p.fileNumber}
@@ -1706,7 +1721,7 @@ export function AdminPatients() {
               </p>
               <div style={{ marginTop: '12px' }}>
                 <span style={{ background: '#183d33', color: '#fff', padding: '6px 16px', borderRadius: '20px', fontWeight: 'bold', fontSize: '16px' }}>
-                  ملف #{createPatientSuccess.user.fileNumber}
+                  ملف #{createPatientSuccess?.user?.fileNumber ?? 'جديد'}
                 </span>
               </div>
             </div>
@@ -1714,16 +1729,16 @@ export function AdminPatients() {
             <div style={{ background: '#fbfdfa', border: '1px solid #dce4d1', borderRadius: '12px', padding: '14px 18px', textAlign: 'right' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px dashed #e2e8f0' }}>
                 <span style={{ color: '#64748b', fontSize: '13.5px' }}>اسم المريض:</span>
-                <strong style={{ color: '#0f172a' }}>{createPatientSuccess.user.name}</strong>
+                <strong style={{ color: '#0f172a' }}>{createPatientSuccess?.user?.name || newPatientName}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px dashed #e2e8f0' }}>
                 <span style={{ color: '#64748b', fontSize: '13.5px' }}>رقم الهاتف (اسم المستخدم):</span>
-                <bdi dir="ltr" style={{ fontWeight: '600', color: '#0f172a' }}>{createPatientSuccess.user.phone}</bdi>
+                <bdi dir="ltr" style={{ fontWeight: '600', color: '#0f172a' }}>{createPatientSuccess?.user?.phone || newPatientPhone}</bdi>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
                 <span style={{ color: '#64748b', fontSize: '13.5px' }}>كلمة المرور الأولية:</span>
                 <bdi dir="ltr" style={{ fontWeight: '700', color: '#166534', background: '#e2f5e8', padding: '2px 8px', borderRadius: '6px' }}>
-                  {createPatientSuccess.initialPassword}
+                  {createPatientSuccess?.initialPassword || newPatientPhone}
                 </bdi>
               </div>
             </div>
@@ -1731,8 +1746,8 @@ export function AdminPatients() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <a
                 href={whatsappUrl(
-                  createPatientSuccess.user.phone,
-                  `أهلاً بك أستاذ/ة ${createPatientSuccess.user.name} في مركز المستقبل، دكتور ناصر الشورى 🌿.\nتم فتح ملفك الطبي رقم ${createPatientSuccess.user.fileNumber} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess.user.phone}\n• كلمة المرور: ${createPatientSuccess.initialPassword}\n(يمكنك تغيير كلمة المرور بأي وقت من داخل حسابك).`
+                  createPatientSuccess?.user?.phone || newPatientPhone,
+                  `أهلاً بك أستاذ/ة ${createPatientSuccess?.user?.name || newPatientName} في مركز المستقبل للتغذية والعلاج الطبيعي 🌿.\nتم فتح ملفك الطبي رقم ${createPatientSuccess?.user?.fileNumber ?? 'جديد'} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess?.user?.phone || newPatientPhone}\n• كلمة المرور: ${createPatientSuccess?.initialPassword || newPatientPhone}\n(يمكنك تغيير كلمة المرور بأي وقت من داخل حسابك).`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1750,7 +1765,7 @@ export function AdminPatients() {
                   icon={false}
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => {
-                    const text = `أهلاً بك أستاذ/ة ${createPatientSuccess.user.name} في مركز المستقبل، دكتور ناصر الشورى.\nتم فتح ملفك الطبي رقم ${createPatientSuccess.user.fileNumber} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess.user.phone}\n• كلمة المرور: ${createPatientSuccess.initialPassword}`;
+                    const text = `أهلاً بك أستاذ/ة ${createPatientSuccess?.user?.name || newPatientName} في مركز المستقبل للتغذية والعلاج الطبيعي.\nتم فتح ملفك الطبي رقم ${createPatientSuccess?.user?.fileNumber ?? 'جديد'} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess?.user?.phone || newPatientPhone}\n• كلمة المرور: ${createPatientSuccess?.initialPassword || newPatientPhone}`;
                     navigator.clipboard.writeText(text);
                     setCopiedCreds(true);
                     setTimeout(() => setCopiedCreds(false), 2500);
@@ -1766,8 +1781,11 @@ export function AdminPatients() {
                   icon={false}
                   style={{ flex: 1, justifyContent: 'center', background: '#183d33', color: '#fff' }}
                   onClick={() => {
+                    const targetId = createPatientSuccess?.user?.id;
                     setCreatePatientModal(false);
-                    navigate(`/admin/patients/${createPatientSuccess.user.id}`);
+                    if (targetId) {
+                      navigate(`/admin/patients/${targetId}`);
+                    }
                   }}
                 >
                   <FolderHeart size={15} />
@@ -1795,7 +1813,6 @@ export function AdminPatients() {
               <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>اسم المريضة بالكامل *</span>
               <input
                 type="text"
-                placeholder="مثال: منال السيد أو منال السيد أحمد"
                 value={newPatientName}
                 onChange={(e) => setNewPatientName(e.target.value)}
                 required
@@ -1810,14 +1827,35 @@ export function AdminPatients() {
               <input
                 type="tel"
                 dir="ltr"
-                placeholder="01012345678"
+                placeholder="01xxxxxxxxx"
                 value={newPatientPhone}
-                onChange={(e) => setNewPatientPhone(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value
+                    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+                  setNewPatientPhone(val);
+                }}
                 required
                 style={{ padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #cfdfcc' }}
               />
               <small style={{ color: '#7a8c68', fontSize: '12px' }}>
                 يمكن كتابته بالصيغة المحلية (010...) أو الدولية (+20...).
+              </small>
+            </label>
+
+            <label className="field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>السن / العمر (اختياري)</span>
+              <input
+                type="number"
+                min="1"
+                max="120"
+                placeholder="مثال: 32 سنة"
+                value={newPatientAge}
+                onChange={(e) => setNewPatientAge(e.target.value)}
+                style={{ padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #cfdfcc' }}
+              />
+              <small style={{ color: '#7a8c68', fontSize: '12px' }}>
+                يُستخدم في حسابات معدل الحرق وبرامج التغذية وجلسات التفتيت.
               </small>
             </label>
 

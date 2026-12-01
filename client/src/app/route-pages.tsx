@@ -22,8 +22,18 @@ export const AdminAnalytics = lazy(() =>
   import('../features/admin/analytics/AdminAnalytics').then((m) => ({ default: m.AdminAnalytics })),
 );
 
+export const AdminExpenses = lazy(() =>
+  import('../features/admin/expenses/AdminExpenses').then((m) => ({ default: m.AdminExpenses })),
+);
+
 export const AdminPrograms = lazy(() =>
   import('../features/admin/programs/AdminPrograms').then((m) => ({ default: m.AdminPrograms })),
+);
+
+export const AdminDeviceSessions = lazy(() =>
+  import('../features/admin/sessions/AdminDeviceSessions').then((m) => ({
+    default: m.AdminDeviceSessions,
+  })),
 );
 
 export const AdminPatients = lazy(() =>

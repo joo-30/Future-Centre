@@ -23,8 +23,8 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:5001',
         changeOrigin: true,
-        timeout: 15000,
-        proxyTimeout: 15000,
+        timeout: 90000,
+        proxyTimeout: 90000,
         configure: (proxy) => {
           proxy.on('error', (_err, _req, res) => {
             if (res && 'writeHead' in res && !res.headersSent) {

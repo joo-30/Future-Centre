@@ -20,6 +20,7 @@ router.post('/appointments', bookingLimiter, async (req, res) => {
     data,
     key,
     req.authUser?.role === 'patient' ? String(req.authUser._id) : undefined,
+    { bookingSource: 'website' },
   );
   res.set('Cache-Control', 'no-store');
   res.status(result.replayed ? 200 : 201).json(result);

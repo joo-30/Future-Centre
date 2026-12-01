@@ -1,4 +1,4 @@
-import { type UserPublic } from '@future/shared';
+import { type UserPublic, type UserRole } from '@future/shared';
 import { type Request, type Response } from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
@@ -43,6 +43,7 @@ export const publicUser = (user: UserRecord): UserPublic => ({
   name: user.name,
   phone: user.phone,
   role: user.role,
+  age: typeof user.age === 'number' ? user.age : null,
   createdAt: new Date(user.createdAt).toISOString(),
 });
 
@@ -52,7 +53,8 @@ export async function createUser(
   name: string,
   phone: string,
   password: string,
-  role: 'patient' | 'admin' = 'patient',
+  role: UserRole = 'patient',
+  age?: number | null,
 ) {
   const code = recoveryCode();
   const fileNumber = role === 'patient' ? await getNextFileNumber() : undefined;
@@ -62,6 +64,7 @@ export async function createUser(
     passwordHash: await passwordHash(password),
     recoveryHash: hash(code),
     role,
+    ...(typeof age === 'number' ? { age } : {}),
     ...(fileNumber ? { fileNumber } : {}),
   });
   return { user, recoveryCode: code };
@@ -97,7 +100,8 @@ export async function startSession(
     await Session.deleteOne({ tokenHash: req.sessionHash });
   }
   const token = crypto.randomBytes(32).toString('base64url');
-  const maxAge = (user.role === 'admin' ? 8 : remember ? 24 * 30 : 24) * 3600000;
+  const isStaff = ['admin', 'doctor', 'receptionist'].includes(user.role);
+  const maxAge = (isStaff ? 8 : remember ? 24 * 30 : 24) * 3600000;
   await Session.create({
     tokenHash: hash(token),
     userId: user._id,
@@ -110,10 +114,10 @@ export async function startSession(
     secure: config.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    ...(remember || user.role === 'admin' ? { maxAge } : {}),
+    ...(remember || isStaff ? { maxAge } : {}),
   };
 
-  if (user.role === 'admin') {
+  if (isStaff) {
     res.cookie(adminCookieName, token, cookieOptions);
     if (!readCookie(req)) {
       res.cookie(cookieName, token, cookieOptions);

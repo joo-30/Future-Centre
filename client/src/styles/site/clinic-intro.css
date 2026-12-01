@@ -570,11 +570,11 @@
   min-inline-size: 0;
 }
 
-.clinic-service:not(.is-monthly) > :is(.clinic-service-copy, .clinic-service-footer) {
+.clinic-service > :is(.clinic-service-copy, .clinic-service-footer) {
   grid-column: 1;
 }
 
-.clinic-service.has-art:not(.is-monthly) .clinic-service-copy {
+.clinic-service.has-art .clinic-service-copy {
   display: grid;
   align-self: stretch;
   align-content: space-between;
@@ -592,6 +592,12 @@
   background: #dbe4ca;
   color: #354c2d;
   font: 600 16px / 1.4 Plex, sans-serif;
+}
+
+.clinic-service-badge.is-followup {
+  background: #d5e9e2;
+  color: #1b4d3e;
+  border: 1px solid rgba(27, 77, 62, 0.15);
 }
 
 .clinic-service h3 {
@@ -632,7 +638,7 @@
   gap: 7px;
 }
 
-.clinic-service:not(.is-monthly) .clinic-service-footer {
+.clinic-service .clinic-service-footer {
   max-inline-size: 282px;
   inline-size: 100%;
   padding-block-start: 8px;
@@ -710,42 +716,49 @@
 }
 
 .clinic-service.is-monthly {
-  --service-border: #a1b998;
-  --service-muted: #edf1df;
+  --service-border: #103629;
+  --service-muted: #d5e4cf;
   --service-action-bg: #e4eea7;
   --service-action-ink: #10382a;
   --service-action-border: #e4eea7;
   --service-action-hover: #f0f5c9;
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 32%;
-  grid-template-rows: auto;
-  align-items: center;
-  gap: clamp(14px, 2vw, 31px);
-  min-block-size: clamp(178px, 16vw, 226px);
   background: #103629;
   color: #fcf7e9;
   border-color: #103629;
 }
 
 .clinic-service.is-monthly h3 {
-  font-size: clamp(24px, 2.7vw, 39px);
+  color: #ffffff;
 }
 
 .clinic-service.is-monthly .clinic-service-art {
-  inline-size: 37%;
-  object-position: left 60%;
-  mask-image: linear-gradient(to right, #000 65%, transparent 100%);
+  inline-size: 55%;
+  object-position: left center;
+  mask-image: linear-gradient(to right, #000 50%, transparent 100%);
 }
 
 .clinic-service.is-monthly .clinic-service-footer {
-  align-content: center;
-  padding-inline-start: clamp(14px, 2vw, 31px);
-  border-inline-start: 1px solid var(--service-border);
+  border-block-start: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.clinic-service.is-monthly .clinic-service-details {
+  color: #dbe4ca;
 }
 
 .clinic-service.is-monthly :is(.clinic-service-action, .clinic-service-details):focus-visible {
   outline: 2px solid #e4eea7;
   outline-offset: 3px;
+}
+
+.clinic-service-badge.is-monthly-badge {
+  background: #e4eea7;
+  color: #10382a;
+}
+
+.clinic-service-badge.is-women-badge {
+  background: #fce7ef;
+  color: #92224d;
+  border: 1px solid rgba(146, 34, 77, 0.15);
 }
 
 .clinic-service-demo {
@@ -758,21 +771,6 @@
   .clinic-service-list {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .clinic-service.is-monthly {
-    grid-template-columns: minmax(0, 67%) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .clinic-service.is-monthly .clinic-service-copy,
-  .clinic-service.is-monthly .clinic-service-footer {
-    grid-column: 1;
-  }
-
-  .clinic-service.is-monthly .clinic-service-footer {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
 }
 
 @media (max-width: 500px) {
@@ -782,33 +780,37 @@
   }
 
   .clinic-service.has-art {
-    grid-template-columns: minmax(0, 71%) minmax(0, 1fr);
-    min-block-size: 0;
+    grid-template-columns: minmax(0, 68%) minmax(0, 1fr);
+    min-block-size: 320px;
   }
 
-  .clinic-service.has-art:not(.is-monthly) .clinic-service-copy {
-    padding-block-start: 8px;
+  .clinic-service.has-art .clinic-service-copy {
+    padding-block-start: 46px;
   }
 
-  .clinic-service.has-art.is-consultation .clinic-service-copy {
-    padding-block-start: 35px;
+  .clinic-service h3 {
+    font-size: clamp(20px, 5.2vw, 25px);
+    line-height: 1.3;
   }
 
   .clinic-service-badge {
-    font-size: 14px;
+    font-size: 13px;
+    padding: 3px 11px;
+    border-radius: 8px;
   }
 
   .clinic-service-art {
-    inline-size: 47%;
-    object-position: center;
-    mask-image: linear-gradient(to right, #000 38%, transparent 100%);
+    inline-size: 50%;
+    object-position: left center;
+    mask-image: linear-gradient(to right, #000 40%, transparent 100%);
   }
 
   .clinic-service.is-monthly .clinic-service-art {
     inset-block-start: auto;
-    inline-size: 42%;
-    block-size: 72%;
-    object-position: center;
+    inset-block-end: 0;
+    inline-size: 46%;
+    block-size: 65%;
+    object-position: left bottom;
     mask-image:
       linear-gradient(to right, #000 44%, transparent 100%),
       linear-gradient(to top, #000 65%, transparent 100%);

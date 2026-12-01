@@ -19,29 +19,52 @@ export const cells = (start: number, end: number) =>
     (_, i) => Math.floor(start / 5) * 5 + i * 5,
   );
 
+export function resolveBookingPlanning(
+  service: { duration?: number; plannedDurationMinutes?: number | null },
+  clinic: Pick<ClinicRecord, 'safetyBufferMinutes'>,
+): {
+  plannedDurationMinutes: number;
+  safetyBufferMinutes: number;
+  totalBookedMinutes: number;
+  isInitialDefault: boolean;
+} {
+  const hasExplicit =
+    typeof service.plannedDurationMinutes === 'number' && service.plannedDurationMinutes > 0;
+  const plannedDurationMinutes = hasExplicit
+    ? service.plannedDurationMinutes!
+    : Math.max(5, Number(service.duration) || 30);
+  const safetyBufferMinutes = Math.max(0, Math.min(30, Number(clinic.safetyBufferMinutes) || 0));
+  return {
+    plannedDurationMinutes,
+    safetyBufferMinutes,
+    totalBookedMinutes: plannedDurationMinutes + safetyBufferMinutes,
+    isInitialDefault: !hasExplicit,
+  };
+}
+
 export function slotPolicy(
   clinic: ClinicRecord,
   date: string,
   time: string,
   duration: number,
   now = DateTime.now(),
+  options?: { allowPast?: boolean; allowClosedDay?: boolean },
 ): { ok: boolean; reason: Availability['slots'][number]['reason'] } {
   const day = DateTime.fromISO(date, { zone: clinic.timezone });
   const today = now.setZone(clinic.timezone).startOf('day');
   const start = minutes(time);
   const end = start + duration;
-  if (!day.isValid || day < today || day > today.plus({ days: 90 }))
+  if (!day.isValid || (!options?.allowPast && (day < today || day > today.plus({ days: 90 }))))
     return { ok: false, reason: 'past' };
   const instant = DateTime.fromISO(`${date}T${time}`, { zone: clinic.timezone });
-  if (!instant.isValid || instant <= now.plus({ minutes: 15 }))
+  if (!instant.isValid || (!options?.allowPast && instant <= now.plus({ minutes: 15 })))
     return { ok: false, reason: 'past' };
   const hours = clinic.hours.find((h) => h.weekday === day.weekday);
-  if (
-    !hours?.open ||
-    start < minutes(hours.start) ||
-    end > minutes(hours.end) ||
-    (start - minutes(hours.start)) % 45 !== 0
-  )
+  if (!hours?.open) {
+    if (!options?.allowClosedDay) return { ok: false, reason: 'blocked' };
+    return { ok: true, reason: 'available' };
+  }
+  if (start < minutes(hours.start) || end > minutes(hours.end))
     return { ok: false, reason: 'blocked' };
   if (
     hours.breaks.some((b) => overlap(start, end, minutes(b.start), minutes(b.end))) ||

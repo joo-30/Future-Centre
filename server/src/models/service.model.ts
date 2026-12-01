@@ -12,6 +12,7 @@ export const ServiceModel = mongoose.model<Service>(
       description: String,
       price: Number,
       duration: Number,
+      plannedDurationMinutes: { type: Number, default: null },
       sessions: Number,
       period: String,
       icon: String,

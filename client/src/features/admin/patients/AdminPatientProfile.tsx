@@ -235,6 +235,7 @@ export function AdminPatientProfile() {
                 patientName: patient?.name,
                 patientPhone: patient?.phone,
                 userId: patient?.id ?? undefined,
+                age: patient?.age ? String(patient.age) : undefined,
                 weight: metrics?.currentWeight ? String(metrics.currentWeight) : undefined,
                 height: metrics?.height ? String(metrics.height) : undefined,
               });
@@ -256,6 +257,11 @@ export function AdminPatientProfile() {
           <div className="ppf-identity-text">
             <div className="ppf-name-row">
               <h1 className="ppf-patient-name">{patient?.name}</h1>
+              {typeof patient?.age === 'number' && patient.age > 0 && (
+                <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
+                  {patient.age} سنة
+                </span>
+              )}
               {patient?.fileNumber && (
                 <span className="ppf-file-number-badge" title="رقم الملف الطبي الدائم">
                   ملف #{patient.fileNumber}

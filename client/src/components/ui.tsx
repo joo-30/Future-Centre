@@ -1,18 +1,19 @@
-import { ArrowLeft, Heart, Leaf, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Heart, Leaf, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../hooks/useCatalog';
 import { whatsappUrl } from '../lib/api';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
-export const icons = { leaf: Leaf, heart: Heart, shield: ShieldCheck };
+export const icons: Record<string, typeof Leaf> = { leaf: Leaf, heart: Heart, shield: ShieldCheck, 'rotate-ccw': RotateCcw };
 export function Button({
   children,
   kind = '',
   icon = true,
+  className = '',
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; icon?: boolean }) {
   return (
-    <button className={`btn ${kind}`} {...props}>
+    <button className={`btn ${kind} ${className}`.trim()} {...props}>
       {children}
       {icon && <ArrowLeft size={21} aria-hidden="true" />}
     </button>
@@ -77,15 +78,28 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+
   useEffect(() => {
     const el = ref.current;
-    if (open && !el?.open) el?.showModal();
-    if (!open && el?.open) el?.close();
+    if (open && !el?.open) {
+      try {
+        el?.showModal();
+      } catch {
+        // Fallback for browsers that already opened the dialog
+      }
+    }
+    if (!open && el?.open) {
+      try {
+        el?.close();
+      } catch {
+        // Fallback
+      }
+    }
     if (open) {
-      const old = document.body.style.overflow;
+      const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
-        document.body.style.overflow = old;
+        document.body.style.overflow = prevOverflow && prevOverflow !== 'hidden' ? prevOverflow : '';
       };
     }
   }, [open]);
@@ -95,20 +109,35 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+      }}
       aria-labelledby={id}
       className={`modal ${className}`.trim()}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        // Only trigger backdrop close if the click was strictly outside the dialog bounding box
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const clickedInside =
+          rect.top <= e.clientY &&
+          e.clientY <= rect.bottom &&
+          rect.left <= e.clientX &&
+          e.clientX <= rect.right;
+        if (!clickedInside) {
+          onClose();
+        }
       }}
     >
       <div className="modal-head">
         <h2 id={id}>{title}</h2>
-        <button className="icon-button" onClick={onClose} aria-label="إغلاق">
+        <button type="button" className="icon-button" onClick={onClose} aria-label="إغلاق">
           <X />
         </button>
       </div>
-      {children}
+      <div className="modal-body-wrapper" onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
     </dialog>
   );
 }

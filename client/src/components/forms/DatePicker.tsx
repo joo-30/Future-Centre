@@ -5,7 +5,8 @@ import {
   ChevronRight,
   RotateCcw,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { dateLabel, today as getTodayStr } from '../../lib/api';
 
 const arabicMonths = [
@@ -33,6 +34,7 @@ interface DatePickerProps {
   maxDate?: string;
   required?: boolean;
   disabled?: boolean;
+  portal?: boolean;
 }
 
 export function DatePicker({
@@ -43,12 +45,21 @@ export function DatePicker({
   maxDate,
   required,
   disabled = false,
+  portal = false,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [alignLeft, setAlignLeft] = useState(false);
-  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth <= 768 : false);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
+  );
+  const [portalCoords, setPortalCoords] = useState<{ top: number; left: number; width: number }>({
+    top: 80,
+    left: 16,
+    width: 310,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   // Detect optimal placement (vertical and horizontal)
   const updatePlacement = () => {
@@ -63,13 +74,29 @@ export function DatePicker({
       // align to left: 0 so the calendar opens towards the center of the viewport without overflowing.
       const spaceOnLeft = rect.right;
       const spaceOnRight = window.innerWidth - rect.left;
-      const shouldAlignLeft = spaceOnLeft < 340 || rect.left < 120 || (spaceOnRight > spaceOnLeft && spaceOnLeft < 400);
+      const shouldAlignLeft =
+        spaceOnLeft < 340 || rect.left < 120 || (spaceOnRight > spaceOnLeft && spaceOnLeft < 400);
       setAlignLeft(shouldAlignLeft);
+
+      if (portal) {
+        const popupWidth = Math.min(316, window.innerWidth - 24);
+        const estHeight = 368;
+        const preferredLeft = rect.right - popupWidth;
+        const rawLeft = preferredLeft < 12 ? rect.left : preferredLeft;
+        const clampedLeft = Math.max(12, Math.min(rawLeft, window.innerWidth - popupWidth - 12));
+        const topBelow = rect.bottom + 8;
+        const topAbove = rect.top - estHeight - 8;
+        const clampedTop =
+          spaceBelow >= estHeight || spaceBelow >= rect.top
+            ? Math.max(12, Math.min(topBelow, window.innerHeight - estHeight - 12))
+            : Math.max(12, topAbove);
+        setPortalCoords({ top: clampedTop, left: clampedLeft, width: popupWidth });
+      }
     }
   };
 
-  // Keep placement updated immediately upon opening
-  useEffect(() => {
+  // Keep placement updated immediately before paint upon opening
+  useLayoutEffect(() => {
     if (open) {
       updatePlacement();
     }
@@ -111,7 +138,12 @@ export function DatePicker({
   useEffect(() => {
     if (!open) return;
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popupRef.current || !popupRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     }
@@ -124,12 +156,18 @@ export function DatePicker({
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handleResize);
+    if (portal) {
+      window.addEventListener('scroll', handleResize, true);
+    }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleResize);
+      if (portal) {
+        window.removeEventListener('scroll', handleResize, true);
+      }
     };
-  }, [open]);
+  }, [open, portal]);
 
   // Prevent background body scroll when mobile modal is open
   useEffect(() => {
@@ -249,6 +287,131 @@ export function DatePicker({
     setOpen(false);
   };
 
+  const popupContent = open ? (
+    <>
+      <div
+        className="custom-datepicker-backdrop"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+        }}
+        aria-hidden="true"
+      />
+      <div
+        ref={popupRef}
+        className={`custom-datepicker-popup ${portal ? 'is-portal-popup' : ''} ${isMobile ? 'is-mobile-dialog' : ''} ${openUpward && !portal ? 'open-upward' : ''} ${alignLeft && !portal ? 'align-left' : ''}`}
+        style={
+          portal && !isMobile
+            ? {
+                position: 'fixed',
+                top: `${portalCoords.top}px`,
+                left: `${portalCoords.left}px`,
+                right: 'auto',
+                bottom: 'auto',
+                width: `${portalCoords.width}px`,
+                background: '#ffffff',
+                zIndex: 999999,
+              }
+            : undefined
+        }
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="calendar-header">
+          <div className="calendar-month-title">
+            <strong>{arabicMonths[viewMonth]}</strong>
+            <span>{viewYear}</span>
+          </div>
+          <div className="calendar-nav-buttons">
+            <button
+              type="button"
+              className="nav-btn"
+              onClick={prevMonth}
+              aria-label="الشهر السابق"
+              title="الشهر السابق"
+            >
+              <ChevronRight size={17} />
+            </button>
+            <button
+              type="button"
+              className="nav-btn"
+              onClick={nextMonth}
+              aria-label="الشهر التالي"
+              title="الشهر التالي"
+            >
+              <ChevronLeft size={17} />
+            </button>
+          </div>
+        </div>
+
+        {/* Weekdays row */}
+        <div className="calendar-weekdays-grid">
+          {arabicWeekdays.map((w) => (
+            <span key={w} className="weekday-cell">
+              {w}
+            </span>
+          ))}
+        </div>
+
+        {/* Days grid */}
+        <div className="calendar-days-grid">
+          {calendarDays.map((d, idx) => (
+            <button
+              key={idx}
+              type="button"
+              disabled={d.isDisabled}
+              className={`day-cell ${d.isCurrentMonth ? 'in-month' : 'out-month'} ${
+                d.isSelected ? 'is-selected' : ''
+              } ${d.isToday ? 'is-today' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                selectDate(d.dateStr);
+              }}
+            >
+              <span>{d.dayNum}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="calendar-footer">
+          <button type="button" className="footer-btn today" onClick={selectToday}>
+            <RotateCcw size={13} />
+            اليوم
+          </button>
+          {value && (
+            <button
+              type="button"
+              className="footer-btn clear"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange('');
+                setOpen(false);
+              }}
+              style={{ color: '#b91c1c', fontWeight: 600 }}
+              title="إلغاء تصفية التاريخ وعرض كل المواعيد"
+            >
+              مسح التاريخ
+            </button>
+          )}
+          <button
+            type="button"
+            className="footer-btn close"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+            }}
+          >
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </>
+  ) : null;
+
   return (
     <div
       className={`custom-datepicker-wrap ${open ? 'is-open' : ''}`}
@@ -274,117 +437,10 @@ export function DatePicker({
         </span>
       </button>
 
-      {/* Floating Popover Calendar */}
-      {open && (
-        <>
-          <div
-            className="custom-datepicker-backdrop"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setOpen(false);
-            }}
-            aria-hidden="true"
-          />
-          <div
-            className={`custom-datepicker-popup ${isMobile ? 'is-mobile-dialog' : ''} ${openUpward ? 'open-upward' : ''} ${alignLeft ? 'align-left' : ''}`}
-            
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-          {/* Header */}
-          <div className="calendar-header">
-            <div className="calendar-month-title">
-              <strong>{arabicMonths[viewMonth]}</strong>
-              <span>{viewYear}</span>
-            </div>
-            <div className="calendar-nav-buttons">
-              <button
-                type="button"
-                className="nav-btn"
-                onClick={prevMonth}
-                aria-label="الشهر السابق"
-                title="الشهر السابق"
-              >
-                <ChevronRight size={17} />
-              </button>
-              <button
-                type="button"
-                className="nav-btn"
-                onClick={nextMonth}
-                aria-label="الشهر التالي"
-                title="الشهر التالي"
-              >
-                <ChevronLeft size={17} />
-              </button>
-            </div>
-          </div>
-
-          {/* Weekdays row */}
-          <div className="calendar-weekdays-grid">
-            {arabicWeekdays.map((w) => (
-              <span key={w} className="weekday-cell">
-                {w}
-              </span>
-            ))}
-          </div>
-
-          {/* Days grid */}
-          <div className="calendar-days-grid">
-            {calendarDays.map((d, idx) => (
-              <button
-                key={idx}
-                type="button"
-                disabled={d.isDisabled}
-                className={`day-cell ${d.isCurrentMonth ? 'in-month' : 'out-month'} ${
-                  d.isSelected ? 'is-selected' : ''
-                } ${d.isToday ? 'is-today' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  selectDate(d.dateStr);
-                }}
-              >
-                <span>{d.dayNum}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Footer Actions */}
-          <div className="calendar-footer">
-            <button type="button" className="footer-btn today" onClick={selectToday}>
-              <RotateCcw size={13} />
-              اليوم
-            </button>
-            {value && (
-              <button
-                type="button"
-                className="footer-btn clear"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChange('');
-                  setOpen(false);
-                }}
-                style={{ color: '#b91c1c', fontWeight: 600 }}
-                title="إلغاء تصفية التاريخ وعرض كل المواعيد"
-              >
-                مسح التاريخ
-              </button>
-            )}
-            <button
-              type="button"
-              className="footer-btn close"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-              }}
-            >
-              إغلاق
-            </button>
-          </div>
-        </div>
-        </>
-      )}
+      {popupContent &&
+        (portal && typeof document !== 'undefined'
+          ? createPortal(popupContent, document.body)
+          : popupContent)}
     </div>
   );
 }

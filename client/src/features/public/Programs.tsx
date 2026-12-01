@@ -42,7 +42,8 @@ export function Programs() {
       )}
       <div className="program-list-grid">
         {data.services.map((s) => {
-          const Icon = (s.icon && icons[s.icon]) ? icons[s.icon] : icons.leaf;
+          const iconMap = icons as Record<string, typeof icons.leaf>;
+          const Icon = (s.icon && iconMap[s.icon]) ? iconMap[s.icon] : iconMap.leaf;
           const includes = Array.isArray(s.includes) ? s.includes : [];
           return (
             <article className={'program-detail-card ' + (s.featured ? 'featured' : '')} key={s.id}>

@@ -26,7 +26,7 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
       if (session) {
         const user = await User.findById(session.userId).lean();
         if (user && (user.authVersion || 0) === (session.authVersion || 0)) {
-          if (user.role === 'admin') {
+          if (['admin', 'doctor', 'receptionist'].includes(user.role)) {
             adminUser = user;
             adminHash = uHash;
           } else {
@@ -48,7 +48,7 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
         const user = await User.findById(session.userId).lean();
         if (
           user &&
-          user.role === 'admin' &&
+          ['admin', 'doctor', 'receptionist'].includes(user.role) &&
           (user.authVersion || 0) === (session.authVersion || 0)
         ) {
           adminUser = user;

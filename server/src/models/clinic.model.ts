@@ -13,17 +13,21 @@ export interface ClinicRecord {
   timezone: string;
   demoSchedule: boolean;
   demoPrices: boolean;
+  safetyBufferMinutes?: number;
   hours: DayHours[];
   blocks: { date: string; start: string; end: string; reason: string }[];
   dailyLimit?: {
     enabled: boolean;
     showToPatients?: boolean;
     maxPatients: number;
+    slotCapacity?: number;
+    slotIntervalMinutes?: number;
     weekdayLimits?: Record<string, number>;
     dateOverrides?: Record<string, number>;
     closedMessage?: string;
   };
   revision: number;
+  staffNames?: string[];
 }
 
 const hoursSchema = new Schema<DayHours>(
@@ -56,12 +60,15 @@ export const Clinic = mongoose.model<ClinicRecord>(
       timezone: String,
       demoSchedule: Boolean,
       demoPrices: Boolean,
+      safetyBufferMinutes: { type: Number, default: 0 },
       hours: { type: [hoursSchema], required: true },
       blocks: { type: [blockSchema], default: [] },
       dailyLimit: {
-        enabled: { type: Boolean, default: true },
+        enabled: { type: Boolean, default: false },
         showToPatients: { type: Boolean, default: true },
         maxPatients: { type: Number, default: 12 },
+        slotCapacity: { type: Number, default: 1 },
+        slotIntervalMinutes: { type: Number, default: 30 },
         weekdayLimits: { type: Map, of: Number, default: {} },
         dateOverrides: { type: Map, of: Number, default: {} },
         closedMessage: {
@@ -71,6 +78,7 @@ export const Clinic = mongoose.model<ClinicRecord>(
         },
       },
       revision: { type: Number, default: 0 },
+      staffNames: { type: [String], default: [] },
     },
     schemaOptions,
   ),

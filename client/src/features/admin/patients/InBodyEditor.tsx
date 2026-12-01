@@ -1,20 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
+  Camera,
   Check,
   CheckCircle2,
+  Clipboard,
   Droplets,
   Flame,
+  Image as ImageIcon,
   Loader2,
   Percent,
   Phone,
   Ruler,
   Scale,
   Send,
+  Sparkles,
   Stethoscope,
+  UploadCloud,
   User,
+  X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DatePicker } from '../../../components/forms/DatePicker';
 import { PatientSearchSelect } from '../../../components/forms/PatientSearchSelect';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
@@ -54,6 +60,197 @@ export function InBodyEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saveSuccessData, setSaveSuccessData] = useState<InBodySuccessData | null>(null);
+
+  // Auto-Fill & Smart AI InBody Extraction States
+  const [weight, setWeight] = useState('');
+  const [bodyFatPercent, setBodyFatPercent] = useState('');
+  const [muscleMass, setMuscleMass] = useState('');
+  const [waterPercent, setWaterPercent] = useState('');
+  const [visceralFat, setVisceralFat] = useState('');
+  const [waistCm, setWaistCm] = useState('');
+
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const [scanSuccess, setScanSuccess] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pastedText, setPastedText] = useState('');
+  const [showCamera, setShowCamera] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Record<string, boolean>>({});
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Global clipboard listener: captures Ctrl+V screenshot if pasted anywhere in modal
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const file = items[i].getAsFile();
+          if (file) {
+            handleImageFile(file);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, []);
+
+  // Cleanup video stream on unmount
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  const handleImageFile = (file: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const rawBase64 = reader.result as string;
+      const img = new Image();
+      img.onload = async () => {
+        const maxDimension = 1600;
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+          await runExtraction({ image: optimizedBase64, mimeType: 'image/jpeg' });
+        } else {
+          await runExtraction({ image: rawBase64, mimeType: file.type || 'image/jpeg' });
+        }
+      };
+      img.onerror = async () => {
+        await runExtraction({ image: rawBase64, mimeType: file.type || 'image/jpeg' });
+      };
+      img.src = rawBase64;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const startCamera = async () => {
+    setScanError('');
+    setShowCamera(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch {
+      setShowCamera(false);
+      setScanError('تعذر الوصول للكاميرا. يرجى التأكد من السماح بالوصول إليها أو استخدام رفع الصورة.');
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setShowCamera(false);
+  };
+
+  const snapCamera = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const base64 = canvas.toDataURL('image/jpeg', 0.85);
+    stopCamera();
+    void runExtraction({ image: base64, mimeType: 'image/jpeg' });
+  };
+
+  const runExtraction = async (payload: { image?: string; mimeType?: string; text?: string; qrPayload?: string }) => {
+    setIsScanning(true);
+    setScanError('');
+    setScanSuccess(null);
+    try {
+      const res = await adminApi.extractInbody(payload);
+      if (res?.data) {
+        const d = res.data;
+        const newFilled: Record<string, boolean> = {};
+
+        if (d.weight !== undefined && d.weight !== null) {
+          setWeight(String(d.weight));
+          newFilled.weight = true;
+        }
+        if (d.bodyFatPercent !== undefined && d.bodyFatPercent !== null) {
+          setBodyFatPercent(String(d.bodyFatPercent));
+          newFilled.bodyFatPercent = true;
+        }
+        if (d.muscleMass !== undefined && d.muscleMass !== null) {
+          setMuscleMass(String(d.muscleMass));
+          newFilled.muscleMass = true;
+        }
+        if (d.waterPercent !== undefined && d.waterPercent !== null) {
+          setWaterPercent(String(d.waterPercent));
+          newFilled.waterPercent = true;
+        }
+        if (d.visceralFat !== undefined && d.visceralFat !== null) {
+          setVisceralFat(String(d.visceralFat));
+          newFilled.visceralFat = true;
+        }
+        if (d.waistCm !== undefined && d.waistCm !== null) {
+          setWaistCm(String(d.waistCm));
+          newFilled.waistCm = true;
+        }
+
+        setAutoFilledFields(newFilled);
+
+        const summaryParts: string[] = [];
+        if (d.weight) summaryParts.push(`الوزن: ${d.weight} كجم`);
+        if (d.bodyFatPercent) summaryParts.push(`الدهون: ${d.bodyFatPercent}%`);
+        if (d.muscleMass) summaryParts.push(`العضلات: ${d.muscleMass} كجم`);
+        if (d.waterPercent) summaryParts.push(`الماء: ${d.waterPercent}%`);
+        if (d.visceralFat) summaryParts.push(`الحشوية: ${d.visceralFat}`);
+        if (d.waistCm) summaryParts.push(`الخصر: ${d.waistCm} سم`);
+
+        setScanSuccess(
+          summaryParts.length > 0
+            ? `تم استخراج القياسات وتعبئة الخانات تلقائياً بنجاح 🎯 (${summaryParts.join(' • ')})`
+            : 'تمت قراءة التقرير ولكن لم يتم العثور على أرقام واضحة، يمكنك كتابتها يدوياً.',
+        );
+
+        setTimeout(() => setAutoFilledFields({}), 8000);
+      }
+    } catch (e) {
+      setScanError((e as Error).message || 'تعذر استخراج البيانات من التقرير.');
+    } finally {
+      setIsScanning(false);
+      setShowPasteBox(false);
+    }
+  };
 
   const selectedPatientObj = patients.data?.patients.find((p) => p.id === userId);
 
@@ -193,30 +390,28 @@ ${window.location.origin}/account?tab=inbody
   // 2. Main Deluxe InBody Editor Form
   return (
     <form className="inbody-editor-form" onSubmit={(e) => void save(e)}>
-      {/* Educational & Auto-Sync Banner */}
-      <div className="inbody-info-banner">
-        <div className="inbody-info-icon-box">
-          <Scale size={20} />
+      {/* Refined Header Context Strip */}
+      <div className="inbody-header-strip">
+        <div className="inbody-header-tag">
+          <span className="inbody-pulse-dot" />
+          <span>فحص سريري • Charder & InBody</span>
         </div>
-        <div className="inbody-info-text">
-          <strong>تسجيل قياسات المريض السريرية وإرسال التقرير</strong>
-          <p>
-            تُربط النتائج بملف المريض وتظهر في حسابه فوراً كرسوم بيانية توضح تغيرات الدهون والعضلات، مع إرسال إشعار فوري بحسابه على المنصة.
-          </p>
-        </div>
+        <p className="inbody-header-hint">
+          مزامنة وتحديث فوري لمؤشرات المريض
+        </p>
       </div>
 
       {/* Patient Selection Card */}
-      <div className="inbody-section-card">
-        <div className="inbody-section-header">
-          <span className="inbody-section-title">
-            <User size={16} />
-            <span>بيانات المريض وصاحب الفحص</span>
+      <div className="inbody-clean-card">
+        <div className="inbody-clean-section-header">
+          <span className="inbody-section-title-clean">
+            <User size={15} />
+            <span>بيانات المريض</span>
           </span>
-          <span className="inbody-section-hint">ربط بحساب مسجل أو إدخال يدوي</span>
+          <span className="inbody-section-hint-clean">ربط بحساب مسجل أو إدخال يدوي</span>
         </div>
 
-        <div style={{ marginBottom: 4 }}>
+        <div>
           <PatientSearchSelect
             patients={patients.data?.patients || []}
             selectedId={userId}
@@ -226,19 +421,19 @@ ${window.location.origin}/account?tab=inbody
         </div>
 
         {selectedPatientObj && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: '#063e32', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 800 }}>
+          <div className="inbody-connected-patient">
+            <div className="inbody-connected-left">
+              <div className="inbody-connected-avatar">
                 {selectedPatientObj.name.slice(0, 1)}
               </div>
-              <strong style={{ fontSize: '13px', color: '#0f172a' }}>{selectedPatientObj.name}</strong>
+              <strong className="inbody-connected-name">{selectedPatientObj.name}</strong>
               {selectedPatientObj.fileNumber && (
-                <span style={{ fontSize: '11px', background: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '5px', fontWeight: 700 }}>
+                <span className="inbody-connected-file">
                   ملف #{selectedPatientObj.fileNumber}
                 </span>
               )}
             </div>
-            <span style={{ fontSize: '11px', color: '#047857', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span className="inbody-connected-status">
               <Check size={12} strokeWidth={3} />
               <span>مرتبط بالحساب</span>
             </span>
@@ -247,15 +442,14 @@ ${window.location.origin}/account?tab=inbody
 
         <div className="inbody-inputs-grid">
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-patient-name" className="inbody-field-label">اسم المريض بالكامل</label>
-              <span className="inbody-field-tag is-required">مطلوب</span>
-            </div>
-            <div className="inbody-input-box">
+            <label htmlFor="inbody-patient-name" className="inbody-field-label-clean">
+              اسم المريض بالكامل <span className="required-star">*</span>
+            </label>
+            <div className="inbody-input-clean-box">
               <input
                 id="inbody-patient-name"
                 name="patientName"
-                className="inbody-pro-input"
+                className="inbody-clean-input"
                 style={{ direction: 'rtl', textAlign: 'right', paddingRight: '14px', paddingLeft: '14px' }}
                 value={patientName}
                 onChange={(e) => setPatientName(e.target.value)}
@@ -266,12 +460,11 @@ ${window.location.origin}/account?tab=inbody
           </div>
 
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-patient-phone" className="inbody-field-label">رقم الهاتف للتواصل والمتابعة</label>
-              <span className="inbody-field-tag is-required">مطلوب</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon" style={{ right: 'auto', left: '12px' }}>
+            <label htmlFor="inbody-patient-phone" className="inbody-field-label-clean">
+              رقم الهاتف للتواصل <span className="required-star">*</span>
+            </label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean" style={{ right: 'auto', left: '12px' }}>
                 <Phone size={15} />
               </span>
               <input
@@ -279,7 +472,7 @@ ${window.location.origin}/account?tab=inbody
                 name="patientPhone"
                 type="tel"
                 dir="ltr"
-                className="inbody-pro-input"
+                className="inbody-clean-input"
                 style={{ textAlign: 'left', paddingLeft: '36px', paddingRight: '14px' }}
                 value={patientPhone}
                 onChange={(e) => setPatientPhone(e.target.value)}
@@ -291,26 +484,209 @@ ${window.location.origin}/account?tab=inbody
         </div>
       </div>
 
-      {/* Body Composition Metrics Card */}
-      <div className="inbody-section-card">
-        <div className="inbody-section-header">
-          <span className="inbody-section-title">
-            <Activity size={16} />
+      <div
+        className={`inbody-ai-scanner-card ${isDragOver ? 'is-dragover' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragOver(true);
+        }}
+        onDragLeave={() => setIsDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragOver(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) handleImageFile(file);
+        }}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleImageFile(f);
+          }}
+        />
+
+        <div className="inbody-ai-header">
+          <div className="inbody-ai-title-wrap">
+            {/*  */}
+            <div>
+              <h4 className="inbody-ai-title">المسح الذكي الفوري للتقرير</h4>
+              
+            </div>
+          </div>
+          
+        </div>
+
+        {/* Live Camera Viewfinder */}
+        {showCamera && (
+          <div className="inbody-camera-box">
+            <video ref={videoRef} autoPlay playsInline className="inbody-camera-video" />
+            <div className="inbody-camera-controls">
+              <button type="button" className="btn-inbody-snap" onClick={snapCamera}>
+                <Camera size={15} />
+                <span>التقاط الصورة وتعبئة البيانات</span>
+              </button>
+              <button type="button" className="btn-inbody-camera-cancel" onClick={stopCamera}>
+                إلغاء
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Scanning Laser Beam Overlay */}
+        {isScanning && (
+          <div className="inbody-scanning-overlay">
+            <div className="inbody-scanning-laser" />
+            <div className="inbody-scanning-title">
+              <Loader2 size={17} className="animate-spin" />
+              <span>جارِ استخراج وقراءة نتائج الفحص ...</span>
+            </div>
+            <p className="inbody-scanning-desc">
+              يتم تحليل الصورة واستخراج مؤشرات الوزن والدهون والعضلات بدقة.
+            </p>
+          </div>
+        )}
+
+        {/* Extraction Success Banner */}
+        {!isScanning && scanSuccess && (
+          <div className="inbody-extracted-banner">
+            <div className="inbody-extracted-text">
+              <CheckCircle2 size={15} />
+              <span>{scanSuccess}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-inbody-rescan"
+              onClick={() => {
+                setScanSuccess(null);
+                fileInputRef.current?.click();
+              }}
+            >
+              مسح صورة أخرى
+            </button>
+          </div>
+        )}
+
+        {/* Scan Error Alert */}
+        {scanError && (
+          <div style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', padding: '8px 12px', fontSize: '12px', fontWeight: 700 }}>
+            {scanError}
+          </div>
+        )}
+
+        {/* Dropzone & Quick Trigger Actions */}
+        {!showCamera && !isScanning && (
+          <>
+            <div
+              className="inbody-ai-dropzone"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="inbody-ai-dropzone-icon">
+                <UploadCloud size={20} />
+              </div>
+              <p className="inbody-ai-dropzone-main-text">
+                اسحبي صورة التقرير هنا أو انقري لاختيار صورة من جهازك
+              </p>
+              <p className="inbody-ai-dropzone-sub-text">
+                <span>يدعم شاشة Charder U310 وتقارير InBody والورق الحراري</span>
+                <span className="inbody-kbd-pill">Ctrl + V للصق لقطة الشاشة</span>
+              </p>
+            </div>
+
+            <div className="inbody-ai-actions-bar">
+              <button
+                type="button"
+                className="btn-inbody-ai-action"
+                onClick={startCamera}
+                title="فتح الكاميرا لتصوير شاشة الميزان أو التقرير مباشرة"
+              >
+                <Camera size={14} />
+                <span>كاميرا الفحص</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-inbody-ai-action"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon size={14} />
+                <span>اختيار صورة</span>
+              </button>
+
+              <button
+                type="button"
+                className={`btn-inbody-ai-action ${showPasteBox ? 'is-active' : ''}`}
+                onClick={() => setShowPasteBox(!showPasteBox)}
+              >
+                <Clipboard size={14} />
+                <span>لصق نص / QR</span>
+              </button>
+            </div>
+
+            {/* Smart Text Paste Fallback Box */}
+            {showPasteBox && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
+                    اللصق السريع (Smart Paste)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasteBox(false)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <textarea
+                  value={pastedText}
+                  onChange={(e) => setPastedText(e.target.value)}
+                  placeholder="الصقي هنا نص التقرير المنسوخ من برنامج الجهاز، أو محتوى كود الـ QR..."
+                  rows={2}
+                  className="inbody-clean-textarea"
+                  style={{ fontSize: '12px' }}
+                />
+                <button
+                  type="button"
+                  className="btn-inbody-submit-clean"
+                  style={{ height: '36px', fontSize: '12px' }}
+                  onClick={() => {
+                    if (pastedText.trim()) {
+                      void runExtraction({ text: pastedText });
+                    }
+                  }}
+                >
+                  <Sparkles size={14} />
+                  <span>استخراج وتعبئة الخانات فوراً</span>
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* 3. Body Composition Metrics Card */}
+      <div className="inbody-clean-card">
+        <div className="inbody-clean-section-header">
+          <span className="inbody-section-title-clean">
+            <Activity size={15} />
             <span>قياسات وتركيب الجسم (InBody)</span>
           </span>
-          <span className="inbody-section-hint">القيم تُسجل بالأرقام اللاتينية (0-9)</span>
+          <span className="inbody-section-hint-clean">تسجيل رقمي دقيق</span>
         </div>
 
         <div className="inbody-inputs-grid">
           {/* Weight */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-weight" className="inbody-field-label">الوزن الحالي</label>
-              <span className="inbody-field-tag is-required">إلزامي *</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Scale size={16} />
+            <label htmlFor="inbody-weight" className="inbody-field-label-clean">
+              الوزن الحالي <span className="required-star">*</span>
+            </label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Scale size={15} />
               </span>
               <input
                 id="inbody-weight"
@@ -320,32 +696,28 @@ ${window.location.origin}/account?tab=inbody
                 min="20"
                 max="300"
                 placeholder="74.5"
-                className="inbody-pro-input"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.weight ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
                 required
               />
-              <span className="inbody-unit-badge">كجم</span>
+              <span className="inbody-unit-clean-suffix">كجم</span>
             </div>
           </div>
 
           {/* Test Date */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label className="inbody-field-label">تاريخ الفحص</label>
-              <span className="inbody-field-tag">تلقائي</span>
-            </div>
+            <label className="inbody-field-label-clean">تاريخ الفحص</label>
             <DatePicker name="date" value={date} onChange={setDate} required />
           </div>
 
           {/* Body Fat % */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-fat" className="inbody-field-label">نسبة الدهون بالجسم</label>
-              <span className="inbody-field-tag">اختياري</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Percent size={16} />
+            <label htmlFor="inbody-fat" className="inbody-field-label-clean">نسبة الدهون بالجسم</label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Percent size={15} />
               </span>
               <input
                 id="inbody-fat"
@@ -355,22 +727,21 @@ ${window.location.origin}/account?tab=inbody
                 min="1"
                 max="70"
                 placeholder="26.4"
-                className="inbody-pro-input"
+                value={bodyFatPercent}
+                onChange={(e) => setBodyFatPercent(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.bodyFatPercent ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
               />
-              <span className="inbody-unit-badge">%</span>
+              <span className="inbody-unit-clean-suffix">%</span>
             </div>
           </div>
 
           {/* Muscle Mass */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-muscle" className="inbody-field-label">الكتلة العضلية</label>
-              <span className="inbody-field-tag">اختياري</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Activity size={16} />
+            <label htmlFor="inbody-muscle" className="inbody-field-label-clean">الكتلة العضلية</label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Activity size={15} />
               </span>
               <input
                 id="inbody-muscle"
@@ -380,22 +751,21 @@ ${window.location.origin}/account?tab=inbody
                 min="5"
                 max="150"
                 placeholder="32.8"
-                className="inbody-pro-input"
+                value={muscleMass}
+                onChange={(e) => setMuscleMass(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.muscleMass ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
               />
-              <span className="inbody-unit-badge">كجم</span>
+              <span className="inbody-unit-clean-suffix">كجم</span>
             </div>
           </div>
 
           {/* Body Water % */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-water" className="inbody-field-label">نسبة الماء بالجسم</label>
-              <span className="inbody-field-tag">اختياري</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Droplets size={16} />
+            <label htmlFor="inbody-water" className="inbody-field-label-clean">نسبة الماء بالجسم</label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Droplets size={15} />
               </span>
               <input
                 id="inbody-water"
@@ -405,22 +775,21 @@ ${window.location.origin}/account?tab=inbody
                 min="10"
                 max="85"
                 placeholder="53.2"
-                className="inbody-pro-input"
+                value={waterPercent}
+                onChange={(e) => setWaterPercent(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.waterPercent ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
               />
-              <span className="inbody-unit-badge">%</span>
+              <span className="inbody-unit-clean-suffix">%</span>
             </div>
           </div>
 
           {/* Visceral Fat */}
           <div className="inbody-field-wrap">
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-visceral" className="inbody-field-label">الدهون الحشوية</label>
-              <span className="inbody-field-tag">مستوى 1 - 20</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Flame size={16} />
+            <label htmlFor="inbody-visceral" className="inbody-field-label-clean">الدهون الحشوية</label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Flame size={15} />
               </span>
               <input
                 id="inbody-visceral"
@@ -429,22 +798,21 @@ ${window.location.origin}/account?tab=inbody
                 min="1"
                 max="20"
                 placeholder="6"
-                className="inbody-pro-input"
+                value={visceralFat}
+                onChange={(e) => setVisceralFat(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.visceralFat ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
               />
-              <span className="inbody-unit-badge">مستوى</span>
+              <span className="inbody-unit-clean-suffix">مستوى</span>
             </div>
           </div>
 
           {/* Waist Circumference */}
           <div className="inbody-field-wrap" style={{ gridColumn: '1 / -1' }}>
-            <div className="inbody-label-row">
-              <label htmlFor="inbody-waist" className="inbody-field-label">محيط الخصر (اختياري)</label>
-              <span className="inbody-field-tag">سم</span>
-            </div>
-            <div className="inbody-input-box">
-              <span className="inbody-input-leading-icon">
-                <Ruler size={16} />
+            <label htmlFor="inbody-waist" className="inbody-field-label-clean">محيط الخصر (اختياري)</label>
+            <div className="inbody-input-clean-box">
+              <span className="inbody-input-icon-clean">
+                <Ruler size={15} />
               </span>
               <input
                 id="inbody-waist"
@@ -454,44 +822,41 @@ ${window.location.origin}/account?tab=inbody
                 min="30"
                 max="250"
                 placeholder="82.0"
-                className="inbody-pro-input"
+                value={waistCm}
+                onChange={(e) => setWaistCm(e.target.value)}
+                className={`inbody-clean-input ${autoFilledFields.waistCm ? 'is-autofilled' : ''}`}
                 onFocus={(e) => e.target.select()}
               />
-              <span className="inbody-unit-badge">سم</span>
+              <span className="inbody-unit-clean-suffix">سم</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Clinical Guidance Textarea */}
-      <div className="inbody-section-card">
-        <div className="inbody-section-header">
-          <span className="inbody-section-title">
-            <Stethoscope size={16} />
+      <div className="inbody-clean-card">
+        <div className="inbody-clean-section-header">
+          <span className="inbody-section-title-clean">
+            <Stethoscope size={15} />
             <span>توجيهات الدكتورة والملاحظات الغذائية</span>
           </span>
-          <span className="inbody-section-hint">تظهر للمريض في تقريره</span>
+          <span className="inbody-section-hint-clean">تظهر في تقرير المريض</span>
         </div>
         <textarea
           name="doctorNotes"
-          className="inbody-pro-textarea"
+          className="inbody-clean-textarea"
           rows={3}
           placeholder="مثال: التزام ممتاز بالخطة الغذائية، الاستمرار على شرب 3 لتر ماء يومياً وزيادة النشاط الحركي 30 دقيقة."
         />
       </div>
 
-      {/* Automatic Dispatch Guarantee Banner */}
-      <div className="inbody-notify-card">
-        <div className="inbody-notify-left">
-          <div className="inbody-notify-icon-circle">
-            <Activity size={16} />
-          </div>
-          <div className="inbody-notify-text">
-            <strong>إرسال فوري ومباشر لتقرير المريض</strong>
-            <span>سيصل إشعار فوري بحساب المريض وتطبيقه بمجرد الحفظ لمتابعة الرسم البياني.</span>
-          </div>
+      {/* Modern Minimal Sync Indicator */}
+      <div className="inbody-footer-sync-row">
+        <div className="inbody-sync-status">
+          <span className="inbody-pulse-dot" />
+          <span>مزامنة فورية وتحديث الرسم البياني للمريض فور الحفظ</span>
         </div>
-        <span className="inbody-notify-badge">تلقائي ✅</span>
+        <span className="inbody-sync-pill">مباشر وتلقائي</span>
       </div>
 
       {error && <Notice message={error} error />}
@@ -500,7 +865,7 @@ ${window.location.origin}/account?tab=inbody
       <div className="inbody-actions-bar">
         <button
           type="button"
-          className="btn-inbody-done-close"
+          className="btn-inbody-cancel-clean"
           onClick={onSaved}
           disabled={busy}
         >
@@ -509,18 +874,18 @@ ${window.location.origin}/account?tab=inbody
 
         <button
           type="submit"
-          className="btn-inbody-submit"
+          className="btn-inbody-submit-clean"
           disabled={busy}
         >
           {busy ? (
             <>
-              <Loader2 size={17} className="animate-spin" />
-              <span>جارِ الحفظ وإرسال التقرير...</span>
+              <Loader2 size={16} className="animate-spin" />
+              <span>جارِ الحفظ والاعتماد...</span>
             </>
           ) : (
             <>
-              <Send size={16} />
-              <span>حفظ الفحص وإرسال التقرير للمريض الآن 🚀</span>
+              <Send size={15} />
+              <span>حفظ الفحص واعتماد التقرير</span>
             </>
           )}
         </button>

@@ -1,6 +1,357 @@
-@media (prefers-reduced-motion: reduce) {
+/* ==========================================================================
+   FUTURE CENTER CLINICAL PORTAL - ACCESSIBILITY & ZOOM 110% ENGINE
+   Tailored for Zero Overlap, Laptop 110% Zoom, and Comfortable Spacing
+   (Preserving the native font family, glyph ligatures, and weights 100%)
+   ========================================================================== */
+
+/* 1. Ensure zero clipping, zero text overlap, and comfortable line height */
+.clinic-console * {
+  box-sizing: border-box;
+}
+
+.clinic-console {
+  line-height: 1.6;
+}
+
+/* Maintain original font family and natural font weights */
+.clinic-console h1,
+.clinic-console .console-title h1 {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+}
+
+.clinic-console h2 {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+}
+
+.clinic-console h3 {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+}
+
+/* Secondary & small labels: Clear, readable sizes without altering font shape */
+.clinic-console small,
+.clinic-console .text-muted,
+.clinic-console .kicker {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+}
+
+/* Form Inputs & Selects: Comfortable height and clean borders */
+.clinic-console input[type="text"],
+.clinic-console input[type="tel"],
+.clinic-console input[type="number"],
+.clinic-console input[type="password"],
+.clinic-console input[type="date"],
+.clinic-console select,
+.clinic-console textarea {
+  font-family: inherit !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  min-height: 44px !important;
+  padding: 8px 14px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 9px !important;
+  background: #ffffff !important;
+  line-height: 1.45 !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.clinic-console input:focus,
+.clinic-console select:focus,
+.clinic-console textarea:focus {
+  border-color: #059669 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16) !important;
+}
+
+.clinic-console label {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  display: block;
+  margin-bottom: 5px;
+}
+
+/* Buttons: Generous touch targets, sharp text, no squishing */
+.clinic-console .btn {
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  line-height: 1.3 !important;
+}
+
+/* Table cells: Zero overlap, generous breathing room */
+.clinic-console .console-table td {
+  padding: 13px 14px !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  vertical-align: middle !important;
+}
+
+.clinic-console .console-table td strong {
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+}
+
+.clinic-console .console-table th {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  padding: 12px 14px !important;
+}
+
+/* Tags and Pills: Zero wrap clipping, natural fonts */
+.clinic-console .person-tags-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  margin-top: 4px !important;
+}
+
+.clinic-console .ref-tag-pill,
+.clinic-console .file-tag-pill,
+.clinic-console .user-type-tag {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  padding: 2.5px 8px !important;
+  border-radius: 6px !important;
+}
+
+.clinic-console .last-visit-badge {
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  padding: 3px 9px !important;
+  border-radius: 7px !important;
+}
+
+/* ==========================================================================
+   2. LAPTOP VIEWPORTS AT 110% ZOOM (Screen Width: 1025px - 1440px)
+   ========================================================================== */
+@media (max-width: 1440px) {
+  /* Give main content 28px more width by optimizing sidebar */
   .console-sidebar {
-    transition: none;
+    width: 264px !important;
+    padding: 18px 12px 18px !important;
+  }
+  .console-body {
+    margin-inline-start: 264px !important;
+  }
+  .console-content {
+    padding: 20px 22px 36px !important;
+    max-width: 100% !important;
+  }
+  .console-topbar {
+    padding: 0 22px !important;
+    height: 74px !important;
+  }
+
+  /* Sidebar Links: Crisp and perfectly proportioned */
+  .console-sidebar nav a {
+    font-size: 13px !important;
+    padding: 6px 10px !important;
+    min-height: 42px !important;
+    gap: 8px !important;
+  }
+  .console-sidebar nav a .nav-item-icon-box {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  .console-sidebar .console-brand .brand strong {
+    font-size: 17px !important;
+  }
+
+  /* Table actions in laptop view */
+  .console-table th.th-client,
+  .console-table td.td-client {
+    width: 29% !important;
+    min-width: 220px !important;
+  }
+  .console-table th.th-service,
+  .console-table td.td-service {
+    width: 26% !important;
+    min-width: 185px !important;
+  }
+  .console-table th.th-status,
+  .console-table td.td-status {
+    width: 15% !important;
+    min-width: 125px !important;
+  }
+  .console-table th.th-actions,
+  .console-table td.td-actions {
+    width: 30% !important;
+    min-width: 260px !important;
+  }
+
+  .table-actions-cell {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    justify-content: flex-end !important;
+  }
+
+  .table-whatsapp-btn,
+  .table-details-btn,
+  .table-rebook-btn,
+  .table-rx-action-btn {
+    height: 35px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* Appointment Review Drawer on Laptop: Balanced Proportions */
+  .appointment-review {
+    width: min(440px, 92vw) !important;
+    max-width: 440px !important;
+    padding: 22px 20px 40px !important;
+  }
+
+  .appointment-review dl > div {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+    margin: 11px 0 !important;
+    font-size: 14px !important;
+  }
+
+  .appointment-review dt {
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+  }
+
+  .appointment-review dd {
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Safe horizontal table scrolling if window is further narrowed */
+  .console-table-wrap {
+    overflow-x: auto !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #cbd5e1 #f8fafc !important;
+  }
+  .console-table-wrap::-webkit-scrollbar {
+    display: block !important;
+    height: 6px !important;
+  }
+  .console-table-wrap::-webkit-scrollbar-thumb {
+    background: #cbd5e1 !important;
+    border-radius: 999px !important;
+  }
+}
+
+/* ==========================================================================
+   3. IN-APP 110% SCALING MODE (.clinic-console.zoom-110 or [data-zoom="110"])
+   ========================================================================== */
+.clinic-console.zoom-110,
+.clinic-console[data-admin-zoom="110"] {
+  font-size: 15.5px !important;
+}
+
+.clinic-console.zoom-110 .console-title h1,
+.clinic-console[data-admin-zoom="110"] .console-title h1 {
+  font-size: 28px !important;
+}
+
+.clinic-console.zoom-110 .console-table td,
+.clinic-console[data-admin-zoom="110"] .console-table td {
+  font-size: 14.5px !important;
+  padding: 14px 16px !important;
+}
+
+.clinic-console.zoom-110 .person-name-strong,
+.clinic-console[data-admin-zoom="110"] .person-name-strong {
+  font-size: 15px !important;
+}
+
+.clinic-console.zoom-110 .service-title-strong,
+.clinic-console[data-admin-zoom="110"] .service-title-strong {
+  font-size: 14.5px !important;
+}
+
+.clinic-console.zoom-110 .ref-tag-pill,
+.clinic-console.zoom-110 .file-tag-pill,
+.clinic-console.zoom-110 .user-type-tag,
+.clinic-console[data-admin-zoom="110"] .ref-tag-pill,
+.clinic-console[data-admin-zoom="110"] .file-tag-pill,
+.clinic-console[data-admin-zoom="110"] .user-type-tag {
+  font-size: 12.5px !important;
+  padding: 3px 8px !important;
+}
+
+.clinic-console.zoom-110 .last-visit-badge,
+.clinic-console[data-admin-zoom="110"] .last-visit-badge {
+  font-size: 12.5px !important;
+  padding: 3px 9px !important;
+}
+
+.clinic-console.zoom-110 input,
+.clinic-console.zoom-110 select,
+.clinic-console[data-admin-zoom="110"] input,
+.clinic-console[data-admin-zoom="110"] select {
+  font-size: 15px !important;
+  min-height: 46px !important;
+}
+
+.clinic-console.zoom-110 .btn,
+.clinic-console[data-admin-zoom="110"] .btn {
+  font-size: 14.5px !important;
+  min-height: 46px !important;
+}
+
+/* Topbar Zoom Toggle Pill Style */
+.topbar-zoom-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+  font-family: inherit;
+}
+
+.topbar-zoom-toggle-btn:hover {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #065f46;
+}
+
+.topbar-zoom-toggle-btn.is-active {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+}
+
+.topbar-zoom-toggle-btn.is-active svg {
+  color: #ffffff;
+}
+
+/* Screen Reader and Accessibility Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .console-sidebar,
+  .appointment-review,
+  .modal-overlay {
+    transition: none !important;
+    animation: none !important;
   }
 }
 

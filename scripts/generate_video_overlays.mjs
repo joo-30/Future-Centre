@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const OVERLAYS_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/overlays';
+const OVERLAYS_DIR = 'E:/Future Center/Future-Center/video_production/overlays';
 
 if (!fs.existsSync(OVERLAYS_DIR)) {
   fs.mkdirSync(OVERLAYS_DIR, { recursive: true });
@@ -12,31 +12,31 @@ if (!fs.existsSync(OVERLAYS_DIR)) {
 const sceneOverlays = [
   {
     id: 1,
-    chapter: 'الفصل 01 • برامج العيادة الذكية',
+    chapter: 'الفصل 01 • برامج العيادة والخدمات الذكية',
     title: 'مركز المستقبل للتغذية العلاجية',
-    sub: 'باقة المتابعة الشهرية 1,200 ج.م — كشف دوري وخطة مخصصة بدون حرمان',
-    features: ['إشراف د. رنا ياسر الشوري', 'فحص InBody دقيق', 'متابعة أسبوعية مباشرة'],
+    sub: 'باقة المتابعة المتكاملة 280 ج.م — متابعة أسبوعية وخطة مخصصة بدون حرمان',
+    features: ['إشراف د. رنا ياسر الشوري', 'خدمات متوازنة 2×2', 'طلب البرنامج المباشر'],
   },
   {
     id: 2,
-    chapter: 'الفصل 02 • الفحص التفاعلي الفوري',
-    title: 'حاسبة InBody السريرية',
-    sub: 'تحليل دقيق لمؤشر كتلة الجسم (BMI) والسعرات والوزن المستهدف بلحظة',
-    features: ['حساب فوري بدون انتظار', 'تحديد الوزن المثالي', 'توصية غذائية مخصصة'],
+    chapter: 'الفصل 02 • مرشد البداية التفاعلي',
+    title: 'مش متأكدة تبدأي منين؟',
+    sub: 'مرشد ذكي يحدد هدفكِ ويوجهكِ للمسار الأنسب بناءً على طبيعة يومكِ',
+    features: ['تحديد الهدف الصحي', 'تحليل التجارب السابقة', 'توصية علاجية فورية'],
   },
   {
     id: 3,
     chapter: 'الفصل 03 • نتائج موثقة قبل وبعد',
-    title: 'قصص نجاح ورسائل واتساب موثقة',
-    sub: 'حالات واقعية موثقة من داخل العيادة — معاينة صور التحول والنتائج الحقيقية',
-    features: ['توثيق سريري بالمركز', 'معرض محادثات واتساب', 'تكبير الصور بشاشة كاملة'],
+    title: 'قصص نجاح ومحادثات موثقة',
+    sub: 'حالات واقعية موثقة من داخل العيادة — معاينة صور التحول وتجارب المرضى',
+    features: ['توثيق سريري بالمركز', 'معاينة Lightbox فائق الدقة', 'آراء مرضى حقيقية'],
   },
   {
     id: 4,
     chapter: 'الفصل 04 • الحجز الفوري وبطاقة QR',
     title: 'بطاقة المريض الرقمية (QR Pass)',
     sub: 'حجز الموعد واستلام كود الدخول الرقمي فوراً لمسحه بالعيادة بدون انتظار',
-    features: ['حجز مؤكد بلحظات', 'باركود دخول رقمي ذكي', 'متابعة مباشرة عبر الهاتف'],
+    features: ['حجز مؤكد بلحظات', 'باركود دخول رقمي ذكي', 'تنظيم سريري متكامل'],
   },
   {
     id: 5,
@@ -48,13 +48,15 @@ const sceneOverlays = [
   {
     id: 6,
     chapter: 'الفصل 06 • رعاية وملف المريض السريري',
-    title: 'ملف المريض والروشتة الغذائية',
-    sub: 'سجل تاريخي كامل لقياسات InBody وتصميم الأنظمة الغذائية التخصصية',
-    features: ['سجل إكلينيكي متكامل', 'توزيع السعرات والوجبات', 'أمان عالي وسرعة فائقة'],
+    title: 'حاسبة الـ BMI والروشتة الغذائية',
+    sub: 'حساب فوري للمؤشرات الحيوية والسعرات واحتياج الماء وتوليد الروشتة',
+    features: ['مؤشر كتلة الجسم التفاعلي', 'حساب BMR والسعرات', 'إصدار الروشتة الذكية'],
   },
 ];
 
-async function main() {
+async function generateOverlays() {
+  console.log('Generating High-Resolution Overlays...');
+
   const browser = await chromium.launch({
     executablePath: chromeSystem,
     headless: true,
@@ -81,10 +83,10 @@ async function main() {
             overflow: hidden;
           }
 
-          /* Top Bar (Floating Header) */
+          /* Top Floating Header */
           .top-bar {
             position: absolute;
-            top: 50px;
+            top: 45px;
             left: 50px;
             right: 50px;
             display: flex;
@@ -96,13 +98,13 @@ async function main() {
           .brand-pill {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            background: rgba(6, 78, 59, 0.85);
-            border: 1px solid rgba(52, 211, 153, 0.4);
-            padding: 10px 24px;
+            gap: 12px;
+            background: rgba(3, 38, 28, 0.9);
+            border: 1.5px solid rgba(52, 211, 153, 0.45);
+            padding: 10px 28px;
             border-radius: 999px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-            backdrop-filter: blur(12px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.5), 0 0 20px rgba(16, 185, 129, 0.2);
+            backdrop-filter: blur(16px);
           }
 
           .brand-dot {
@@ -110,38 +112,39 @@ async function main() {
             height: 10px;
             background: #10b981;
             border-radius: 50%;
-            box-shadow: 0 0 12px #10b981;
+            box-shadow: 0 0 14px #10b981;
           }
 
           .brand-text {
             color: #ecfdf5;
             font-size: 22px;
-            font-weight: 700;
-            letter-spacing: -0.3px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
           }
 
           .chapter-tag {
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fde68a;
-            font-size: 20px;
-            font-weight: 600;
-            padding: 6px 20px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(228, 238, 167, 0.35);
+            color: #e4eea7;
+            font-size: 19px;
+            font-weight: 700;
+            padding: 6px 22px;
             border-radius: 999px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
           }
 
-          /* Bottom Bar (Feature Showcase Card) */
+          /* Bottom Feature Card */
           .bottom-bar {
             position: absolute;
             bottom: 45px;
             left: 50px;
             right: 50px;
-            background: rgba(4, 30, 22, 0.92);
-            border: 1px solid rgba(52, 211, 153, 0.35);
-            border-radius: 28px;
+            background: rgba(2, 28, 20, 0.94);
+            border: 1.5px solid rgba(52, 211, 153, 0.4);
+            border-radius: 30px;
             padding: 26px 36px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 40px rgba(5, 150, 105, 0.2);
-            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.65), 0 0 45px rgba(5, 150, 105, 0.25);
+            backdrop-filter: blur(24px);
             display: flex;
             flex-direction: column;
             gap: 12px;
@@ -149,44 +152,49 @@ async function main() {
 
           .bottom-title {
             color: #ffffff;
-            font-size: 32px;
+            font-size: 31px;
             font-weight: 900;
-            line-height: 1.2;
+            line-height: 1.25;
             display: flex;
             align-items: center;
             justify-content: space-between;
           }
 
           .bottom-title-badge {
-            background: #059669;
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border: 1px solid #34d399;
             color: #ffffff;
-            font-size: 16px;
-            font-weight: 700;
+            font-size: 15px;
+            font-weight: 800;
             padding: 6px 14px;
-            border-radius: 8px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
           }
 
           .bottom-sub {
             color: #d1fae5;
             font-size: 20px;
             font-weight: 600;
-            line-height: 1.4;
+            line-height: 1.45;
           }
 
           .pills-row {
             display: flex;
             gap: 12px;
-            margin-top: 6px;
+            margin-top: 4px;
           }
 
           .feature-pill {
             background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #a7f3d0;
-            font-size: 16px;
-            font-weight: 600;
-            padding: 6px 16px;
+            border: 1px solid rgba(228, 238, 167, 0.25);
+            color: #e4eea7;
+            font-size: 16.5px;
+            font-weight: 700;
+            padding: 6px 18px;
             border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
           }
         </style>
       </head>
@@ -202,7 +210,7 @@ async function main() {
         <div class="bottom-bar">
           <div class="bottom-title">
             <span>${s.title}</span>
-            <span class="bottom-title-badge">YANSY Tech</span>
+            <span class="bottom-title-badge">د. رنا الشوري</span>
           </div>
           <p class="bottom-sub">${s.sub}</p>
           <div class="pills-row">
@@ -218,10 +226,10 @@ async function main() {
 
     const outPath = path.join(OVERLAYS_DIR, `overlay_${s.id}.png`);
     await page.screenshot({ path: outPath, omitBackground: true });
-    console.log(`Rendered overlay: overlay_${s.id}.png`);
+    console.log(`Rendered: overlay_${s.id}.png`);
   }
 
-  // Also render a Grand Finale Outro Card (overlay_outro.png)
+  // Grand Finale Outro Card
   const outroHtml = `
     <!DOCTYPE html>
     <html lang="ar" dir="rtl">
@@ -233,7 +241,7 @@ async function main() {
         body {
           width: 1080px;
           height: 1920px;
-          background: #021a14;
+          background: radial-gradient(circle at 50% 40%, #032b1f 0%, #011c14 55%, #010e0a 100%);
           font-family: 'Cairo', system-ui, sans-serif;
           display: flex;
           flex-direction: column;
@@ -241,15 +249,17 @@ async function main() {
           justify-content: center;
           text-align: center;
           padding: 60px;
+          position: relative;
+          overflow: hidden;
         }
 
         .outro-glow {
           position: absolute;
-          width: 600px;
-          height: 600px;
+          width: 700px;
+          height: 700px;
           background: radial-gradient(circle, rgba(16, 185, 129, 0.3) 0%, transparent 70%);
           border-radius: 50%;
-          filter: blur(60px);
+          filter: blur(70px);
           z-index: 1;
         }
 
@@ -259,64 +269,72 @@ async function main() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 24px;
+          gap: 26px;
         }
 
         .logo-box {
-          width: 130px;
-          height: 130px;
+          width: 140px;
+          height: 140px;
           background: linear-gradient(135deg, #059669 0%, #047857 100%);
-          border: 2px solid #34d399;
-          border-radius: 36px;
+          border: 3px solid #34d399;
+          border-radius: 40px;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 20px 50px rgba(5, 150, 105, 0.4);
+          box-shadow: 0 25px 60px rgba(5, 150, 105, 0.45);
         }
 
         .logo-icon {
-          font-size: 64px;
+          font-size: 70px;
         }
 
         h1 {
           color: #ffffff;
-          font-size: 52px;
+          font-size: 54px;
           font-weight: 900;
           line-height: 1.2;
           letter-spacing: -0.5px;
         }
 
         h2 {
-          color: #34d399;
-          font-size: 30px;
-          font-weight: 700;
+          color: #e4eea7;
+          font-size: 32px;
+          font-weight: 800;
         }
 
         p {
           color: #d1fae5;
-          font-size: 24px;
+          font-size: 25px;
           font-weight: 600;
-          max-width: 800px;
+          max-width: 820px;
           line-height: 1.6;
         }
 
         .cta-box {
-          margin-top: 20px;
-          background: #ffffff;
+          margin-top: 15px;
+          background: #e4eea7;
           color: #064e3b;
-          font-size: 28px;
+          font-size: 29px;
           font-weight: 900;
-          padding: 18px 48px;
+          padding: 20px 54px;
           border-radius: 999px;
-          box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+          box-shadow: 0 15px 45px rgba(228, 238, 167, 0.35);
         }
 
-        .credits {
-          margin-top: 40px;
-          color: #94a3b8;
+        .contact-info {
+          margin-top: 25px;
+          display: flex;
+          gap: 24px;
+          color: #a7f3d0;
           font-size: 20px;
-          font-weight: 600;
-          letter-spacing: 0.5px;
+          font-weight: 700;
+        }
+
+        .contact-pill {
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(52, 211, 153, 0.3);
+          padding: 8px 20px;
+          border-radius: 999px;
         }
       </style>
     </head>
@@ -329,8 +347,11 @@ async function main() {
         <h1>مركز المستقبل للتغذية العلاجية</h1>
         <h2>د. رنا ياسر الشوري</h2>
         <p>ابدأي رحلتكِ الصحية الآن وتخلصي من الوزن الزائد بدون حرمان</p>
-        <div class="cta-box">احجزي كشفك واستشارتكِ الآن</div>
-        <div class="credits">Crafted with Precision by YANSY Tech</div>
+        <div class="cta-box">احجزي موعدكِ واستشارتكِ الآن ↗</div>
+        <div class="contact-info">
+          <span class="contact-pill">📍 كفر الزيات — الدلجاوي</span>
+          <span class="contact-pill">📱 01041504201</span>
+        </div>
       </div>
     </body>
     </html>
@@ -340,10 +361,10 @@ async function main() {
   await page.waitForTimeout(500);
   const outroPath = path.join(OVERLAYS_DIR, 'overlay_outro.png');
   await page.screenshot({ path: outroPath });
-  console.log(`Rendered outro: overlay_outro.png`);
+  console.log(`Rendered: overlay_outro.png`);
 
   await browser.close();
-  console.log('ALL OVERLAYS RENDERED SUCCESSFULLY!');
+  console.log('ALL OVERLAYS GENERATED SUCCESSFULLY!');
 }
 
-main().catch(console.error);
+generateOverlays().catch(console.error);

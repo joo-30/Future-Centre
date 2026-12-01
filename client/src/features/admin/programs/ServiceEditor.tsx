@@ -316,7 +316,7 @@ export function ServiceEditor({ service: s, onSaved }: { service: Service; onSav
               </div>
               <input
                 type="number"
-                min={15}
+                min={5}
                 max={180}
                 step={5}
                 value={duration}

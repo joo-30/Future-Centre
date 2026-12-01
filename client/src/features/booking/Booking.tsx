@@ -343,7 +343,7 @@ export function Booking() {
                 </div>
                 <div className="service-cards-grid" role="radiogroup" aria-label="اختيار الخدمة الطبية">
                   {[...data.services].sort((a, b) => clinicServiceRank(a.id) - clinicServiceRank(b.id)).map((s) => {
-                    const SIcon = icons[s.icon] || Leaf;
+                    const SIcon = (icons as Record<string, typeof Leaf>)[s.icon] || Leaf;
                     const isSelected = serviceId === s.id;
                     const artwork = clinicServiceArtwork.get(s.id);
                     return (
@@ -370,7 +370,7 @@ export function Booking() {
                         <span className="card-service-meta">
                           <span className="card-meta-pill">
                             <Clock size={13} />
-                            {s.duration} دقيقة
+                            مدة تقديرية ~ {s.duration} دقيقة
                           </span>
                           <span className="card-price-pill">
                             {formatPrice(s.price)}
@@ -384,8 +384,8 @@ export function Booking() {
                 <div className="service-venue-banner">
                   <MapPin size={16} />
                   <span>
-                    نوع الحضور: <strong>كشف شخصي بمقر العيادة</strong> ·{' '}
-                    {data.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'}
+                    نوع الحضور: <strong>زيارة فعلية بمقر العيادة</strong> ·{' '}
+                    {data.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'} · يُرجى الوصول قبل الموعد بـ 15 إلى 30 دقيقة (وقت الوصول لا يغيّر موعد الدخول المحدد).
                   </span>
                 </div>
                 <div ref={calendar} className="booking-calendar-card" tabIndex={-1} aria-label="اختيار اليوم والوقت">
@@ -616,7 +616,7 @@ export function Booking() {
                 <div className="mobile-next booking-ticket-next">
                   <div className="booking-ticket-recap">
                     <div><span>قيمة الخدمة</span><strong>{formatPrice(service.price)}{service.price !== null && ' ج.م'}</strong></div>
-                    <div><span>مدة الموعد</span><strong>{service.duration} دقيقة</strong></div>
+                    <div><span>المدة التقديرية</span><strong>~ {service.duration} دقيقة</strong></div>
                     <div><span>الموعد المختار</span><strong>{time ? dateLabel(date) + ' · ' + timeLabel(time) : 'اختاري الوقت'}</strong></div>
                   </div>
                   <Button type="button" onClick={nextStep}>
@@ -769,8 +769,8 @@ export function Booking() {
                             {formatPrice(service.price)}
                             {service.price !== null && <> ج.م{data.clinic.demoPrices && ' · سعر توضيحي'}</>}
                           </span>
-                          <span className="review-tag">{service.duration} دقيقة</span>
-                          <span className="review-tag">كشف بالعيادة</span>
+                          <span className="review-tag">مدة تقديرية ~ {service.duration} دقيقة</span>
+                          <span className="review-tag">زيارة بالعيادة</span>
                         </div>
                       </div>
                     </div>

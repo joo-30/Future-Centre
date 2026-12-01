@@ -6,6 +6,7 @@ import {
   Calculator,
   CalendarDays,
   CalendarClock,
+  Flame,
   Gauge,
   ExternalLink,
   FileText,
@@ -13,9 +14,12 @@ import {
   LogOut,
   Menu,
   QrCode,
+  Receipt,
   Settings,
   Users,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -38,6 +42,8 @@ const navSections = [
     title: 'إدارة العيادة',
     items: [
       { path: '/admin', label: 'المواعيد والحجوزات', icon: CalendarDays },
+      { path: '/admin/expenses', label: 'المصروفات والخزنة', icon: Receipt },
+      { path: '/admin/sessions', label: 'جلسات وأجهزة التفتيت', icon: Flame },
       { path: '/admin/patients', label: 'العملاء والاشتراكات', icon: Users },
       { path: '/admin/schedule', label: 'أوقات العمل', icon: CalendarClock },
       { path: '/admin/capacity', label: 'سعة العيادة', icon: Gauge },
@@ -125,13 +131,33 @@ export function AdminLayout() {
     }
   };
 
+  const [zoomLevel, setZoomLevel] = useState<'100' | '110'>(() => {
+    try {
+      const stored = localStorage.getItem('admin_zoom_level');
+      if (stored === '100' || stored === '110') return stored;
+    } catch {
+      // fallback
+    }
+    return '110';
+  });
+
+  const toggleZoom = () => {
+    const next = zoomLevel === '110' ? '100' : '110';
+    setZoomLevel(next);
+    try {
+      localStorage.setItem('admin_zoom_level', next);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     setOpen(false);
     setGlobalScannerOpen(false);
     window.scrollTo(0, 0);
   }, [location.pathname]);
   return (
-    <div className="clinic-console">
+    <div className={`clinic-console ${zoomLevel === '110' ? 'zoom-110' : ''}`} data-admin-zoom={zoomLevel}>
       <a className="skip-link" href="#admin-main">
         انتقل للمحتوى
       </a>
@@ -266,6 +292,20 @@ export function AdminLayout() {
                 <ArrowLeft size={13} className="topbar-chip-arrow" />
               </Link>
             )}
+
+            <button
+              type="button"
+              className={`topbar-zoom-toggle-btn ${zoomLevel === '110' ? 'is-active' : ''}`}
+              onClick={toggleZoom}
+              title={
+                zoomLevel === '110'
+                  ? 'وضع تكبير الشاشة والخط 110% مفعّل لضعاف النظر (انقري للعودة للوضع العادي 100%)'
+                  : 'انقري لتكبير الشاشة والخط 110% لمساعدة ضعاف النظر'
+              }
+            >
+              {zoomLevel === '110' ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
+              <span>{zoomLevel === '110' ? 'زوم 110% (مكبر)' : 'تكبير 110%'}</span>
+            </button>
 
             <button
               type="button"

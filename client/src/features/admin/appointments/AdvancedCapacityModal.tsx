@@ -27,21 +27,35 @@ const WEEKDAYS = [
   { id: 5, name: 'الجمعة', short: 'جمعة', isWeekend: true },
 ] as const;
 
-const COMMON_PRESETS = [5, 10, 15, 20, 25, 30] as const;
+const COMMON_PRESETS = [10, 15, 20, 25, 30, 35, 45] as const;
+const SLOT_INTERVALS = [
+  { val: 15, label: 'كل 15 دقيقة' },
+  { val: 20, label: 'كل 20 دقيقة' },
+  { val: 30, label: 'كل 30 دقيقة' },
+  { val: 45, label: 'كل 45 دقيقة' },
+] as const;
 
 export function AdvancedCapacityModal({
   open,
   onClose,
   selectedAgendaDate,
+  initialTab,
   onSaved,
 }: {
   open: boolean;
   onClose: () => void;
   selectedAgendaDate: string;
+  initialTab?: 'weekly' | 'specific' | 'slots';
   onSaved?: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'weekly' | 'specific'>('weekly');
+  const [tab, setTab] = useState<'weekly' | 'specific' | 'slots'>(initialTab || 'weekly');
+
+  useEffect(() => {
+    if (open && initialTab) {
+      setTab(initialTab);
+    }
+  }, [open, initialTab]);
 
   const capacityQuery = useQuery({
     queryKey: ['admin', 'capacity', 14],
@@ -56,6 +70,8 @@ export function AdvancedCapacityModal({
   const [weeklyDraft, setWeeklyDraft] = useState<Record<string, number>>({});
   const [targetDate, setTargetDate] = useState<string>(selectedAgendaDate || today());
   const [targetLimit, setTargetLimit] = useState<number>(defaultLimit);
+  const [slotInterval, setSlotInterval] = useState<number>(45);
+  const [slotCapacity, setSlotCapacity] = useState<number>(1);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -66,6 +82,8 @@ export function AdvancedCapacityModal({
           dailyLimit.weekdayLimits?.[String(w.id)] ?? defaultLimit;
       });
       setWeeklyDraft(wLimits);
+      setSlotInterval(dailyLimit.slotIntervalMinutes || 45);
+      setSlotCapacity(dailyLimit.slotCapacity || 1);
 
       // Target date draft
       const currentOverride = dailyLimit.dateOverrides?.[targetDate];
@@ -99,7 +117,12 @@ export function AdvancedCapacityModal({
     setWeeklyDraft(wLimits);
   };
 
-  const handleSaveWeekly = async () => {
+  const saveCapacityAndClose = async (patch: {
+    weekdayLimits?: Record<string, number>;
+    dateOverrides?: Record<string, number>;
+    slotCapacity?: number;
+    slotIntervalMinutes?: number;
+  }) => {
     if (!dailyLimit) return;
     setSaving(true);
     try {
@@ -107,11 +130,16 @@ export function AdvancedCapacityModal({
         enabled: dailyLimit.enabled ?? true,
         showToPatients: dailyLimit.showToPatients ?? true,
         maxPatients: dailyLimit.maxPatients || 12,
-        weekdayLimits: weeklyDraft,
-        dateOverrides: dailyLimit.dateOverrides || {},
+        weekdayLimits: patch.weekdayLimits ?? dailyLimit.weekdayLimits ?? {},
+        dateOverrides: patch.dateOverrides ?? dailyLimit.dateOverrides ?? {},
+        ...(patch.slotCapacity !== undefined ? { slotCapacity: patch.slotCapacity } : {}),
+        ...(patch.slotIntervalMinutes !== undefined
+          ? { slotIntervalMinutes: patch.slotIntervalMinutes }
+          : {}),
         closedMessage: dailyLimit.closedMessage,
       });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
+      await queryClient.invalidateQueries({ queryKey: ['availability'] });
       onSaved?.();
       onClose();
     } finally {
@@ -119,50 +147,23 @@ export function AdvancedCapacityModal({
     }
   };
 
-  const handleSaveSpecificDate = async () => {
-    if (!dailyLimit || !targetDate) return;
-    setSaving(true);
-    try {
-      const currentOverrides = { ...(dailyLimit.dateOverrides || {}) };
-      currentOverrides[targetDate] = targetLimit;
+  const handleSaveWeekly = () => saveCapacityAndClose({ weekdayLimits: weeklyDraft });
 
-      await adminApi.saveCapacity({
-        enabled: dailyLimit.enabled ?? true,
-        showToPatients: dailyLimit.showToPatients ?? true,
-        maxPatients: dailyLimit.maxPatients || 12,
-        weekdayLimits: dailyLimit.weekdayLimits || {},
-        dateOverrides: currentOverrides,
-        closedMessage: dailyLimit.closedMessage,
-      });
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
-      onSaved?.();
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+  const handleSaveSlotPolicy = () =>
+    saveCapacityAndClose({ slotCapacity, slotIntervalMinutes: slotInterval });
+
+  const handleSaveSpecificDate = () => {
+    if (!dailyLimit || !targetDate) return;
+    const currentOverrides = { ...(dailyLimit.dateOverrides || {}) };
+    currentOverrides[targetDate] = targetLimit;
+    return saveCapacityAndClose({ dateOverrides: currentOverrides });
   };
 
-  const handleResetSpecificDate = async () => {
+  const handleResetSpecificDate = () => {
     if (!dailyLimit || !targetDate) return;
-    setSaving(true);
-    try {
-      const currentOverrides = { ...(dailyLimit.dateOverrides || {}) };
-      delete currentOverrides[targetDate];
-
-      await adminApi.saveCapacity({
-        enabled: dailyLimit.enabled ?? true,
-        showToPatients: dailyLimit.showToPatients ?? true,
-        maxPatients: dailyLimit.maxPatients || 12,
-        weekdayLimits: dailyLimit.weekdayLimits || {},
-        dateOverrides: currentOverrides,
-        closedMessage: dailyLimit.closedMessage,
-      });
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
-      onSaved?.();
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+    const currentOverrides = { ...(dailyLimit.dateOverrides || {}) };
+    delete currentOverrides[targetDate];
+    return saveCapacityAndClose({ dateOverrides: currentOverrides });
   };
 
   const isTargetDateOverridden = Boolean(dailyLimit?.dateOverrides?.[targetDate]);
@@ -209,6 +210,15 @@ export function AdvancedCapacityModal({
               <Clock size={17} />
               <span>سعة تاريخ استثنائي ({shortDateLabel(targetDate)})</span>
             </button>
+            <button
+              type="button"
+              className={`capacity-tab-btn ${tab === 'slots' ? 'is-active' : ''}`}
+              onClick={() => setTab('slots')}
+              role="tab"
+              aria-selected={tab === 'slots'}
+            >
+              <span>فواصل المواعيد بالجدول</span>
+            </button>
           </div>
 
           {capacityQuery.isPending ? (
@@ -239,7 +249,7 @@ export function AdvancedCapacityModal({
                     تطبيق موحد وسريع لكل الأيام:
                   </span>
                   <div className="weekly-bulk-chips">
-                    {[10, 15, 20, 25, 30].map((num) => (
+                    {[15, 20, 25, 30, 35, 45].map((num) => (
                       <button
                         key={num}
                         type="button"
@@ -346,7 +356,7 @@ export function AdvancedCapacityModal({
                 })}
               </div>
             </>
-          ) : (
+          ) : tab === 'specific' ? (
             /* Specific Date Override View */
             <div className="specific-date-capacity-box">
               {/* Date Selection Row using Project Luxury Arabic DatePicker */}
@@ -442,7 +452,7 @@ export function AdvancedCapacityModal({
 
                   {/* Preset Pills */}
                   <div className="specific-preset-pills">
-                    {[5, 10, 15, 20, 25, 30, 40].map((num) => (
+                    {[10, 15, 20, 25, 30, 35, 45].map((num) => (
                       <button
                         key={num}
                         type="button"
@@ -455,6 +465,66 @@ export function AdvancedCapacityModal({
                     ))}
                   </div>
                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className="specific-date-capacity-box">
+              <div className="specific-status-banner is-default">
+                <Sparkles size={18} />
+                <span>
+                  إعداد فاصل الفترات الأساسية في الجدول الموحد للموقع والسكرتيرة (تُحجز الخانات تلقائياً حسب المدة التخطيطية لكل خدمة + هامش الأمان، بدون أي حد يومي إجباري).
+                </span>
+              </div>
+
+              <div className="specific-controls-box">
+                <span className="specific-controls-label">1. الفاصل الزمني الأساسي بين المواعيد:</span>
+                <div className="specific-preset-pills" style={{ justifyContent: 'flex-start' }}>
+                  {SLOT_INTERVALS.map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      className={`specific-pill-btn ${slotInterval === opt.val ? 'is-active' : ''}`}
+                      onClick={() => setSlotInterval(opt.val)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="specific-controls-box">
+                <span className="specific-controls-label">2. عدد الحالات المسموح بها في نفس التوقيت:</span>
+                <div className="specific-stepper-row">
+                  <button
+                    type="button"
+                    className="specific-step-btn"
+                    onClick={() => setSlotCapacity((prev) => Math.max(1, prev - 1))}
+                    aria-label="إنقاص"
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={slotCapacity}
+                    onChange={(e) => setSlotCapacity(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
+                    className="specific-step-input"
+                    dir="ltr"
+                  />
+                  <button
+                    type="button"
+                    className="specific-step-btn"
+                    onClick={() => setSlotCapacity((prev) => Math.min(10, prev + 1))}
+                    aria-label="زيادة"
+                  >
+                    <Plus size={18} />
+                  </button>
+                  <span className="specific-stepper-unit">حالة في نفس الفترة</span>
+                </div>
+                <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+                  الوضع القياسي للعيادة هو حالة واحدة في نفس التوقيت (منع التداخل) مع فتح الموعد التالي مباشرة فور انتهاء المدة التخطيطية.
+                </p>
               </div>
             </div>
           )}
@@ -486,7 +556,7 @@ export function AdvancedCapacityModal({
                 <span>إلغاء</span>
               </button>
             </>
-          ) : (
+          ) : tab === 'specific' ? (
             <>
               <button
                 type="button"
@@ -514,6 +584,26 @@ export function AdvancedCapacityModal({
                 </button>
               )}
 
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onClose}
+                className="acm-dismiss-btn"
+              >
+                <span>إلغاء</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSaveSlotPolicy}
+                className="acm-confirm-btn"
+              >
+                <Check size={18} />
+                <span>{saving ? 'جاري الحفظ...' : 'اعتماد إعدادات مرونة المواعيد'}</span>
+              </button>
               <button
                 type="button"
                 disabled={saving}

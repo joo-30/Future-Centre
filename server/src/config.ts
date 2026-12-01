@@ -38,6 +38,7 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: z.string().default('BD0UbGzUtKZYn1vmxgsuDKIBG_WMmJW3e3hpO33CZRf5g1QSdFFOQRYd08kSHATZ7gmxUEZY0Agsr7ban_kPaLo'),
   VAPID_PRIVATE_KEY: z.string().default('Yy1epHjr5Ij4f2qEUJgx5WgknskTrmMNOIaz_YyNURY'),
   VAPID_SUBJECT: z.string().default('mailto:admin@futurecenter.clinic'),
+  GEMINI_API_KEY: z.string().optional().default(() => process.env.GEMINI_API_KEY || ''),
 });
 export const config = schema.parse(process.env);
 if (

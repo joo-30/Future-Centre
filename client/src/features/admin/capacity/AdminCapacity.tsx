@@ -1021,7 +1021,20 @@ export function AdminCapacity() {
             </div>
 
             {/* Save Button for Advanced Settings */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginTop: '16px',
+              }}
+            >
+              <div style={{ flex: 1, minWidth: '220px' }}>
+                <Notice message={success} />
+                <Notice message={error} error />
+              </div>
               <Button
                 type="submit"
                 icon={false}

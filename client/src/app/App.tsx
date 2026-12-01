@@ -20,6 +20,8 @@ import {
   AdminArticles,
   AdminBmi,
   AdminCapacity,
+  AdminDeviceSessions,
+  AdminExpenses,
   AdminLayout,
   AdminPatientProfile,
   AdminPatients,
@@ -51,6 +53,8 @@ export function App() {
           >
             <Route index element={<AdminAppointments />} />
             <Route path="appointments" element={<AdminAppointments />} />
+            <Route path="sessions" element={<AdminDeviceSessions />} />
+            <Route path="device-sessions" element={<AdminDeviceSessions />} />
             <Route path="programs" element={<AdminPrograms />} />
             <Route path="patients" element={<AdminPatients />} />
             <Route path="patients/:identifier" element={<AdminPatientProfile />} />
@@ -62,6 +66,8 @@ export function App() {
             <Route path="settings" element={<AdminSettings />} />
             <Route path="stories" element={<AdminStories />} />
             <Route path="dashboard" element={<AdminAnalytics />} />
+            <Route path="expenses" element={<AdminExpenses />} />
+            <Route path="analytics" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
           <Route element={<Layout />}>

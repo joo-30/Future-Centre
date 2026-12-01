@@ -5,10 +5,24 @@ import type {
   Article,
   Availability,
   ClinicAnalytics,
+  ClinicOperationalStatus,
+  ClinicSchedulingConfig,
+  DeviceCourse,
+  DevicePackage,
+  DeviceSessionsAnalytics,
+  DoctorPauseReason,
+  DoctorShiftPublic,
+  EndOfDayReport,
+  ExpenseBalanceInfo,
+  ExpenseCategory,
+  ExpenseFundingSource,
+  ExpenseLedgerSummary,
+  ExpensePublic,
   InBodyRecordPublic,
   InterestPublic,
   PatientClinicalNote,
   PatientHistoryData,
+  PatientVisitEligibility,
   PrescriptionPublic,
   NotificationPublic,
   ScheduleData,
@@ -16,6 +30,7 @@ import type {
   Subscription,
   UserPublic,
   SuccessStory,
+  WaitingPrediction,
 } from '@future/shared';
 import { request } from './api';
 export const send = <T>(url: string, body: unknown, method = 'POST') =>
@@ -83,6 +98,10 @@ export interface Overview {
   todayExpectedRevenue?: number;
   todaySubscriptionRevenue?: number;
   totalDailyRevenue?: number;
+  todayExpenses?: number;
+  todayDrawerExpenses?: number;
+  todayBudgetExpenses?: number;
+  todayNetRevenue?: number;
   todayCompleted?: number;
   todayConfirmed?: number;
   todayPending?: number;
@@ -102,6 +121,8 @@ export interface DailyLimitData {
   enabled: boolean;
   showToPatients?: boolean;
   maxPatients: number;
+  slotCapacity?: number;
+  slotIntervalMinutes?: number;
   weekdayLimits: Record<string, number>;
   dateOverrides?: Record<string, number>;
   closedMessage: string;
@@ -135,9 +156,68 @@ export const adminApi = {
     const qs = params.toString();
     return request<ClinicAnalytics>('/admin/analytics' + (qs ? '?' + qs : ''));
   },
+  expenseBalance: (date = '') => {
+    const qs = date ? '?' + new URLSearchParams({ date }).toString() : '';
+    return request<ExpenseBalanceInfo>('/admin/expenses/balance' + qs);
+  },
+  expenses: (params?: {
+    date?: string;
+    startDate?: string;
+    endDate?: string;
+    category?: ExpenseCategory | '';
+    fundingSource?: ExpenseFundingSource | '';
+    billingMonth?: string;
+    createdByName?: string;
+    search?: string;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params?.date) sp.set('date', params.date);
+    if (params?.startDate) sp.set('startDate', params.startDate);
+    if (params?.endDate) sp.set('endDate', params.endDate);
+    if (params?.category) sp.set('category', params.category);
+    if (params?.fundingSource) sp.set('fundingSource', params.fundingSource);
+    if (params?.billingMonth) sp.set('billingMonth', params.billingMonth);
+    if (params?.createdByName) sp.set('createdByName', params.createdByName);
+    if (params?.search) sp.set('search', params.search);
+    const qs = sp.toString();
+    return request<{
+      expenses: ExpensePublic[];
+      totalAmount: number;
+      summary: ExpenseLedgerSummary;
+    }>('/admin/expenses' + (qs ? '?' + qs : ''));
+  },
+  createExpense: (body: {
+    date?: string;
+    title: string;
+    category?: ExpenseCategory;
+    fundingSource?: ExpenseFundingSource;
+    billingMonth?: string;
+    createdByName?: string;
+    amount: number;
+    notes?: string;
+  }) => send<{ expense: ExpensePublic }>('/admin/expenses', body, 'POST'),
+  updateExpense: (
+    id: string,
+    body: {
+      date?: string;
+      title: string;
+      category?: ExpenseCategory;
+      fundingSource?: ExpenseFundingSource;
+      billingMonth?: string;
+      createdByName?: string;
+      amount: number;
+      notes?: string;
+    },
+  ) => send<{ expense: ExpensePublic }>(`/admin/expenses/${encodeURIComponent(id)}`, body, 'PUT'),
+  deleteExpense: (id: string) =>
+    send<{ ok: boolean; id: string }>(`/admin/expenses/${encodeURIComponent(id)}`, {}, 'DELETE'),
   availability: (reference: string, date: string) =>
     request<Availability>(
       `/admin/appointments/${reference}/availability?` + new URLSearchParams({ date }),
+    ),
+  manualAvailability: (serviceId: string, date: string) =>
+    request<Availability>(
+      '/admin/manual-availability?' + new URLSearchParams({ serviceId, date }),
     ),
   overview: () => request<Overview>('/admin/overview'),
   verifyQr: (qrData: string) =>
@@ -155,12 +235,47 @@ export const adminApi = {
     request<{ appointments: AdminAppointment[]; total: number; page: number }>(
       '/admin/booking-list?' + query,
     ),
+  checkVisitEligibility: (params: { phone?: string; userId?: string; date?: string }) => {
+    const qs = new URLSearchParams();
+    if (params.phone) qs.set('phone', params.phone);
+    if (params.userId) qs.set('userId', params.userId);
+    if (params.date) qs.set('date', params.date);
+    return request<PatientVisitEligibility>('/admin/appointments/check-eligibility?' + qs.toString());
+  },
   awaitingOutcome: () =>
     request<{ appointments: AdminAppointment[]; total: number }>(
       '/admin/appointments/awaiting-outcome',
     ),
+  doctorShift: (date = '') =>
+    request<{ shift: DoctorShiftPublic }>('/admin/operations/doctor-shift' + (date ? '?date=' + date : '')),
+  startDoctorShift: (data?: { date?: string; doctorName?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/start', data || {}),
+  endDoctorShift: (data?: { date?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/end', data || {}),
+  pauseDoctorShift: (data: { date?: string; reason: DoctorPauseReason; notes?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/pause', data),
+  resumeDoctorShift: (data?: { date?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/resume', data || {}),
+  clinicDrift: (date = '') =>
+    request<ClinicOperationalStatus>('/admin/operations/clinic-drift' + (date ? '?date=' + date : '')),
+  waitingPredictions: (date = '') =>
+    request<{ date: string; predictions: WaitingPrediction[] }>(
+      '/admin/operations/waiting-predictions' + (date ? '?date=' + date : ''),
+    ),
+  schedulingDurations: () =>
+    request<ClinicSchedulingConfig>('/admin/scheduling/durations'),
+  saveSchedulingDurations: (body: {
+    safetyBufferMinutes: number;
+    services: { serviceId: string; plannedDurationMinutes: number | null }[];
+  }) => send<{ ok: boolean }>('/admin/scheduling/durations', body, 'PUT'),
+  endOfDayReport: (date = '') =>
+    request<EndOfDayReport>('/admin/reports/daily' + (date ? '?date=' + date : '')),
+  finalizeEndOfDayReport: (data: { date: string; summaryNotes?: string }) =>
+    send<{ ok: boolean; report: EndOfDayReport }>('/admin/reports/daily/finalize', data),
   decision: (reference: string, body: unknown) =>
     send<AppointmentPublic>(`/admin/appointments/${reference}/decision`, body),
+  reorderQueue: (orderedReferences: string[]) =>
+    send<{ ok: boolean }>('/admin/appointments/reorder-queue', { orderedReferences }),
   services: () => request<{ services: Service[] }>('/admin/services'),
   saveService: (s: Service) => send(`/admin/services/${encodeURIComponent(s.id)}`, s, 'PUT'),
   deleteService: (id: string) =>
@@ -171,7 +286,7 @@ export const adminApi = {
     send<{ ok: boolean }>(`/admin/articles/${encodeURIComponent(slug)}`, {}, 'DELETE'),
   patients: (search = '') =>
     request<{ patients: UserPublic[] }>('/admin/patients?' + new URLSearchParams({ search })),
-  createPatient: (data: { name: string; phone: string; password?: string }) =>
+  createPatient: (data: { name: string; phone: string; password?: string; age?: number | null }) =>
     send<{ user: UserPublic; initialPassword: string; recoveryCode: string }>(
       '/admin/patients',
       data,
@@ -199,8 +314,25 @@ export const adminApi = {
   saveSchedule: (s: ScheduleData) => send('/admin/schedule', s, 'PUT'),
   settings: () => request<ClinicSettings>('/admin/settings'),
   saveSettings: (s: ClinicSettings) => send('/admin/settings', s, 'PUT'),
+  staffNames: () => request<{ staffNames: string[] }>('/admin/staff-names'),
+  saveStaffNames: (staffNames: string[]) =>
+    send<{ ok: boolean; staffNames: string[] }>('/admin/staff-names', { staffNames }, 'PUT'),
   inbodyList: (search = '') =>
     request<{ records: InBodyRecordPublic[] }>('/admin/inbody?' + new URLSearchParams({ search })),
+  extractInbody: (body: { image?: string; mimeType?: string; text?: string; qrPayload?: string }) =>
+    send<{
+      ok: boolean;
+      data: {
+        weight?: number;
+        bodyFatPercent?: number;
+        muscleMass?: number;
+        waterPercent?: number;
+        visceralFat?: number;
+        waistCm?: number;
+        source: 'ai_vision' | 'text_parser';
+        rawSummary?: string;
+      };
+    }>('/admin/inbody/extract', body, 'POST'),
   saveInbody: (body: unknown) => send<InBodyRecordPublic>('/admin/inbody', body, 'POST'),
   deleteInbody: (id: string) => send<{ ok: boolean }>(`/admin/inbody/${id}`, {}, 'DELETE'),
   prescriptionsList: (search = '') =>
@@ -240,6 +372,84 @@ export const adminApi = {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
       body: JSON.stringify(body),
     }),
+  // Device Sessions & Packages
+  devicePackages: () =>
+    request<{ packages: DevicePackage[] }>('/admin/device-sessions/packages'),
+  saveDevicePackage: (pkg: Partial<DevicePackage>) =>
+    send<{ ok: boolean; package: DevicePackage }>('/admin/device-sessions/packages', pkg, 'POST'),
+  updateDevicePackage: (id: string, pkg: Partial<DevicePackage>) =>
+    send<{ ok: boolean; package: DevicePackage }>(`/admin/device-sessions/packages/${id}`, pkg, 'PUT'),
+  deleteDevicePackage: (id: string) =>
+    send<{ ok: boolean }>(`/admin/device-sessions/packages/${id}`, {}, 'DELETE'),
+  deviceCourses: (params?: {
+    search?: string;
+    status?: string;
+    paymentStatus?: string;
+    packageId?: string;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params?.search) sp.set('search', params.search);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.paymentStatus) sp.set('paymentStatus', params.paymentStatus);
+    if (params?.packageId) sp.set('packageId', params.packageId);
+    return request<{ courses: DeviceCourse[] }>('/admin/device-sessions/courses?' + sp.toString());
+  },
+  createDeviceCourse: (body: unknown) =>
+    send<{ ok: boolean; course: DeviceCourse }>('/admin/device-sessions/courses', body, 'POST'),
+  updateDeviceCourse: (id: string, body: unknown) =>
+    send<{ ok: boolean; course: DeviceCourse }>(`/admin/device-sessions/courses/${id}`, body, 'PUT'),
+  deleteDeviceCourse: (id: string) =>
+    send<{ ok: boolean }>(`/admin/device-sessions/courses/${id}`, {}, 'DELETE'),
+  attendDeviceSession: (
+    id: string,
+    body: {
+      date?: string;
+      time?: string;
+      targetArea?: string;
+      notes?: string;
+      paidAmount?: number;
+      paymentMethod?: string;
+      recordedByName?: string;
+    },
+  ) =>
+    send<{ ok: boolean; course: DeviceCourse }>(
+      `/admin/device-sessions/courses/${id}/attend`,
+      body,
+      'POST',
+    ),
+  deleteDeviceSession: (courseId: string, sessionId: string) =>
+    send<{ ok: boolean; course: DeviceCourse }>(
+      `/admin/device-sessions/courses/${encodeURIComponent(courseId)}/sessions/${encodeURIComponent(sessionId)}`,
+      {},
+      'DELETE',
+    ),
+  recordDevicePayment: (
+    id: string,
+    body: {
+      amount: number;
+      date?: string;
+      time?: string;
+      method?: string;
+      notes?: string;
+      recordedByName?: string;
+    },
+  ) =>
+    send<{ ok: boolean; course: DeviceCourse }>(
+      `/admin/device-sessions/courses/${id}/payments`,
+      body,
+      'POST',
+    ),
+  deleteDevicePayment: (courseId: string, paymentId: string) =>
+    send<{ ok: boolean; course: DeviceCourse }>(
+      `/admin/device-sessions/courses/${encodeURIComponent(courseId)}/payments/${encodeURIComponent(paymentId)}`,
+      {},
+      'DELETE',
+    ),
+  deviceSessionsAnalytics: (range: 'today' | 'week' | 'month' | 'all' = 'month', date?: string) => {
+    const sp = new URLSearchParams({ range });
+    if (date) sp.set('date', date);
+    return request<DeviceSessionsAnalytics>('/admin/device-sessions/analytics?' + sp.toString());
+  },
 };
 
 export const publicApi = {

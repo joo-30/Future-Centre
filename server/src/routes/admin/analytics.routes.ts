@@ -4,6 +4,7 @@ import { DateTime } from 'luxon';
 import { ApiError } from '../../lib/api-error.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { Clinic, type ClinicRecord } from '../../models/clinic.model.js';
+import { Expense } from '../../models/expense.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { minutes } from '../../services/booking/policy.js';
 
@@ -73,7 +74,7 @@ router.get('/analytics', async (req, res) => {
       createdAt: { $gte: first.toJSDate(), $lt: last.plus({ days: 1 }).toJSDate() },
     });
 
-  const [appointments, subscriptions, receivedDay, receivedWeek, subscriptionsActive] =
+  const [appointments, subscriptions, expenses, receivedDay, receivedWeek, subscriptionsActive] =
     await Promise.all([
       Appointment.find({ date: { $gte: queryMin, $lte: queryMax } })
         .select('date serviceId serviceTitle duration status price -_id')
@@ -83,6 +84,9 @@ router.get('/analytics', async (req, res) => {
         status: { $nin: ['pending', 'cancelled'] },
       })
         .select('startDate price status -_id')
+        .lean(),
+      Expense.find({ date: { $gte: queryMin, $lte: queryMax } })
+        .select('date amount fundingSource -_id')
         .lean(),
       receivedDuring(chosen, chosen),
       receivedDuring(weekStartDT, weekEndDT),
@@ -140,6 +144,20 @@ router.get('/analytics', async (req, res) => {
     0,
   );
   const periodRevenue = periodApptRevenue + periodSubRevenue;
+  const periodExpenseRows = expenses.filter((e) => e.date >= periodStart && e.date <= periodEnd);
+  const periodDrawerExpenses = periodExpenseRows
+    .filter((e) => e.fundingSource !== 'monthly_budget')
+    .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+  const periodBudgetExpenses = periodExpenseRows
+    .filter((e) => e.fundingSource === 'monthly_budget')
+    .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+  const periodExpenses = periodDrawerExpenses + periodBudgetExpenses;
+  // Today view strictly reflects daily drawer (no negative -50 from monthly bills or empty drawer);
+  // multi-day views aggregate full revenue minus expenses without negative cash display.
+  const effectiveDeductedForRange =
+    rangeType === 'today' ? periodDrawerExpenses : periodExpenses;
+  const periodNetRevenue = Math.max(0, periodRevenue - effectiveDeductedForRange);
+  const periodUncoveredDeficit = Math.max(0, effectiveDeductedForRange - periodRevenue);
 
   const periodCounts = new Map<string, ClinicAnalytics['day']['services'][number]>();
   for (const appointment of periodAppointments) {
@@ -176,14 +194,27 @@ router.get('/analytics', async (req, res) => {
       (sum, s) => sum + (typeof s.price === 'number' ? s.price : 0),
       0,
     );
+    const dayExpRows = expenses.filter((e) => e.date === iso);
+    const dayDrawerExpenses = dayExpRows
+      .filter((e) => e.fundingSource !== 'monthly_budget')
+      .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+    const dayBudgetExpenses = dayExpRows
+      .filter((e) => e.fundingSource === 'monthly_budget')
+      .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+    const dayExpenses = dayDrawerExpenses + dayBudgetExpenses;
+    const dayRevenue = dayApptRev + daySubRev;
     return {
       date: iso,
       scheduledMinutes: scheduledMinutes(clinic, day, iso),
       completed: visits.length,
       booked: dayAppts.length,
       visitMinutes: visits.reduce((sum, a) => sum + (a.duration || 0), 0),
-      revenue: dayApptRev + daySubRev,
+      revenue: dayRevenue,
       expectedRevenue: dayExpectedApptRev,
+      expenses: dayExpenses,
+      drawerExpenses: dayDrawerExpenses,
+      budgetExpenses: dayBudgetExpenses,
+      netRevenue: Math.max(0, dayRevenue - dayDrawerExpenses),
     };
   });
 
@@ -231,6 +262,11 @@ router.get('/analytics', async (req, res) => {
       expectedRevenue: periodExpectedApptRevenue,
       appointmentRevenue: periodApptRevenue,
       subscriptionRevenue: periodSubRevenue,
+      expenses: periodExpenses,
+      drawerExpenses: periodDrawerExpenses,
+      budgetExpenses: periodBudgetExpenses,
+      netRevenue: periodNetRevenue,
+      uncoveredDeficit: periodUncoveredDeficit,
       booked: periodAppointments.length,
       completed: periodCompleted.length,
       confirmed: periodConfirmed.length,

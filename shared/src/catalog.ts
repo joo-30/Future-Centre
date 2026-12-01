@@ -7,13 +7,30 @@ export interface Service {
   description: string;
   price: number | null;
   duration: number;
+  plannedDurationMinutes?: number | null;
   sessions: number;
   period: string;
-  icon: 'leaf' | 'heart' | 'shield';
+  icon: 'leaf' | 'heart' | 'shield' | 'rotate-ccw';
   featured: boolean;
   includes: string[];
   body: string[];
   active?: boolean;
+}
+
+export interface ServicePlanningSummary {
+  serviceId: string;
+  title: string;
+  displayDuration: number;
+  plannedDurationMinutes: number;
+  isInitialDefault: boolean;
+  completedSamplesCount: number;
+  avgActualDurationMinutes: number | null;
+  suggestedPlannedMinutes: number | null;
+}
+
+export interface ClinicSchedulingConfig {
+  safetyBufferMinutes: number;
+  services: ServicePlanningSummary[];
 }
 
 export interface Article {
@@ -46,6 +63,7 @@ export interface ClinicPublic {
   demoSchedule: boolean;
   demoPrices: boolean;
   pendingHoldHours: number;
+  safetyBufferMinutes?: number;
   hours: DayHours[];
 }
 
@@ -62,10 +80,11 @@ export const serviceSchema = z
     title: z.string().trim().min(3).max(120),
     description: z.string().trim().min(5).max(600),
     price: z.number().min(0).max(1000000).nullable(),
-    duration: z.number().int().min(15).max(180).multipleOf(5),
+    duration: z.number().int().min(5).max(180).multipleOf(5),
+    plannedDurationMinutes: z.number().int().min(5).max(180).multipleOf(5).nullable().optional(),
     sessions: z.number().int().min(1).max(100),
     period: z.string().trim().min(1).max(80),
-    icon: z.enum(['leaf', 'heart', 'shield']),
+    icon: z.enum(['leaf', 'heart', 'shield', 'rotate-ccw']),
     featured: z.boolean(),
     includes: z.array(z.string().trim().min(1).max(200)).min(1).max(12),
     body: z.array(z.string().trim().min(1).max(2000)).min(1).max(20),

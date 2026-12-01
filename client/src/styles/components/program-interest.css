@@ -1,49 +1,92 @@
 /* ==========================================================================
-   Program Interest Modal — UI/UX Pro Max Edition
+   Program Interest Modal — Quiet Luxury Minimalist Edition
    Future Center Clinic — Dr. Rana El-Shoury
    ========================================================================== */
 
-/* Modern Dialog Polish */
+/* Modern Dialog Frame Override */
+dialog.modal.program-interest-dialog {
+  padding: 0 !important;
+  border: 1px solid #c9ded2 !important;
+  border-radius: 20px !important;
+  background: #ffffff !important;
+  width: min(94vw, 530px) !important;
+  max-width: 530px !important;
+  box-shadow: 0 25px 60px -12px rgba(16, 56, 42, 0.28) !important;
+  overflow: hidden !important;
+  direction: rtl !important;
+}
+
+dialog.modal.program-interest-dialog .modal-head {
+  padding: 18px 24px !important;
+  margin: 0 !important;
+  background: #10382a !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+dialog.modal.program-interest-dialog .modal-head h2 {
+  margin: 0 !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  font-family: Alex, 'Alexandria', sans-serif !important;
+  letter-spacing: -0.015em !important;
+}
+
+dialog.modal.program-interest-dialog .modal-head .icon-button {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 50% !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  padding: 0 !important;
+}
+
+dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
+  background: rgba(255, 255, 255, 0.25) !important;
+  transform: scale(1.05) !important;
+}
+
+/* Modern Dialog Shell */
 .interest-modal-wrap {
   direction: rtl;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  color: #0f172a;
+  gap: 16px;
+  color: #17372a;
+  font-family: Cairo, 'Alexandria', sans-serif;
+  padding: 22px 24px 24px;
+  max-height: calc(88vh - 72px);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
-/* 1. Branded Program Showcase Card */
+/* 1. Deluxe Clinical Program Showcase Card */
 .interest-hero-card {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #f7fee7 100%);
-  border: 1.5px solid #a7f3d0;
-  border-radius: 18px;
+  background: #f7faf8;
+  border: 1.5px solid #d4e5da;
+  border-radius: 16px;
   padding: 16px 18px;
-  box-shadow: 0 4px 16px rgba(6, 62, 50, 0.05);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.interest-hero-card::after {
-  content: '';
-  position: absolute;
-  top: -40px;
-  left: -40px;
-  width: 120px;
-  height: 120px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
-  pointer-events: none;
+  gap: 14px;
+  box-shadow: 0 2px 6px rgba(16, 56, 42, 0.04);
 }
 
 .interest-hero-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .interest-hero-title-wrap {
@@ -51,111 +94,138 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 200px;
+  flex: 1 1 auto;
 }
 
 .interest-hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2.5px 9px;
-  border-radius: 999px;
-  background: #d1fae5;
-  border: 1px solid #86efac;
-  color: #065f46;
-  font-size: 11.5px;
-  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #e4eedf;
+  border: 1px solid #cbdfc4;
+  color: #10382a;
+  font-size: 11px;
+  font-weight: 750;
   width: fit-content;
-}
-
-.interest-hero-badge svg {
-  color: #059669;
 }
 
 .interest-hero-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 850;
-  color: #063e32;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 800;
+  color: #10382a;
+  line-height: 1.35;
 }
 
+/* Price Badge */
 .interest-hero-price-badge {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  background: #ffffff;
-  padding: 6px 12px;
-  border-radius: 12px;
-  border: 1.5px solid #bbf7d0;
-  box-shadow: 0 2px 8px rgba(6, 62, 50, 0.04);
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  background: #10382a;
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(16, 56, 42, 0.15);
+}
+
+.interest-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
 }
 
 .interest-price-val {
-  font-size: 17px;
-  font-weight: 900;
-  color: #047857;
+  font-size: 21px;
+  font-weight: 850;
+  color: #e4eea7;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.1;
+}
+
+.interest-price-currency {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #e4eea7;
 }
 
 .interest-price-period {
   font-size: 10.5px;
-  font-weight: 700;
-  color: #64748b;
+  font-weight: 600;
+  color: #c4d9cd;
+  margin-top: 2px;
 }
 
-/* Feature Pill Chips inside Hero */
-.interest-hero-chips {
+/* Feature Specs Row */
+.interest-specs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.interest-spec-pill {
+  background: #ffffff;
+  border: 1.5px solid #d2e4d8;
+  border-radius: 9px;
+  padding: 8px 6px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.interest-chip-item {
-  display: inline-flex;
-  align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 3.5px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #cbd5e1;
-  color: #334155;
   font-size: 12px;
   font-weight: 750;
+  color: #10382a;
+  box-shadow: 0 1px 3px rgba(16, 56, 42, 0.04);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
 }
 
-.interest-chip-item svg {
-  color: #059669;
+.interest-spec-pill:hover {
+  border-color: #a8ceb8;
+  background: #fafdff;
+}
+
+.interest-spec-pill svg {
+  color: #17543d;
   flex-shrink: 0;
 }
 
-/* Highlights preview */
-.interest-hero-highlights {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+/* Value Highlights */
+.interest-perks-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-top: 1px dashed #bbf7d0;
-  padding-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #d5e5db;
 }
 
-.interest-hero-highlights li {
+.interest-perk-item {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 12.5px;
-  color: #1e3a34;
+  color: #2d4f3e;
   font-weight: 600;
+  line-height: 1.45;
 }
 
-.interest-hero-highlights li svg {
-  color: #10b981;
+.perk-check-icon {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #e0eedd;
+  color: #10382a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
@@ -163,7 +233,7 @@
 .interest-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .interest-field-group {
@@ -172,31 +242,10 @@
   gap: 6px;
 }
 
-.interest-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .interest-label-text {
   font-size: 13.5px;
-  font-weight: 800;
-  color: #1e293b;
-}
-
-.interest-label-tag {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.interest-label-tag.is-accent {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #d1fae5;
+  font-weight: 750;
+  color: #1c3328;
 }
 
 .interest-input-wrap {
@@ -209,7 +258,7 @@
 .interest-input-icon {
   position: absolute;
   right: 14px;
-  color: #94a3b8;
+  color: #7b9183;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -223,26 +272,31 @@
   height: 48px !important;
   padding-right: 42px !important;
   padding-left: 38px !important;
-  background: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #e2ded5 !important;
   border-radius: 12px !important;
   font-size: 14.5px !important;
   font-weight: 600 !important;
-  color: #0f172a !important;
+  color: #17372a !important;
   outline: none !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: all 0.2s ease !important;
   box-sizing: border-box !important;
+}
+
+.interest-modern-input::placeholder {
+  color: #9aa8a0 !important;
+  font-weight: 400 !important;
 }
 
 .interest-modern-input:focus {
   background: #ffffff !important;
-  border-color: #063e32 !important;
-  box-shadow: 0 0 0 3.5px rgba(6, 62, 50, 0.12) !important;
+  border-color: #10382a !important;
+  box-shadow: 0 0 0 3px rgba(16, 56, 42, 0.08) !important;
 }
 
 .interest-modern-input:focus ~ .interest-input-icon,
 .interest-input-wrap:focus-within .interest-input-icon {
-  color: #063e32 !important;
+  color: #10382a !important;
 }
 
 .interest-modern-input.is-tel {
@@ -252,8 +306,8 @@
 }
 
 .interest-modern-input.has-error {
-  border-color: #ef4444 !important;
-  background: #fff8f8 !important;
+  border-color: #dc2626 !important;
+  background: #fffafa !important;
 }
 
 .interest-field-clear {
@@ -262,9 +316,9 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: #ede9e1;
   border: none;
-  color: #64748b;
+  color: #6a7c71;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -275,13 +329,13 @@
 }
 
 .interest-field-clear:hover {
-  background: #cbd5e1;
-  color: #0f172a;
+  background: #ded9cf;
+  color: #10382a;
 }
 
 .interest-field-error {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 650;
   color: #dc2626;
   margin: 0;
   display: flex;
@@ -293,32 +347,31 @@
 .interest-consent-box {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
   padding: 12px 14px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  background: #faf8f5;
+  border: 1.5px solid #e8e3d8;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.2s ease;
   user-select: none;
 }
 
 .interest-consent-box:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: #f5f1ea;
+  border-color: #dcd5c8;
 }
 
 .interest-consent-box.is-checked {
-  background: #f0fdf4;
-  border-color: #86efac;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+  background: #f2f6f3;
+  border-color: #b8cfc1;
 }
 
 .interest-checkbox-indicator {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  border: 1.5px solid #94a3b8;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #a8baaf;
   background: #ffffff;
   display: flex;
   align-items: center;
@@ -326,12 +379,12 @@
   color: transparent;
   flex-shrink: 0;
   margin-top: 2px;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.15s ease;
 }
 
 .interest-consent-box.is-checked .interest-checkbox-indicator {
-  background: #063e32;
-  border-color: #063e32;
+  background: #10382a;
+  border-color: #10382a;
   color: #ffffff;
 }
 
@@ -343,42 +396,53 @@
 
 .interest-consent-title {
   font-size: 13px;
-  font-weight: 800;
-  color: #1e293b;
+  font-weight: 750;
+  color: #17372a;
   line-height: 1.4;
 }
 
 .interest-consent-sub {
   font-size: 11.5px;
-  color: #64748b;
-  font-weight: 600;
+  color: #627568;
+  font-weight: 500;
 }
 
-/* 4. Luxury Submit Button */
+/* 4. Luxury Submit Button — Identical to Signature Monthly Card CTA */
 .interest-submit-btn {
-  position: relative;
-  overflow: hidden;
   width: 100%;
-  height: 50px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #063e32 0%, #047857 100%);
-  color: #ffffff;
-  border: none;
-  font-size: 15px;
-  font-weight: 850;
+  min-height: 50px;
+  border-radius: 12px;
+  background: #e4eea7 !important;
+  color: #10382a !important;
+  border: 1.5px solid #d4e292 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  font-family: Alex, 'Alexandria', Cairo, sans-serif !important;
+  letter-spacing: -0.01em !important;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(6, 62, 50, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(16, 56, 42, 0.12);
+  transition: all 0.2s ease;
+}
+
+.interest-submit-btn svg {
+  color: #10382a !important;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
 }
 
 .interest-submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #053329 0%, #059669 100%);
-  transform: translateY(-1.5px);
-  box-shadow: 0 6px 20px rgba(6, 62, 50, 0.32);
+  background: #edf5be !important;
+  border-color: #c9db80 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 56, 42, 0.18);
+}
+
+.interest-submit-btn:hover:not(:disabled) svg {
+  transform: translateX(-4px);
 }
 
 .interest-submit-btn:active:not(:disabled) {
@@ -386,35 +450,8 @@
 }
 
 .interest-submit-btn:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
-}
-
-/* Shimmer Highlight Effect */
-.interest-submit-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: -100%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.22) 50%,
-    transparent 100%
-  );
-  transform: skewX(-20deg);
-  transition: none;
-}
-
-.interest-submit-btn:hover::after {
-  animation: interest-shimmer 1s infinite;
-}
-
-@keyframes interest-shimmer {
-  0% { right: -100%; }
-  100% { right: 200%; }
 }
 
 /* 5. Trust Footnote */
@@ -422,93 +459,87 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 650;
-  color: #64748b;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6a7d71;
   text-align: center;
-  padding: 4px 8px;
+  padding: 2px 4px;
 }
 
 .interest-trust-badge svg {
-  color: #059669;
+  color: #1b4d3e;
   flex-shrink: 0;
 }
 
-/* 6. Success State (Deluxe Post-Submit Confirmation) */
+/* 6. Success State (Clean Post-Submit Confirmation) */
 .interest-success-pro {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 18px;
-  padding: 10px 4px 4px;
+  gap: 16px;
+  padding: 12px 4px 4px;
   direction: rtl;
 }
 
 .interest-success-icon-wrap {
-  position: relative;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-  border: 2px solid #6ee7b7;
-  color: #047857;
+  background: #eef6f1;
+  border: 1.5px solid #c2ded0;
+  color: #10382a;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.2);
-  animation: interest-pop-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes interest-pop-in {
-  0% { transform: scale(0.6); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
 }
 
 .interest-success-headings {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .interest-success-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 900;
-  color: #063e32;
+  font-size: 19px;
+  font-weight: 850;
+  color: #10382a;
 }
 
 .interest-success-desc {
   margin: 0;
   font-size: 13.5px;
-  color: #475569;
-  line-height: 1.5;
+  color: #526759;
+  line-height: 1.55;
+  max-width: 420px;
 }
 
 .interest-ref-box {
   width: 100%;
-  background: #f8fafc;
-  border: 1.5px dashed #94a3b8;
-  border-radius: 14px;
+  background: #faf8f5;
+  border: 1px solid #e2ded5;
+  border-radius: 12px;
   padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  box-sizing: border-box;
 }
 
 .interest-ref-label {
   font-size: 12px;
-  font-weight: 700;
-  color: #64748b;
+  font-weight: 650;
+  color: #5e7465;
 }
 
 .interest-ref-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 17px;
-  font-weight: 900;
-  color: #063e32;
+  font-weight: 850;
+  color: #10382a;
   letter-spacing: 0.5px;
   direction: ltr;
 }
@@ -517,63 +548,64 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 4px 10px;
+  border-radius: 7px;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  border: 1px solid #d5cfc4;
+  color: #17372a;
   font-size: 11.5px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .interest-copy-btn:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: #f2eee6;
+  border-color: #10382a;
 }
 
 .interest-whatsapp-cta {
   width: 100%;
-  height: 48px;
+  height: 46px;
   border-radius: 12px;
   background: #25d366;
   color: #ffffff;
   border: none;
   font-size: 14.5px;
-  font-weight: 850;
+  font-weight: 750;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.3);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .interest-whatsapp-cta:hover {
   background: #20bd5a;
-  transform: translateY(-1.5px);
-  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.4);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 211, 102, 0.32);
 }
 
-/* Steps Timeline */
 .interest-steps-card {
   width: 100%;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e8e3d8;
   border-radius: 12px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   text-align: right;
+  box-sizing: border-box;
 }
 
 .interest-steps-title {
   font-size: 12px;
-  font-weight: 800;
-  color: #0f172a;
+  font-weight: 750;
+  color: #10382a;
 }
 
 .interest-step-row {
@@ -581,17 +613,17 @@
   align-items: flex-start;
   gap: 8px;
   font-size: 12px;
-  color: #475569;
-  line-height: 1.4;
+  color: #526759;
+  line-height: 1.45;
 }
 
 .interest-step-num {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: #ecfdf5;
-  color: #065f46;
-  font-weight: 900;
+  background: #eef4f0;
+  color: #10382a;
+  font-weight: 800;
   font-size: 11px;
   display: flex;
   align-items: center;
@@ -602,17 +634,46 @@
 
 /* Modal Responsiveness */
 @media (max-width: 480px) {
+  dialog.modal.program-interest-dialog {
+    width: 96vw !important;
+    border-radius: 16px !important;
+  }
+
+  dialog.modal.program-interest-dialog .modal-head {
+    padding: 15px 18px !important;
+  }
+
+  dialog.modal.program-interest-dialog .modal-head h2 {
+    font-size: 17px !important;
+  }
+
+  .interest-modal-wrap {
+    padding: 16px 16px 20px !important;
+    gap: 14px;
+  }
+
   .interest-hero-top {
     flex-direction: column;
-    align-items: stretch;
-  }
-  .interest-hero-price-badge {
     align-items: flex-start;
+    gap: 10px;
+  }
+
+  .interest-hero-price-badge {
+    align-self: flex-start;
+    width: 100%;
+    box-sizing: border-box;
     flex-direction: row;
     justify-content: space-between;
+    padding: 8px 14px;
   }
-  .interest-chip-item {
-    font-size: 11px;
-    padding: 3px 8px;
+
+  .interest-specs-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .interest-spec-pill {
+    padding: 8px 10px;
+    justify-content: flex-start;
   }
 }

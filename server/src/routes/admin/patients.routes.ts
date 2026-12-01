@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import crypto from 'node:crypto';
 import { z } from 'zod';
 import { buildArabicPattern, phoneSchema, rankByRelevance } from '@future/shared';
 import { ApiError } from '../../lib/api-error.js';
 import { hash } from '../../lib/crypto.js';
+import {
+  nextSequentialNumericRef,
+  normalizeLegacyNumericRefs,
+} from '../../lib/sequential-ref.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { InBody } from '../../models/inbody.model.js';
 import { Interest } from '../../models/interest.model.js';
@@ -18,6 +21,7 @@ import { inbodyPublic, interestPublic, patientNotePublic, prescriptionPublic, su
 import { audit } from '../../services/audit.service.js';
 import { createNotification } from '../../services/notification.service.js';
 import { createUser, passwordHash, publicUser, recoveryCode } from '../../services/auth.service.js';
+import { extractInBodyFromImage, parseInBodyText } from '../../services/ai-ocr.service.js';
 import { id, subscriptionSchema } from '../../validation/subscription.js';
 export const router = Router();
 router.get('/interests', async (_req, res) =>
@@ -89,9 +93,10 @@ router.post('/patients', async (req, res) => {
     name: z.string().trim().min(2, 'الاسم يجب أن يكون حرفين على الأقل').max(100),
     phone: phoneSchema,
     password: z.string().min(6).max(100).optional(),
+    age: z.number().int().min(1).max(120).optional().nullable(),
   });
 
-  const { name, phone, password: explicitPassword } = schema.parse(req.body);
+  const { name, phone, password: explicitPassword, age } = schema.parse(req.body);
 
   // Check if patient already exists with any phone variation
   const phoneVariants = extractPhoneVariants(phone);
@@ -111,7 +116,7 @@ router.post('/patients', async (req, res) => {
   const localDigits = phone.replace(/^\+20/, '0').replace(/^\+/, '');
   const initialPassword = explicitPassword?.trim() || localDigits;
 
-  const result = await createUser(name, phone, initialPassword, 'patient');
+  const result = await createUser(name, phone, initialPassword, 'patient', age);
 
   // Auto-link any past guest records for this phone
   await Appointment.updateMany({ phone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
@@ -343,6 +348,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
       name: patientName,
       phone: patientPhone,
       role: user?.role || 'patient',
+      age: user?.age ?? apptList[0]?.age ?? (rxList[0]?.age ? Number(rxList[0].age) || null : null),
       createdAt: user?.createdAt ? new Date(user.createdAt).toISOString() : undefined,
     },
     metrics: {
@@ -486,13 +492,14 @@ router.patch('/program-requests/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
-router.get('/subscriptions', async (_req, res) =>
+router.get('/subscriptions', async (_req, res) => {
+  await normalizeLegacyNumericRefs(SubscriptionModel, /^FC-P/i);
   res.json({
     subscriptions: (await SubscriptionModel.find({}).sort({ createdAt: -1 }).limit(200).lean()).map(
       (s) => subscriptionPublic(s, true),
     ),
-  }),
-);
+  });
+});
 
 router.put('/subscriptions/:id', async (req, res) => {
   const subId =
@@ -507,6 +514,8 @@ router.put('/subscriptions/:id', async (req, res) => {
   const existing = await SubscriptionModel.findById(subId).lean();
   if (req.params.id !== 'new' && !existing)
     throw new ApiError(404, 'NOT_FOUND', 'الاشتراك غير موجود.');
+  await normalizeLegacyNumericRefs(SubscriptionModel, /^FC-P/i);
+  const nextRef = existing ? existing.reference : await nextSequentialNumericRef(SubscriptionModel);
   const row = await SubscriptionModel.findOneAndUpdate(
     { _id: subId },
     {
@@ -516,7 +525,7 @@ router.put('/subscriptions/:id', async (req, res) => {
         programTitle:
           existing?.programId === data.programId ? existing.programTitle : program.title,
       },
-      $setOnInsert: { reference: 'FC-P' + crypto.randomInt(10000, 99999) },
+      $setOnInsert: { reference: nextRef },
     },
     { upsert: true, returnDocument: 'after' },
   ).lean();
@@ -600,6 +609,34 @@ router.delete('/inbody/:id', async (req, res) => {
   if (!deleted) throw new ApiError(404, 'NOT_FOUND', 'الفحص غير موجود.');
   await audit(req.authUser?._id, 'inbody.delete', String(recordId));
   res.json({ ok: true });
+});
+
+const inbodyExtractSchema = z.object({
+  image: z.string().optional(),
+  mimeType: z.string().optional().default('image/jpeg'),
+  text: z.string().optional(),
+  qrPayload: z.string().optional(),
+});
+
+router.post('/inbody/extract', async (req, res) => {
+  const input = inbodyExtractSchema.parse(req.body);
+  if (!input.image && !input.text && !input.qrPayload) {
+    throw new ApiError(400, 'INVALID_INPUT', 'يرجى تزويد صورة التقرير أو النص لاستخراج القياسات.');
+  }
+
+  let extracted;
+  if (input.image) {
+    try {
+      extracted = await extractInBodyFromImage(input.image, input.mimeType);
+    } catch (err) {
+      throw new ApiError(422, 'OCR_EXTRACTION_FAILED', (err as Error).message || 'تعذر استخراج البيانات من الصورة.');
+    }
+  } else {
+    extracted = parseInBodyText(input.text || input.qrPayload || '');
+  }
+
+  await audit(req.authUser?._id, 'inbody.ocr_extract', extracted.source);
+  res.json({ ok: true, data: extracted });
 });
 
 const prescriptionInputSchema = z.object({

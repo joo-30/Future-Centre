@@ -38,6 +38,8 @@ router.get('/catalog', async (_req, res) => {
     description: s.description || '',
     price: typeof s.price === 'number' ? s.price : (s.price === null ? null : 0),
     duration: typeof s.duration === 'number' ? s.duration : 30,
+    plannedDurationMinutes:
+      typeof s.plannedDurationMinutes === 'number' ? s.plannedDurationMinutes : null,
     sessions: typeof s.sessions === 'number' ? s.sessions : 1,
     period: s.period || 'جلسة فردية بالعيادة',
     icon: s.icon || 'leaf',
@@ -58,7 +60,11 @@ router.get('/catalog', async (_req, res) => {
     published: a.published !== false,
   }));
   res.json({
-    clinic: { ...publicClinic, pendingHoldHours: config.PENDING_HOLD_HOURS },
+    clinic: {
+      ...publicClinic,
+      safetyBufferMinutes: Number(clinic.safetyBufferMinutes) || 0,
+      pendingHoldHours: config.PENDING_HOLD_HOURS,
+    },
     services,
     articles,
   });

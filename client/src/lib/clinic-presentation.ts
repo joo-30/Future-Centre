@@ -3,19 +3,23 @@ const shorterTitles = new Map([
   ['كشف واستشارة بالعيادة (حضور شخصي)', 'كشف واستشارة في العيادة'],
   ['كشف واستشارة بالعيادة', 'كشف واستشارة في العيادة'],
   ['تغذية المرأة ورعاية الحمل بالعيادة', 'تغذية المرأة ورعاية الحمل'],
+  ['إعادة كشف واستشارة متابعة بالعيادة', 'إعادة كشف ومتابعة بالعيادة'],
+  ['إعادة كشف ومتابعة بالعيادة', 'إعادة كشف ومتابعة بالعيادة'],
 ]);
 
 export const clinicServiceTitle = (title: string) => shorterTitles.get(title) ?? title;
 
 export const clinicServiceArtwork = new Map([
   ['nutrition', '/assets/clinic-services-consultation.webp'],
+  ['followup', '/assets/clinic-services-consultation.webp'],
   ['women', '/assets/clinic-services-women.webp'],
   ['monthly', '/assets/clinic-services-monthly.webp'],
 ]);
 
 const serviceRank = new Map([
   ['nutrition', 0],
-  ['women', 1],
+  ['followup', 1],
+  ['women', 2],
   ['monthly', 3],
 ]);
 

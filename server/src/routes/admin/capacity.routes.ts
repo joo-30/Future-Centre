@@ -161,7 +161,36 @@ router.get('/capacity', async (req, res) => {
 });
 
 router.put('/capacity', async (req, res) => {
-  const { enabled, showToPatients, maxPatients, weekdayLimits, dateOverrides, closedMessage } = req.body;
+  const {
+    enabled,
+    showToPatients,
+    maxPatients,
+    slotCapacity,
+    slotIntervalMinutes,
+    weekdayLimits,
+    dateOverrides,
+    closedMessage,
+  } = req.body;
+
+  const existingClinic = await Clinic.findOne({ key: 'main' }).select('dailyLimit').lean();
+  const existingSlotCapacity = Math.max(
+    1,
+    Math.min(10, Number(existingClinic?.dailyLimit?.slotCapacity) || 1),
+  );
+  const existingInterval = [15, 20, 30, 45].includes(
+    Number(existingClinic?.dailyLimit?.slotIntervalMinutes),
+  )
+    ? Number(existingClinic?.dailyLimit?.slotIntervalMinutes)
+    : 30;
+
+  const validSlotCapacity =
+    slotCapacity !== undefined
+      ? Math.max(1, Math.min(10, Math.round(Number(slotCapacity) || 1)))
+      : existingSlotCapacity;
+  const validInterval =
+    slotIntervalMinutes !== undefined && [15, 20, 30, 45].includes(Number(slotIntervalMinutes))
+      ? Number(slotIntervalMinutes)
+      : existingInterval;
 
   const validMax = Math.max(1, Math.min(100, Number(maxPatients) || 12));
   const validLimits: Record<string, number> = {};
@@ -188,6 +217,8 @@ router.put('/capacity', async (req, res) => {
     enabled: Boolean(enabled),
     showToPatients: showToPatients === undefined ? true : Boolean(showToPatients),
     maxPatients: validMax,
+    slotCapacity: validSlotCapacity,
+    slotIntervalMinutes: validInterval,
     weekdayLimits: validLimits,
     dateOverrides: validDateOverrides,
     closedMessage:

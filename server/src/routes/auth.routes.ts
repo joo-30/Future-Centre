@@ -60,7 +60,7 @@ authRouter.get('/me', (req, res) => {
 
   let user: UserRecord | null | undefined = req.authUser;
   if (isExplicitAdmin) {
-    user = req.authAdmin || (req.authUser?.role === 'admin' ? req.authUser : undefined);
+    user = req.authAdmin || (['admin', 'doctor', 'receptionist'].includes(req.authUser?.role as any) ? req.authUser : undefined);
   } else if (isExplicitPatient) {
     user = req.authPatient || (req.authUser?.role === 'patient' ? req.authUser : undefined);
   }
@@ -117,7 +117,7 @@ authRouter.post('/logout', async (req, res) => {
     if (userToken) await Session.deleteOne({ tokenHash: hash(userToken) });
     res.clearCookie(adminCookieName, cookieOptions);
     res.clearCookie(cookieName, cookieOptions);
-  } else if (context === 'admin' || (!context && req.authUser?.role === 'admin' && req.authAdmin)) {
+  } else if (context === 'admin' || (!context && ['admin', 'doctor', 'receptionist'].includes(req.authUser?.role as any) && req.authAdmin)) {
     const adminToken = readAdminCookie(req);
     if (adminToken) await Session.deleteOne({ tokenHash: hash(adminToken) });
     res.clearCookie(adminCookieName, cookieOptions);

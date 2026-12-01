@@ -42,6 +42,8 @@ export const statusLabels: Record<AppointmentStatus, string> = {
   no_show: 'لم يحضر',
 };
 
+export type BookingSource = 'website' | 'admin';
+
 export interface Availability {
   date: string;
   serviceId: string;
@@ -50,9 +52,17 @@ export interface Availability {
     time: string;
     available: boolean;
     reason: 'available' | 'booked' | 'blocked' | 'past';
+    bookedCount?: number;
+    capacity?: number;
   }[];
   closed: boolean;
   message: string;
+  planning?: {
+    plannedDurationMinutes: number;
+    safetyBufferMinutes: number;
+    totalBlockedMinutes: number;
+    isInitialDefault: boolean;
+  };
   dailyCapacity?: {
     limit: number;
     remaining: number;
@@ -68,6 +78,8 @@ export interface HistoryEvent {
   message: string;
 }
 
+export type ClinicQueueStage = 'booked' | 'waiting' | 'in_session' | 'completed';
+
 export interface AppointmentPublic {
   reference: string;
   serviceId: string;
@@ -75,6 +87,11 @@ export interface AppointmentPublic {
   date: string;
   time: string;
   duration: number;
+  plannedDurationMinutes?: number;
+  safetyBufferMinutes?: number;
+  bookedDurationMinutes?: number;
+  bookingSource?: BookingSource;
+  overlapOverridden?: boolean;
   status: AppointmentStatus;
   firstName: string;
   phoneMasked: string;
@@ -85,12 +102,68 @@ export interface AppointmentPublic {
   canCancel: boolean;
   canReschedule: boolean;
   qrToken?: string;
+  queueStage?: ClinicQueueStage;
+  arrivedAt?: string | null;
+  sessionStartedAt?: string | null;
+  sessionEndedAt?: string | null;
+  actualDurationMinutes?: number | null;
+  queueOrder?: number | null;
+  driftAnalysis?: AppointmentDriftAnalysis;
+  waitingPrediction?: WaitingPrediction;
+  channel?: ConsultationChannel;
+  onlineDetails?: OnlineConsultationDetails | null;
+  age?: number | null;
 }
 
 export interface BookingResult {
   appointment: AppointmentPublic;
   trackingToken: string;
   replayed: boolean;
+}
+
+export interface PatientVisitHistoryItem {
+  reference: string;
+  date: string;
+  time: string;
+  serviceId: string;
+  serviceTitle: string;
+  status: string;
+  price?: number | null;
+  daysAgo: number;
+  humanRelative: string;
+}
+
+export interface PatientLastVisit {
+  hasPreviousVisit: boolean;
+  isRegisteredPatient?: boolean;
+  fileNumber?: number;
+  lastDate?: string;
+  daysAgo?: number;
+  serviceId?: string;
+  serviceTitle?: string;
+  isConsultationValid: boolean;
+  isUpcomingPrimary?: boolean;
+  daysRemaining?: number;
+  statusBadge: 'valid' | 'expired' | 'registered' | 'new';
+  humanLabel: string;
+  history?: PatientVisitHistoryItem[];
+}
+
+export interface PatientVisitEligibility {
+  hasPreviousVisit: boolean;
+  isRegisteredPatient?: boolean;
+  fileNumber?: number;
+  lastDate?: string;
+  daysAgo?: number;
+  serviceId?: string;
+  serviceTitle?: string;
+  isConsultationValid: boolean;
+  isUpcomingPrimary?: boolean;
+  daysRemaining?: number;
+  suggestedServiceId: string;
+  humanLabel: string;
+  notice: string;
+  history?: PatientVisitHistoryItem[];
 }
 
 export interface AdminAppointment extends AppointmentPublic {
@@ -100,4 +173,235 @@ export interface AdminAppointment extends AppointmentPublic {
   userId: string | null;
   fileNumber?: number;
   createdAt: string;
+  lastVisit?: PatientLastVisit;
 }
+
+// -------------------------------------------------------------
+// Clinic Time & Operations Management (Phase 1)
+// -------------------------------------------------------------
+
+export type DoctorPauseReason = 'phone_call' | 'emergency' | 'break' | 'other';
+
+export const pauseReasonLabels: Record<DoctorPauseReason, string> = {
+  phone_call: 'مكالمة هاتفية',
+  emergency: 'ظرف طارئ',
+  break: 'استراحة قصيرة',
+  other: 'سبب آخر',
+};
+
+export interface DoctorPauseEntry {
+  id: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationMinutes?: number | null;
+  reason: DoctorPauseReason;
+  notes?: string;
+}
+
+export interface DoctorShiftPublic {
+  date: string;
+  doctorName?: string;
+  startedAt?: string | null;
+  endedAt?: string | null;
+  isPaused: boolean;
+  currentPauseStartedAt?: string | null;
+  currentPauseReason?: DoctorPauseReason | null;
+  currentPauseNotes?: string;
+  pauses: DoctorPauseEntry[];
+  totalPausedMinutes: number;
+}
+
+export type DelayPrimaryCause =
+  | 'doctor_shift_delay'
+  | 'patient_late_arrival'
+  | 'prior_consultation_overrun'
+  | 'doctor_pause'
+  | 'on_time'
+  | 'ahead_of_schedule';
+
+export const delayCauseLabels: Record<DelayPrimaryCause, string> = {
+  doctor_shift_delay: 'تأخر بداية عمل الدكتورة',
+  patient_late_arrival: 'تأخر المريض عن موعده',
+  prior_consultation_overrun: 'طول الكشف السابق',
+  doctor_pause: 'توقف مؤقت أثناء العمل',
+  on_time: 'في الموعد المحدد',
+  ahead_of_schedule: 'متقدم عن الجدول',
+};
+
+export interface AppointmentDriftAnalysis {
+  scheduledTime: string;
+  actualStartTime?: string | null;
+  driftMinutes: number; // positive = late, negative = early
+  primaryCause: DelayPrimaryCause;
+  breakdown: {
+    doctorShiftDelayMinutes: number;
+    patientLateArrivalMinutes: number;
+    priorOverrunMinutes: number;
+    doctorPauseMinutes: number;
+  };
+  explanation: string;
+}
+
+export interface WaitingPrediction {
+  reference: string;
+  queueOrder: number;
+  queueStage: 'in_session' | 'waiting' | 'booked';
+  estimatedStartTime: string; // e.g. "01:45 م"
+  estimatedWaitMinutes: number;
+  expectedDurationMinutes?: number;
+  note?: string;
+  confidence: 'high' | 'medium' | 'estimated';
+  isDynamicEstimate: true;
+}
+
+export interface ClinicOperationalStatus {
+  status: 'ahead' | 'delayed' | 'on_schedule' | 'not_started';
+  driftMinutes: number; // absolute difference
+  signedDriftMinutes: number; // positive = late, negative = early
+  label: string; // e.g. "العيادة متأخرة 15 دقيقة عن الجدول"
+  doctorShiftStarted: boolean;
+  doctorShiftEnded: boolean;
+  isPaused: boolean;
+  activePauseReason?: string;
+  activePauseElapsedMinutes?: number;
+  activePatientRef?: string | null;
+}
+
+// -------------------------------------------------------------
+// Online Consultation Operations
+// -------------------------------------------------------------
+
+export type ConsultationChannel = 'clinic' | 'online';
+export type OnlineChannelType = 'website' | 'whatsapp' | 'phone_call' | 'zoom' | 'other';
+export type OnlineConsultationStatus =
+  | 'booked'
+  | 'waiting'
+  | 'in_session'
+  | 'interrupted'
+  | 'resumed'
+  | 'completed';
+
+export type OnlineInterruptionReason =
+  | 'connection_lost'
+  | 'audio_video_issue'
+  | 'doctor_interrupted'
+  | 'patient_interrupted'
+  | 'other';
+
+export const onlineInterruptionLabels: Record<OnlineInterruptionReason, string> = {
+  connection_lost: 'انقطاع اتصال الإنترنت',
+  audio_video_issue: 'مشكلة في الصوت أو الكاميرا',
+  doctor_interrupted: 'انقطاع من طرف الطبيبة',
+  patient_interrupted: 'انقطاع من طرف المريض',
+  other: 'سبب آخر',
+};
+
+export const onlineStatusLabels: Record<OnlineConsultationStatus, string> = {
+  booked: 'محجوزة',
+  waiting: 'المريض بالانتظار',
+  in_session: 'الاستشارة جارية',
+  interrupted: 'انقطع الاتصال مؤقتاً',
+  resumed: 'مستأنفة',
+  completed: 'مكتملة',
+};
+
+export interface OnlineInterruption {
+  id: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationMinutes?: number | null;
+  reason: OnlineInterruptionReason;
+  notes?: string;
+}
+
+export interface OnlineConsultationDetails {
+  channelType: OnlineChannelType;
+  patientJoinedAt?: string | null;
+  sessionStartedAt?: string | null;
+  sessionEndedAt?: string | null;
+  isInterrupted: boolean;
+  currentInterruptionStartedAt?: string | null;
+  currentInterruptionReason?: OnlineInterruptionReason | null;
+  currentInterruptionNotes?: string;
+  interruptions: OnlineInterruption[];
+  totalInterruptedMinutes: number;
+  netDurationMinutes?: number | null;
+  totalElapsedMinutes?: number | null;
+  status: OnlineConsultationStatus;
+  notes?: string;
+}
+
+// -------------------------------------------------------------
+// End-of-Day Operational & Financial Report
+// -------------------------------------------------------------
+
+export type DailyReportStatus = 'draft' | 'final';
+
+export interface EndOfDayReport {
+  date: string; // YYYY-MM-DD
+  generatedAt: string; // ISO
+  status: DailyReportStatus;
+  clinicName: string;
+  doctorName: string;
+  receptionistName?: string;
+  summaryNotes?: string;
+
+  metrics: {
+    totalBookings: number;
+    completedTotal: number;
+    clinicVisitsCompleted: number;
+    onlineConsultationsCompleted: number;
+    noShowCount: number;
+    cancelledCount: number;
+    unresolvedCount: number;
+
+    actualCollectedRevenue: number;
+    clinicAppointmentsRevenue: number;
+    deviceSessionsCollectedRevenue: number;
+    subscriptionsCollectedRevenue: number;
+    outstandingUncollectedAmount: number;
+    refundedAmount: number;
+
+    newPatientsCount: number;
+    returningPatientsCount: number;
+
+    averageWaitMinutes: number;
+    averageConsultationDurationMinutes: number;
+    doctorShiftStartedAt?: string | null;
+    doctorShiftEndedAt?: string | null;
+    doctorShiftTotalMinutes: number;
+    doctorShiftPausedMinutes: number;
+    doctorShiftActiveMinutes: number;
+
+    onlineCompletedCount: number;
+    onlineAverageDurationMinutes: number;
+    onlineTotalInterruptedMinutes: number;
+  };
+
+  appointmentsList: Array<{
+    reference: string;
+    patientName: string;
+    phone: string;
+    channel: ConsultationChannel;
+    serviceTitle: string;
+    status: AppointmentStatus;
+    scheduledTime: string;
+    actualStartTime?: string | null;
+    actualEndTime?: string | null;
+    durationMinutes?: number | null;
+    price: number;
+    paid: boolean;
+    isNewPatient: boolean;
+  }>;
+
+  unresolvedAppointments: Array<{
+    reference: string;
+    patientName: string;
+    scheduledTime: string;
+    channel: ConsultationChannel;
+    serviceTitle: string;
+    status: string;
+  }>;
+}
+
+

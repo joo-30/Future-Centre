@@ -38,6 +38,33 @@ router.put('/settings', async (req, res) => {
   res.json({ ok: true });
 });
 
+router.get('/staff-names', async (_req, res) => {
+  const c = await Clinic.findOne({ key: 'main' }).select('staffNames -_id').lean();
+  res.json({ staffNames: Array.isArray(c?.staffNames) ? c.staffNames : [] });
+});
+
+router.put('/staff-names', async (req, res) => {
+  const body = z
+    .object({
+      staffNames: z.array(z.string().trim().min(2).max(60)).max(25),
+    })
+    .parse(req.body);
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const name of body.staffNames) {
+    const clean = name.trim();
+    if (clean.length >= 2 && !seen.has(clean)) {
+      seen.add(clean);
+      unique.push(clean);
+    }
+  }
+
+  await Clinic.updateOne({ key: 'main' }, { $set: { staffNames: unique } });
+  await audit(req.authUser?._id, 'staff_names.save', `count=${unique.length}`);
+  res.json({ ok: true, staffNames: unique });
+});
+
 router.get('/audit', async (_req, res) =>
   res.json({ events: await Audit.find({}).sort({ at: -1 }).limit(100).lean() }),
 );

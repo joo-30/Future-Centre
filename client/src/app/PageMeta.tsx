@@ -40,6 +40,7 @@ export function PageMeta() {
       '/account': 'حسابي',
       '/admin': 'إدارة المواعيد',
       '/admin/dashboard': 'تحليلات العيادة',
+      '/admin/expenses': 'سجل المصروفات والخزنة',
       '/admin/programs': 'إدارة البرامج والأسعار',
       '/admin/patients': 'العملاء والاشتراكات',
       '/admin/settings': 'إعدادات المركز',

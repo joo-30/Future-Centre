@@ -44,9 +44,9 @@ export function createApp() {
       credentials: true,
     }),
   );
-  // Allow high-res story/review image uploads up to 25mb for admin stories
-  app.use('/api/admin/stories/upload', express.json({ limit: '25mb' }));
-  app.use(express.json({ limit: '20kb' }));
+  // Allow high-res story/review and inbody OCR image uploads up to 25mb
+  app.use(['/api/admin/stories/upload', '/api/admin/inbody/extract'], express.json({ limit: '25mb' }));
+  app.use(express.json({ limit: '50kb' }));
   app.use('/api', loadSession, protectOrigin);
 
   if (config.NODE_ENV !== 'test')

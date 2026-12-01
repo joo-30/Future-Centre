@@ -63,8 +63,8 @@ export function ClinicServices({
                 )}
                 <div className="clinic-service-copy">
                   {isConsultation && <p className="clinic-service-badge">لأول زيارة</p>}
+                  {isMonthly && <p className="clinic-service-badge is-monthly-badge">باقة شهرية متكاملة</p>}
                   <h3>{title}</h3>
-                  {!artwork && <p className="clinic-service-description">{service.description}</p>}
                   <p className="clinic-service-duration">
                     {service.sessions > 1 && (
                       <>
@@ -103,7 +103,7 @@ export function ClinicServices({
                       </button>
                     ) : (
                       <Link className="clinic-service-action" to={'/booking?service=' + service.id}>
-                        {isConsultation ? 'احجزي الكشف' : 'طلب موعد'}{' '}
+                        {isConsultation ? 'احجزي الكشف' : service.id === 'followup' ? 'احجزي الإعادة' : 'طلب موعد'}{' '}
                         <ArrowLeft size={19} aria-hidden="true" />
                       </Link>
                     )}

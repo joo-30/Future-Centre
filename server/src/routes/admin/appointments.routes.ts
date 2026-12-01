@@ -1,22 +1,186 @@
 import { bookingSchema, dateSchema, statuses, statusLabels, timeSchema, buildArabicPattern, rankByRelevance } from '@future/shared';
 import { Router } from 'express';
 import { DateTime } from 'luxon';
+import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error.js';
+import {
+  cairoTodayIso,
+  calculateRelativeArabic,
+  diffIsoDays,
+  evaluateConsultationEligibility,
+  extractPhoneVariants,
+} from '../../lib/consultation-eligibility.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { Audit } from '../../models/audit.model.js';
+import { Expense } from '../../models/expense.model.js';
 import { Interest } from '../../models/interest.model.js';
 import { Reservation } from '../../models/reservation.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { User } from '../../models/user.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
 import { audit } from '../../services/audit.service.js';
-import { adminDecision } from '../../services/booking/admin-actions.js';
+import { adminDecision, reorderWaitingQueue } from '../../services/booking/admin-actions.js';
 import { createNotification } from '../../services/notification.service.js';
-import { appointmentAvailability } from '../../services/booking/availability.js';
+import { adminManualAvailability, appointmentAvailability } from '../../services/booking/availability.js';
 import { createBooking } from '../../services/booking/requests.js';
 import { expirePending } from '../../services/booking/reservations.js';
 import { verifyQrPayload } from '../../services/qr.service.js';
+import { computeWaitingPredictions } from '../../services/operations/waiting-prediction.service.js';
+
+export async function enrichAppointmentsWithLastVisits(appointments: Array<any>): Promise<Array<any>> {
+  if (!appointments || appointments.length === 0) return appointments;
+
+  const todayStr = cairoTodayIso();
+
+  // Collect phones, names, and userIds
+  const allPhones: string[] = [];
+  const allNames: string[] = [];
+  const allUserIds: string[] = [];
+
+  for (const a of appointments) {
+    if (a.phone) allPhones.push(...extractPhoneVariants(a.phone));
+    if (a.whatsapp) allPhones.push(...extractPhoneVariants(a.whatsapp));
+    if (a.name && typeof a.name === 'string' && a.name.trim().length >= 3) {
+      allNames.push(a.name.trim());
+    }
+    if (a.userId && mongoose.Types.ObjectId.isValid(a.userId)) {
+      allUserIds.push(String(a.userId));
+    }
+  }
+
+  // Pre-fetch matching Users to identify registered patients
+  const users = await User.find({
+    role: 'patient',
+    $or: [
+      ...(allUserIds.length > 0 ? [{ _id: { $in: allUserIds } }] : []),
+      ...(allPhones.length > 0 ? [{ phone: { $in: allPhones } }] : []),
+      ...(allNames.length > 0 ? [{ name: { $in: allNames } }] : []),
+    ],
+  })
+    .select('_id name phone fileNumber')
+    .lean();
+
+  const userById = new Map<string, any>();
+  const userByPhone = new Map<string, any>();
+  const userByName = new Map<string, any>();
+
+  for (const u of users) {
+    userById.set(String(u._id), u);
+    for (const pv of extractPhoneVariants(u.phone)) {
+      userByPhone.set(pv, u);
+    }
+    if (u.name) userByName.set(u.name.trim(), u);
+  }
+
+  // Pre-fetch all past confirmed or completed visits in clinic
+  const pastVisits = await Appointment.find({
+    status: { $in: ['confirmed', 'completed'] },
+  })
+    .select('userId phone whatsapp name reference date time serviceId serviceTitle status price')
+    .sort({ date: -1, time: -1 })
+    .lean();
+
+  return appointments.map((a) => {
+    const aPhones = new Set<string>();
+    for (const pv of extractPhoneVariants(a.phone)) aPhones.add(pv);
+    for (const pv of extractPhoneVariants(a.whatsapp)) aPhones.add(pv);
+
+    // Identify registered user
+    const matchedUser =
+      (a.userId ? userById.get(String(a.userId)) : null) ||
+      Array.from(aPhones).map((p) => userByPhone.get(p)).find(Boolean) ||
+      (a.name ? userByName.get(a.name.trim()) : null) ||
+      null;
+
+    const matchedUserId = matchedUser ? String(matchedUser._id) : (a.userId ? String(a.userId) : null);
+    const fileNumber = matchedUser?.fileNumber || a.fileNumber;
+
+    // Filter past visits belonging to this patient
+    const patientVisits = pastVisits.filter((v) => {
+      if (a.reference && v.reference && v.reference === a.reference) return false;
+      if (matchedUserId && v.userId && String(v.userId) === matchedUserId) return true;
+      if (v.phone && aPhones.has(v.phone)) return true;
+      if (v.whatsapp && aPhones.has(v.whatsapp)) return true;
+      if (a.name && v.name && a.name.trim().length >= 3 && v.name.trim() === a.name.trim()) return true;
+      return false;
+    });
+
+    // History list sorted newest to oldest
+    const history = patientVisits.map((v) => {
+      const diff = diffIsoDays(todayStr, v.date);
+      return {
+        reference: v.reference,
+        date: v.date,
+        time: v.time,
+        serviceId: v.serviceId,
+        serviceTitle: v.serviceTitle,
+        status: v.status,
+        price: v.price ?? null,
+        daysAgo: diff,
+        humanRelative: calculateRelativeArabic(diff),
+      };
+    });
+
+    if (history.length === 0) {
+      if (matchedUser || a.userId || fileNumber) {
+        return {
+          ...a,
+          fileNumber,
+          lastVisit: {
+            hasPreviousVisit: false,
+            isRegisteredPatient: true,
+            fileNumber,
+            isConsultationValid: false,
+            statusBadge: 'registered' as const,
+            humanLabel: fileNumber ? `ملف #${fileNumber} • أول زيارة بالجدول` : 'مريض مسجل • أول زيارة بالجدول',
+            history: [],
+          },
+        };
+      }
+
+      return {
+        ...a,
+        lastVisit: {
+          hasPreviousVisit: false,
+          isRegisteredPatient: false,
+          isConsultationValid: false,
+          statusBadge: 'new' as const,
+          humanLabel: 'حجز لأول مرة بالعيادة',
+          history: [],
+        },
+      };
+    }
+
+    const evaluated = evaluateConsultationEligibility(history, todayStr);
+    const latest = evaluated.latestAny!;
+    const primaryRef = evaluated.latestPrimary || latest;
+
+    const humanLabel = evaluated.isConsultationValid
+      ? `آخر زيارة: ${evaluated.humanLabel} • استشارة سارية`
+      : `آخر زيارة: ${evaluated.humanLabel} • انتهت الاستشارة`;
+
+    return {
+      ...a,
+      fileNumber,
+      lastVisit: {
+        hasPreviousVisit: true,
+        isRegisteredPatient: Boolean(matchedUser || a.userId || fileNumber),
+        fileNumber,
+        lastDate: primaryRef.date,
+        daysAgo: evaluated.daysAgo,
+        serviceId: primaryRef.serviceId,
+        serviceTitle: primaryRef.serviceTitle,
+        isConsultationValid: evaluated.isConsultationValid,
+        daysRemaining: evaluated.daysRemaining,
+        statusBadge: evaluated.isConsultationValid ? ('valid' as const) : ('expired' as const),
+        humanLabel,
+        history,
+      },
+    };
+  });
+}
+
 export const router = Router();
 router.get('/appointments', async (req, res) => {
   await expirePending();
@@ -31,22 +195,40 @@ router.get('/appointments', async (req, res) => {
 
   const userIds = rows.map((r) => r.userId).filter(Boolean);
   const users = userIds.length > 0
-    ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber').lean()
+    ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber age').lean()
     : [];
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
-  res.json({
-    appointments: rows.map((r) => {
-      const u = r.userId ? userMap.get(String(r.userId)) : null;
-      return {
-        ...publicAppointment(r),
-        name: u?.name || r.name,
-        fileNumber: u?.fileNumber,
-        phone: r.phone,
-        whatsapp: r.whatsapp,
-      };
-    }),
+  const rawAppointments = rows.map((r) => {
+    const u = r.userId ? userMap.get(String(r.userId)) : null;
+    return {
+      ...publicAppointment(r),
+      name: u?.name || r.name,
+      fileNumber: u?.fileNumber,
+      age: r.age ?? (u as any)?.age ?? null,
+      phone: r.phone,
+      whatsapp: r.whatsapp,
+      userId: r.userId ? String(r.userId) : null,
+    };
   });
+
+  const enriched = await enrichAppointmentsWithLastVisits(rawAppointments);
+
+  let predictionsMap: Map<string, any> | null = null;
+  if (q.date) {
+    try {
+      predictionsMap = await computeWaitingPredictions(q.date);
+    } catch {}
+  }
+
+  const finalAppointments = predictionsMap
+    ? enriched.map((a) => ({
+        ...a,
+        waitingPrediction: predictionsMap!.get(a.reference) || undefined,
+      }))
+    : enriched;
+
+  res.json({ appointments: finalAppointments });
 });
 
 router.post('/appointments/verify-qr', async (req, res) => {
@@ -103,6 +285,17 @@ router.post('/appointments/verify-qr', async (req, res) => {
   });
 });
 
+router.post('/appointments/reorder-queue', async (req, res) => {
+  const { orderedReferences } = z
+    .object({
+      orderedReferences: z.array(z.string().trim().min(1)).min(1).max(200),
+    })
+    .parse(req.body);
+  const result = await reorderWaitingQueue(orderedReferences);
+  await audit(req.authUser?._id, 'appointment.reorder_queue', orderedReferences.join(','));
+  res.json(result);
+});
+
 router.post('/appointments/:reference/decision', async (req, res) => {
   const d = z
     .object({
@@ -115,6 +308,11 @@ router.post('/appointments/:reference/decision', async (req, res) => {
         'reschedule',
         'decline_change',
         'update_price',
+        'check_in',
+        'undo_check_in',
+        'start_session',
+        'undo_start_session',
+        'skip_queue',
       ]),
       reason: z.string().trim().max(250).optional(),
       date: dateSchema.optional(),
@@ -199,6 +397,7 @@ router.get('/overview', async (_req, res) => {
     todayAppts,
     allActiveSubs,
     todaySubs,
+    todayExpenseRows,
     total,
     completedTotal,
   ] = await Promise.all([
@@ -225,6 +424,7 @@ router.get('/overview', async (_req, res) => {
     Appointment.find({ date: today }).select('status price').lean(),
     SubscriptionModel.find({ status: 'active' }).lean(),
     SubscriptionModel.find({ startDate: today }).select('price').lean(),
+    Expense.find({ date: today }).select('amount fundingSource').lean(),
     Appointment.countDocuments(),
     Appointment.countDocuments({ status: 'completed' }),
   ]);
@@ -263,6 +463,15 @@ router.get('/overview', async (_req, res) => {
   }
 
   const totalDailyRevenue = todayRevenue + todaySubscriptionRevenue;
+  const todayDrawerExpenses = todayExpenseRows
+    .filter((item) => item.fundingSource !== 'monthly_budget')
+    .reduce((sum, item) => sum + (typeof item.amount === 'number' ? item.amount : 0), 0);
+  const todayBudgetExpenses = todayExpenseRows
+    .filter((item) => item.fundingSource === 'monthly_budget')
+    .reduce((sum, item) => sum + (typeof item.amount === 'number' ? item.amount : 0), 0);
+  const todayExpenses = todayDrawerExpenses + todayBudgetExpenses;
+  // Daily drawer net never shows negative when empty; only covered drawer expenses reduce it
+  const todayNetRevenue = Math.max(0, totalDailyRevenue - todayDrawerExpenses);
 
   res.json({
     pending,
@@ -277,6 +486,10 @@ router.get('/overview', async (_req, res) => {
     todayExpectedRevenue,
     todaySubscriptionRevenue,
     totalDailyRevenue,
+    todayExpenses,
+    todayDrawerExpenses,
+    todayBudgetExpenses,
+    todayNetRevenue,
     todayCompleted,
     todayConfirmed,
     todayPending,
@@ -292,6 +505,7 @@ router.get('/booking-list', async (req, res) => {
   const q = z
     .object({
       page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(200).default(20),
       search: z.string().max(100).default(''),
       date: dateSchema.optional(),
       status: z.enum(statuses).optional(),
@@ -368,10 +582,11 @@ router.get('/booking-list', async (req, res) => {
     );
 
     const total = mappedAppointments.length;
-    const paginated = mappedAppointments.slice((q.page - 1) * 20, q.page * 20);
+    const paginated = mappedAppointments.slice((q.page - 1) * q.limit, q.page * q.limit);
+    const enriched = await enrichAppointmentsWithLastVisits(paginated);
 
     return res.json({
-      appointments: paginated,
+      appointments: enriched,
       total,
       page: q.page,
     });
@@ -381,8 +596,8 @@ router.get('/booking-list', async (req, res) => {
     Appointment.find(filter)
       .select('+phone +whatsapp')
       .sort({ date: -1, time: 1 })
-      .skip((q.page - 1) * 20)
-      .limit(20)
+      .skip((q.page - 1) * q.limit)
+      .limit(q.limit)
       .lean(),
     Appointment.countDocuments(filter),
   ]);
@@ -406,10 +621,144 @@ router.get('/booking-list', async (req, res) => {
     };
   });
 
+  const enriched = await enrichAppointmentsWithLastVisits(mappedAppointments);
   res.json({
-    appointments: mappedAppointments,
+    appointments: enriched,
     total,
     page: q.page,
+  });
+});
+
+router.get('/appointments/check-eligibility', async (req, res) => {
+  const { phone, userId, name, date: targetDateQuery } = z
+    .object({
+      phone: z.string().optional(),
+      userId: z.string().optional(),
+      name: z.string().optional(),
+      date: dateSchema.optional(),
+    })
+    .parse(req.query);
+
+  const phoneVariants = extractPhoneVariants(phone);
+  const userIdClean = userId?.trim();
+  const nameClean = name?.trim();
+  const todayStr = cairoTodayIso();
+  const evaluationDateStr = targetDateQuery || todayStr;
+
+  const userConds: any[] = [
+    ...(userIdClean && mongoose.Types.ObjectId.isValid(userIdClean) ? [{ _id: new mongoose.Types.ObjectId(userIdClean) }] : []),
+    ...(phoneVariants.length > 0 ? [{ phone: { $in: phoneVariants } }] : []),
+    ...(nameClean && nameClean.length >= 3 ? [{ name: nameClean }] : []),
+  ];
+
+  // Find if registered patient
+  const user = userConds.length > 0
+    ? await User.findOne({ role: 'patient', $or: userConds })
+        .select('_id name phone fileNumber')
+        .lean()
+    : null;
+
+  const matchedUserId = user ? String(user._id) : (userIdClean && mongoose.Types.ObjectId.isValid(userIdClean) ? userIdClean : undefined);
+
+  // Find past visits
+  const queryConds: any[] = [];
+  if (matchedUserId) queryConds.push({ userId: new mongoose.Types.ObjectId(matchedUserId) });
+  if (phoneVariants.length > 0) {
+    queryConds.push({ phone: { $in: phoneVariants } });
+    queryConds.push({ whatsapp: { $in: phoneVariants } });
+  }
+  if (nameClean && nameClean.length >= 3) queryConds.push({ name: nameClean });
+
+  const pastVisits = queryConds.length > 0
+    ? await Appointment.find({
+        $or: queryConds,
+        status: { $in: ['confirmed', 'completed'] },
+      })
+        .select('reference date time serviceId serviceTitle status price')
+        .sort({ date: -1, time: -1 })
+        .lean()
+    : [];
+
+  const history = pastVisits.map((v) => {
+    const diff = diffIsoDays(todayStr, v.date);
+    return {
+      reference: v.reference,
+      date: v.date,
+      time: v.time,
+      serviceId: v.serviceId,
+      serviceTitle: v.serviceTitle,
+      status: v.status,
+      price: v.price ?? null,
+      daysAgo: diff,
+      humanRelative: calculateRelativeArabic(diff),
+    };
+  });
+
+  if (history.length === 0) {
+    if (user || matchedUserId) {
+      return res.json({
+        hasPreviousVisit: false,
+        isRegisteredPatient: true,
+        fileNumber: user?.fileNumber,
+        isConsultationValid: false,
+        daysRemaining: 0,
+        suggestedServiceId: 'nutrition',
+        humanLabel: user?.fileNumber ? `ملف #${user.fileNumber} • أول حجز بالجدول` : 'مريض مسجل بالعيادة',
+        notice: `المريض مسجل بالمركز${user?.fileNumber ? ` برقم ملف #${user.fileNumber}` : ''}، وهذا أول موعد مسجل له بالجدول. تم تحديد «كشف واستشارة بالعيادة (200 ج.م)».`,
+        history: [],
+      });
+    }
+
+    return res.json({
+      hasPreviousVisit: false,
+      isRegisteredPatient: false,
+      isConsultationValid: false,
+      daysRemaining: 0,
+      suggestedServiceId: 'nutrition',
+      humanLabel: 'حجز لأول مرة بالعيادة',
+      notice: 'حجز مريض جديد لأول مرة بالعيادة. يتم الحجز كـ «كشف واستشارة بالعيادة (200 ج.م)».',
+      history: [],
+    });
+  }
+
+  const evaluated = evaluateConsultationEligibility(history, evaluationDateStr);
+  const primaryRef = evaluated.latestPrimary || evaluated.latestAny!;
+
+  if (evaluated.isConsultationValid) {
+    return res.json({
+      hasPreviousVisit: true,
+      isRegisteredPatient: Boolean(user || matchedUserId),
+      fileNumber: user?.fileNumber,
+      lastDate: primaryRef.date,
+      daysAgo: evaluated.daysAgo,
+      serviceId: primaryRef.serviceId,
+      serviceTitle: primaryRef.serviceTitle,
+      isConsultationValid: true,
+      isUpcomingPrimary: evaluated.isUpcomingPrimary,
+      daysRemaining: evaluated.daysRemaining,
+      suggestedServiceId: 'followup',
+      humanLabel: evaluated.humanLabel,
+      notice: evaluated.isUpcomingPrimary
+        ? `الموعد القادم مسجل بتاريخ ${primaryRef.date} (${evaluated.humanLabel}) — تبدأ مهلة الـ 30 يوماً للمتابعة من يوم الموعد (${primaryRef.date})؛ يمكنك حجز المتابعة من ذلك التاريخ وحتى 30 يوماً.`
+        : `استشارة سارية: آخر موعد مسجل كان بتاريخ ${primaryRef.date} (${calculateRelativeArabic(evaluated.daysAgo)})، ومتبقي ${evaluated.daysRemaining} يوماً في فترة السماح. يمكن اختيار «إعادة كشف واستشارة متابعة (70 ج.م)».`,
+      history,
+    });
+  }
+
+  return res.json({
+    hasPreviousVisit: true,
+    isRegisteredPatient: Boolean(user || matchedUserId),
+    fileNumber: user?.fileNumber,
+    lastDate: primaryRef.date,
+    daysAgo: evaluated.daysAgo,
+    serviceId: primaryRef.serviceId,
+    serviceTitle: primaryRef.serviceTitle,
+    isConsultationValid: false,
+    daysRemaining: 0,
+    suggestedServiceId: 'nutrition',
+    humanLabel: evaluated.humanLabel,
+    notice: `انتهت صلاحية المتابعة: آخر موعد مسجل كان بتاريخ ${primaryRef.date} (${calculateRelativeArabic(evaluated.daysAgo)}، أكثر من 30 يوماً). تم قفل «إعادة الكشف» وتحديد «كشف واستشارة بالعيادة (200 ج.م)» تلقائياً.`,
+    history,
   });
 });
 
@@ -457,10 +806,90 @@ router.get('/appointments/:reference/availability', async (req, res) => {
   res.json(await appointmentAvailability(a, dateSchema.parse(req.query.date)));
 });
 
+router.get('/manual-availability', async (req, res) => {
+  const q = z.object({ serviceId: z.string().min(1).max(60), date: dateSchema }).parse(req.query);
+  res.json(await adminManualAvailability(q.serviceId, q.date));
+});
+
 router.post('/manual-booking', async (req, res) => {
-  const data = bookingSchema.parse(req.body);
+  const rawBody =
+    req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? { ...(req.body as Record<string, unknown>) }
+      : {};
+  const requestedUserId =
+    typeof rawBody.userId === 'string' && rawBody.userId.trim() ? rawBody.userId.trim() : undefined;
+  const arrivedNow = Boolean(rawBody.arrivedNow);
+  const bypassDailyCapacity = Boolean(rawBody.bypassDailyCapacity);
+  const allowOverlap = Boolean(rawBody.allowOverlap);
+  const requestedAge =
+    typeof rawBody.age === 'number'
+      ? rawBody.age
+      : typeof rawBody.age === 'string' && rawBody.age.trim() && !isNaN(Number(rawBody.age))
+        ? Number(rawBody.age)
+        : undefined;
+  delete rawBody.userId;
+  delete rawBody.arrivedNow;
+  delete rawBody.bypassDailyCapacity;
+  delete rawBody.allowOverlap;
+  delete rawBody.channel;
+  delete rawBody.onlineChannelType;
+  delete rawBody.age;
+
+  const data = bookingSchema.parse(rawBody);
   const key = z.string().uuid().parse(req.get('Idempotency-Key'));
-  const result = await createBooking(data, key);
+
+  let matchedUserId: string | undefined;
+  if (requestedUserId && mongoose.Types.ObjectId.isValid(requestedUserId)) {
+    const existingById = await User.findOne({ _id: requestedUserId, role: 'patient' })
+      .select('_id')
+      .lean();
+    if (existingById) matchedUserId = String(existingById._id);
+  }
+  if (!matchedUserId) {
+    const existingByPhone = await User.findOne({ phone: data.phone, role: 'patient' })
+      .select('_id')
+      .lean();
+    if (existingByPhone) matchedUserId = String(existingByPhone._id);
+  }
+
+  const result = await createBooking(data, key, matchedUserId, {
+    autoConfirm: true,
+    allowOverlap,
+    bypassPatientDailyLimit: true,
+    bypassDailyCapacity,
+    checkedInNow: arrivedNow,
+    actor: 'admin',
+    bookingSource: 'admin',
+  });
+
+  if (typeof requestedAge === 'number') {
+    await Appointment.updateOne(
+      { reference: result.appointment.reference },
+      { $set: { age: requestedAge } },
+    );
+    result.appointment.age = requestedAge;
+    if (matchedUserId) {
+      await User.updateOne(
+        { _id: matchedUserId, age: { $in: [null, undefined] } },
+        { $set: { age: requestedAge } },
+      );
+    }
+  }
+
   await audit(req.authUser?._id, 'appointment.create', result.appointment.reference);
+
+  try {
+    await createNotification({
+      userId: matchedUserId,
+      patientPhone: data.phone,
+      type: 'appointment',
+      title: 'تم تأكيد موعدك بنجاح! 📅',
+      body: `تم تسجيل وتأكيد موعدك بتاريخ ${data.date} الساعة ${data.time}. يسعدنا استقبالك في مركز المستقبل.`,
+      link: '/account?tab=appointments',
+    });
+  } catch (err) {
+    console.error('[Notification] Failed to create manual booking notification:', err);
+  }
+
   res.status(201).json(result);
 });

@@ -2,7 +2,15 @@ import mongoose from 'mongoose';
 import { Audit } from '../models/audit.model.js';
 
 export const audit = async (
-  actorId: mongoose.Types.ObjectId | undefined,
+  actorId: string | mongoose.Types.ObjectId | undefined,
   action: string,
   target: string,
-) => Audit.create({ actorId, action, target });
+) => {
+  const normalizedActor =
+    typeof actorId === 'string'
+      ? mongoose.isValidObjectId(actorId)
+        ? new mongoose.Types.ObjectId(actorId)
+        : undefined
+      : actorId;
+  return Audit.create({ actorId: normalizedActor, action, target });
+};
