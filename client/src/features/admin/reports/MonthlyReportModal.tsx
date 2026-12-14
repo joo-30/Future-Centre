@@ -632,7 +632,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                   gap: '0.9rem',
                 }}
               >
@@ -647,7 +647,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                   <h4 style={{ margin: '0 0 0.7rem 0', fontSize: '0.95rem', fontWeight: 800 }}>
                     مقارنة مع الشهر السابق ({report.previousMonth.monthLabel})
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', fontSize: '0.82rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.6rem', fontSize: '0.82rem' }}>
                     <div style={{ background: '#f8fafc', padding: '0.6rem', borderRadius: '8px' }}>
                       <div style={{ color: '#64748b' }}>دخل الشهر السابق</div>
                       <strong style={{ fontSize: '0.95rem' }}>
@@ -687,7 +687,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                   <h4 style={{ margin: '0 0 0.7rem 0', fontSize: '0.95rem', fontWeight: 800 }}>
                     المستحقات، الزكاة، وكفاءة التشغيل
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', fontSize: '0.82rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.6rem', fontSize: '0.82rem' }}>
                     <div style={{ background: '#fffbeb', padding: '0.6rem', borderRadius: '8px' }}>
                       <div style={{ color: '#92400e' }}>أقساط أجهزة متبقية (نشطة)</div>
                       <strong style={{ fontSize: '0.95rem', color: '#b45309' }}>
@@ -808,7 +808,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                   gap: '0.9rem',
                 }}
               >

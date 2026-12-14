@@ -886,3 +886,39 @@
   color: #ffffff !important;
   cursor: pointer !important;
 }
+
+@media (max-width: 768px) {
+  .doctor-shift-control-bar {
+    padding: 12px 12px !important;
+    gap: 10px !important;
+  }
+  .doctor-shift-control-bar .dsb-status-group,
+  .doctor-shift-control-bar .dsb-actions-group {
+    width: 100% !important;
+  }
+  .doctor-shift-control-bar .dsb-status-pill,
+  .doctor-shift-control-bar .dsb-drift-btn,
+  .doctor-shift-control-bar .dsb-status-done,
+  .doctor-shift-control-bar .dsb-btn-primary,
+  .doctor-shift-control-bar .dsb-btn-secondary,
+  .doctor-shift-control-bar .dsb-btn-warning,
+  .doctor-shift-control-bar .dsb-btn-pause,
+  .doctor-shift-control-bar .dsb-btn-danger-ghost {
+    white-space: normal !important;
+    text-align: center !important;
+    justify-content: center !important;
+    max-width: 100% !important;
+    padding: 8px 12px !important;
+    min-height: 44px !important;
+  }
+  .doctor-shift-control-bar .dsb-actions-group > button {
+    flex: 1 1 auto !important;
+  }
+  .doctor-shift-control-bar .dsb-drift-wrap {
+    width: 100% !important;
+  }
+  .doctor-shift-control-bar .dsb-drift-btn {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+}

@@ -1,6 +1,6 @@
 // Future Center Clinic PWA Service Worker
-// v3: bumped so every browser drops the v2 cache, which could hold stale source modules.
-const CACHE_NAME = 'future-center-pwa-v3';
+// v4: bumped so every browser drops the v3 cache and receives self-hosted Tajawal fonts and mobile layout fixes.
+const CACHE_NAME = 'future-center-pwa-v4';
 // On the local dev server, Vite serves live source modules (/src/…, /@vite/…). Caching
 // them would show yesterday's code after an edit, so in dev only push notifications run here.
 const IS_LOCAL_DEV = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
@@ -15,7 +15,12 @@ const STATIC_ASSETS = [
   '/assets/Alexandria.ttf',
   '/assets/Plex-Regular.ttf',
   '/assets/Plex-Medium.ttf',
-  '/assets/Plex-Bold.ttf'
+  '/assets/Plex-Bold.ttf',
+  '/assets/Tajawal-arabic-400.woff2',
+  '/assets/Tajawal-arabic-500.woff2',
+  '/assets/Tajawal-arabic-700.woff2',
+  '/assets/Tajawal-arabic-800.woff2',
+  '/assets/Tajawal-arabic-900.woff2'
 ];
 
 self.addEventListener('install', (event) => {

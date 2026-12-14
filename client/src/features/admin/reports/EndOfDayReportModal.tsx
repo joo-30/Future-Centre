@@ -161,8 +161,8 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ minWidth: '150px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <div style={{ minWidth: '140px', flex: '1 1 140px' }}>
               <DatePicker value={selectedDate} onChange={setSelectedDate} />
             </div>
 

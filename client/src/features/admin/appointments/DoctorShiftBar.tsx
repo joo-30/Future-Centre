@@ -218,7 +218,7 @@ export function DoctorShiftBar({
             </button>
 
             {showDriftBreakdown && (
-              <div className="absolute left-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 text-xs text-slate-700 space-y-2">
+              <div className="absolute right-0 sm:right-auto sm:left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 text-xs text-slate-700 space-y-2">
                 <div className="font-bold border-b pb-1.5 text-slate-900 flex justify-between">
                   <span>محرك الانحراف الزمني (Drift Engine)</span>
                   <span className="text-slate-500">{drift.status}</span>

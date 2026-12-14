@@ -2232,7 +2232,7 @@ select.input:hover:not(:disabled) {
 /* Prescriptions Grid */
 .ppf-prescriptions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
 
@@ -4948,6 +4948,7 @@ select.input:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 5px;
+  flex-wrap: wrap;
 }
 
 .cgc-preset-btn {
@@ -7315,7 +7316,22 @@ input.search-pill-input:focus,
 }
 
 /* Universal Centered Modal DatePicker on Mobile (< 768px or .is-mobile-dialog) */
-.custom-datepicker-popup.is-mobile-dialog,
+.custom-datepicker-popup.is-mobile-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(340px, calc(100vw - 20px)) !important;
+  max-width: calc(100vw - 20px) !important;
+  margin: 0 !important;
+  z-index: 999999 !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 20px !important;
+  box-sizing: border-box !important;
+}
+
 @media (max-width: 768px) {
   .custom-datepicker-popup,
   .custom-datepicker-popup.align-left,
@@ -7472,5 +7488,114 @@ input.search-pill-input:focus,
     min-height: 44px !important;
     justify-content: center !important;
     box-sizing: border-box !important;
+  }
+
+  /* Admin Capacity Page & Specific Date Customizer Mobile Fixes */
+  .clinic-general-capacity-bar {
+    padding: 12px 14px;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .cgc-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cgc-right > div {
+    flex-wrap: wrap;
+  }
+  .capacity-date-picker-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+  .specific-date-customizer-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .sdc-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .sdc-status-group {
+    align-items: flex-start;
+  }
+  .sdc-metrics-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .sdc-controls-wrap {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+  .sdc-stepper-row {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .sdc-stepper-display {
+    min-width: 0;
+    flex: 1;
+  }
+  .sdc-actions-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .sdc-btn-save,
+  .sdc-btn-reset {
+    width: 100%;
+    justify-content: center;
+  }
+  .custom-dates-list-card {
+    padding: 14px;
+  }
+  .cdl-items-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .cdl-item-chip {
+    width: 100%;
+    justify-content: space-between;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .capacity-analytics-container {
+    padding: 16px 14px;
+    border-radius: 16px;
+    gap: 14px;
+    min-width: 0;
+  }
+  .cac-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .cac-global-badge {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .cac-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .cac-chart-card {
+    padding: 14px 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cac-kpi-grid,
+  .sdc-metrics-row {
+    grid-template-columns: 1fr;
+  }
+  .sdc-stepper-num {
+    font-size: 26px;
   }
 }

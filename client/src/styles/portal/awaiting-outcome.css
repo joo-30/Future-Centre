@@ -832,7 +832,7 @@
   }
 
   .awaiting-cards-list {
-    padding: 12px 16px;
+    padding: 10px 10px;
   }
 
   .awaiting-card-grid {
@@ -1486,13 +1486,71 @@
 }
 
 @media (max-width: 760px) {
-  .today-agenda-header {
+  .today-agenda-panel,
+  .awaiting-outcome-panel,
+  .appointments-list-panel {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 16px;
+  }
+
+  .today-agenda-header,
+  .awaiting-panel-header {
     flex-direction: column;
-    padding: 16px;
+    padding: 14px 12px 10px;
+    gap: 10px;
+  }
+
+  .today-agenda-icon-box,
+  .awaiting-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .today-agenda-title-row h2,
+  .awaiting-title-row h2 {
+    font-size: 16.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  .awaiting-filter-tabs-bar {
+    padding: 10px 12px;
+  }
+
+  .awaiting-tabs-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .awaiting-tab-pill {
+    justify-content: space-between;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: normal;
   }
 
   .today-agenda-cards-list {
-    padding: 12px 16px;
+    padding: 10px 10px;
+  }
+
+  .today-agenda-card-item,
+  .awaiting-card-item {
+    padding: 12px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .today-agenda-patient-name,
+  .today-agenda-service-title,
+  .awaiting-patient-name,
+  .awaiting-service-name {
+    white-space: normal;
+    word-break: break-word;
   }
 
   .today-agenda-card-grid {
@@ -1929,7 +1987,7 @@
   /* Status tabs: a tidy two-column grid instead of a ragged stack. */
   .appointments-list-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
   .appointments-list-tabs .awaiting-tab-pill {
@@ -1949,5 +2007,59 @@
     flex: 1 1 auto;
     justify-content: center;
     min-height: 44px;
+  }
+
+  .today-chamber-hero-card {
+    border-radius: 16px;
+  }
+
+  .today-chamber-header-row {
+    padding: 14px 12px;
+    gap: 12px;
+  }
+
+  .today-chamber-tools-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .today-nav-cluster {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .btn-today-nav {
+    padding: 6px 8px;
+    font-size: 12px;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .btn-today-collapse-toggle {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+
+  .today-chamber-capacity-inline {
+    flex-wrap: wrap;
+  }
+
+  .today-agenda-identity-cell,
+  .awaiting-identity-cell {
+    min-width: 0;
+  }
+
+  .today-agenda-actions-group {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .btn-today-agenda-action {
+    min-height: 44px;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
   }
 }

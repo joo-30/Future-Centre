@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { ArticleModel } from './models/article.model.js';
+import { Audit } from './models/audit.model.js';
 import { Clinic } from './models/clinic.model.js';
 import { ServiceModel } from './models/service.model.js';
 import { DEFAULT_STORIES, StoryModel } from './models/story.model.js';
@@ -190,7 +191,24 @@ export async function seed() {
         },
         { upsert: true, timestamps: false, session },
       );
-      if (!clinic.upsertedCount) return;
+      if (!clinic.upsertedCount) {
+        // Backfill the built-in followup service on pre-existing installations unless an admin explicitly deleted it.
+        const followupService = services.find((s) => s.id === 'followup');
+        if (
+          followupService &&
+          !(await ServiceModel.exists({
+            $or: [{ id: 'followup' }, { slug: followupService.slug }],
+          }).session(session)) &&
+          !(await Audit.exists({ action: 'service.delete', target: 'followup' }).session(session))
+        ) {
+          await ServiceModel.updateOne(
+            { id: followupService.id },
+            { $setOnInsert: followupService },
+            { upsert: true, session },
+          );
+        }
+        return;
+      }
       for (const service of services)
         await ServiceModel.updateOne(
           { id: service.id },

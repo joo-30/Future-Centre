@@ -825,6 +825,7 @@ export function AdminAnalytics() {
                         style={{ cursor: 'pointer', transition: 'all 0.18s ease' }}
                         onMouseEnter={() => setHoveredPointIndex(idx)}
                         onMouseLeave={() => setHoveredPointIndex(null)}
+                        onClick={() => setHoveredPointIndex(hoveredPointIndex === idx ? null : idx)}
                       />
                     </g>
                   ))}
@@ -839,22 +840,33 @@ export function AdminAnalytics() {
 
                 {/* X-Axis Day Labels */}
                 <div className="spline-x-axis-labels">
-                  {splinePoints.map((p, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={`spline-x-label ${hoveredPointIndex === idx ? 'is-hovered' : ''}`}
-                      onMouseEnter={() => setHoveredPointIndex(idx)}
-                      onMouseLeave={() => setHoveredPointIndex(null)}
-                      style={{
-                        position: 'absolute',
-                        left: `${(p.x / chartW) * 100}%`,
-                        transform: 'translateX(-50%)',
-                      }}
-                    >
-                      {p.day.shortLabel}
-                    </button>
-                  ))}
+                  {splinePoints.map((p, idx) => {
+                    const labelStep =
+                      splinePoints.length > 18 ? 5 : splinePoints.length > 10 ? 3 : 1;
+                    const isVisible =
+                      idx === 0 ||
+                      idx === splinePoints.length - 1 ||
+                      idx % labelStep === 0 ||
+                      hoveredPointIndex === idx;
+                    if (!isVisible) return null;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={`spline-x-label ${hoveredPointIndex === idx ? 'is-hovered' : ''}`}
+                        onMouseEnter={() => setHoveredPointIndex(idx)}
+                        onMouseLeave={() => setHoveredPointIndex(null)}
+                        onClick={() => setHoveredPointIndex(hoveredPointIndex === idx ? null : idx)}
+                        style={{
+                          position: 'absolute',
+                          left: `${(p.x / chartW) * 100}%`,
+                          transform: 'translateX(-50%)',
+                        }}
+                      >
+                        {p.day.shortLabel}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Interactive Tooltip Card */}
@@ -863,7 +875,7 @@ export function AdminAnalytics() {
                     className="spline-tooltip"
                     style={{
                       position: 'absolute',
-                      left: `${(splinePoints[hoveredPointIndex].x / chartW) * 100}%`,
+                      left: `${Math.min(82, Math.max(18, (splinePoints[hoveredPointIndex].x / chartW) * 100))}%`,
                       top: `${Math.max(10, splinePoints[hoveredPointIndex].y - 50)}px`,
                       transform: 'translate(-50%, -100%)',
                     }}

@@ -1544,6 +1544,47 @@
   .ds-dossier-metrics-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+  .ds-v2-header-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ds-v2-header-actions > button {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    justify-content: center;
+    text-align: center;
+  }
+  .ds-v2-header-actions > .ds-btn-main {
+    grid-column: 1 / -1;
+  }
+  .ds-overflow-popover {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 36px);
+  }
+  .ds-dossier-nav-tabs {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ds-dossier-nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .ds-dossier-nav-tab {
+    flex-shrink: 0;
+  }
+  .ds-session-timeline-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .ds-session-left-financial {
+    align-items: flex-start;
+  }
 }
 
 .ds-dossier-metric-card {

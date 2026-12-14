@@ -534,7 +534,7 @@ export function AdminStories() {
             fontSize: '14.5px',
             fontWeight: 800,
             direction: 'rtl',
-            minWidth: '320px',
+            minWidth: 'min(320px, calc(100vw - 24px))',
             maxWidth: '90vw',
             justifyContent: 'space-between',
             backdropFilter: 'blur(8px)',
@@ -2158,7 +2158,7 @@ export function AdminStories() {
                     <div
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
                         gap: '20px',
                       }}
                     >

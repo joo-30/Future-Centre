@@ -128,7 +128,7 @@ export function AdminLayout() {
   useEffect(() => {
     if (!open) return;
     closeButton.current?.focus();
-    const media = window.matchMedia('(max-width: 760px)');
+    const media = window.matchMedia('(max-width: 1024px)');
     const onResize = () => {
       if (!media.matches) setOpen(false);
     };

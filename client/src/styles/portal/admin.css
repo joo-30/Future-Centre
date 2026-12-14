@@ -8095,6 +8095,7 @@ input.rx-num-input,
     display: block;
     width: 100%;
     min-height: 100dvh;
+    overflow-x: clip;
   }
   .console-sidebar {
     position: fixed;
@@ -8128,6 +8129,14 @@ input.rx-num-input,
     margin-inline-start: 0 !important;
     width: 100% !important;
     min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+  .console-content {
+    padding: 24px 18px 45px !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: clip !important;
   }
   .console-mobile {
     display: inline-flex !important;
@@ -8151,9 +8160,6 @@ input.rx-num-input,
   }
   .console-topbar-actions {
     gap: 10px;
-  }
-  .console-content {
-    padding: 24px 18px 45px !important;
   }
   .console-stats {
     grid-template-columns: repeat(2, 1fr) !important;
@@ -8187,10 +8193,12 @@ input.rx-num-input,
     align-items: center;
     gap: 8px;
     min-width: 0;
-    flex-shrink: 1;
+    flex: 1 1 auto;
     font-size: 14px;
   }
   .console-topbar > .row span {
+    min-width: 0;
+    display: block;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -8444,8 +8452,8 @@ input.rx-num-input,
     grid-template-columns: 1fr !important;
   }
   .appointment-review {
-    width: 100vw !important;
-    max-width: 100vw !important;
+    width: 100% !important;
+    max-width: 100% !important;
     border-radius: 0 !important;
     padding: 20px 16px 40px !important;
   }
@@ -9510,8 +9518,8 @@ input.rx-num-input,
 }
 @media (max-width: 768px) {
   .patient-history-drawer {
-    width: 100vw !important;
-    max-width: 100vw !important;
+    width: 100% !important;
+    max-width: 100% !important;
     right: 0 !important;
     left: 0 !important;
     border-left: none !important;

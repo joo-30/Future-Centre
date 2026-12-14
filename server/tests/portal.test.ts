@@ -569,4 +569,18 @@ describe('authenticated patient and administrative workflows', () => {
       (await post(request.agent(app), '/api/auth/quick-login', { role: 'admin' })).status,
     ).toBe(404);
   });
+
+  it('backfills followup service on pre-existing clinics unless explicitly deleted by admin', async () => {
+    await ServiceModel.deleteOne({ id: 'followup' });
+    await seed();
+    const backfilled = await ServiceModel.findOne({ id: 'followup' }).lean();
+    expect(backfilled?.id).toBe('followup');
+
+    const admin = await administrator();
+    expect((await admin.delete('/api/admin/services/followup').set('X-FC-Request', '1')).status).toBe(
+      200,
+    );
+    await seed();
+    expect(await ServiceModel.findOne({ id: 'followup' }).lean()).toBeNull();
+  });
 });
