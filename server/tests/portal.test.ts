@@ -450,11 +450,17 @@ describe('authenticated patient and administrative workflows', () => {
   it('publishes independently uploaded before and after image references and allows clearing them', async () => {
     const agent = await administrator();
     const story = {
-      name: 'حالة اختبار', title: 'تجربة اختبار الصور', category: 'تغذية',
-      weightLostKg: 1, durationText: 'شهر', programTitle: 'برنامج اختبار',
+      name: 'حالة اختبار',
+      title: 'تجربة اختبار الصور',
+      category: 'تغذية',
+      weightLostKg: 1,
+      durationText: 'شهر',
+      programTitle: 'برنامج اختبار',
       quote: 'نص للمعاينة والاختبار فقط.',
-      storyType: 'transformation', published: true,
-      beforeImageUrl: '/stories/before-test.webp', afterImageUrl: '/stories/after-test.webp',
+      storyType: 'transformation',
+      published: true,
+      beforeImageUrl: '/stories/before-test.webp',
+      afterImageUrl: '/stories/after-test.webp',
     };
     const created = await post(agent, '/api/admin/stories', story);
     expect(created.status).toBe(201);
@@ -467,9 +473,17 @@ describe('authenticated patient and administrative workflows', () => {
       beforeImageUrl: story.beforeImageUrl,
       afterImageUrl: story.afterImageUrl,
     });
-    expect((await agent.put('/api/admin/stories/' + id).set('X-FC-Request', '1').send({
-      beforeImageUrl: '', afterImageUrl: '',
-    })).status).toBe(200);
+    expect(
+      (
+        await agent
+          .put('/api/admin/stories/' + id)
+          .set('X-FC-Request', '1')
+          .send({
+            beforeImageUrl: '',
+            afterImageUrl: '',
+          })
+      ).status,
+    ).toBe(200);
     expect(await readPublic()).not.toHaveProperty('beforeImageUrl');
     expect(await readPublic()).not.toHaveProperty('afterImageUrl');
   });

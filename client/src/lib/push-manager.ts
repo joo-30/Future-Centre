@@ -13,11 +13,7 @@ function urlB64ToUint8Array(base64String: string): Uint8Array {
 
 export function isPushSupported(): boolean {
   if (typeof window === 'undefined') return false;
-  return (
-    'serviceWorker' in navigator &&
-    'PushManager' in window &&
-    'Notification' in window
-  );
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
 export function getPushPermission(): NotificationPermission {

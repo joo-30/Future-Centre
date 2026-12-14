@@ -179,7 +179,10 @@ const newVisualSection = `.access-visual {
   max-width: 540px;
 }`;
 
-css = css.replace(oldVisualSection.replace(/\r?\n/g, '\r\n'), newVisualSection.replace(/\n/g, '\r\n'));
+css = css.replace(
+  oldVisualSection.replace(/\r?\n/g, '\r\n'),
+  newVisualSection.replace(/\n/g, '\r\n'),
+);
 fs.writeFileSync('client/src/styles/portal/auth.css', css, 'utf8');
 
 console.log('Successfully polished desktop visual showcase nesting and styles!');

@@ -181,7 +181,8 @@ export function SubscriptionEditor({
         <div className="sub-banner-text">
           <strong>إدارة باقات المتابعة وكورسات العيادة</strong>
           <p>
-            تتيح لكِ تسجيل اشتراك المريض في باقة دايت (مثل 4 جلسات شهرياً)، لتتبع الحضور والجلسات المتبقية وتاريخ الانتهاء تلقائياً عبر تطبيقه.
+            تتيح لكِ تسجيل اشتراك المريض في باقة دايت (مثل 4 جلسات شهرياً)، لتتبع الحضور والجلسات
+            المتبقية وتاريخ الانتهاء تلقائياً عبر تطبيقه.
           </p>
         </div>
       </div>
@@ -208,7 +209,9 @@ export function SubscriptionEditor({
                 </div>
 
                 <div className="sub-patient-meta-cluster">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                  >
                     <strong className="sub-patient-name-title">{selectedPatient.name}</strong>
                     {selectedPatient.fileNumber ? (
                       <span className="sub-patient-file-pill" title="رقم الملف الطبي">
@@ -245,7 +248,10 @@ export function SubscriptionEditor({
               </span>
               {phone.trim() && (
                 <a
-                  href={whatsappUrl(phone, `أهلاً بكِ ${selectedPatient.name} في مركز المستقبل، بخصوص اشتراككِ...`)}
+                  href={whatsappUrl(
+                    phone,
+                    `أهلاً بكِ ${selectedPatient.name} في مركز المستقبل، بخصوص اشتراككِ...`,
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="sub-patient-whatsapp-link"
@@ -444,8 +450,8 @@ export function SubscriptionEditor({
                   progressPercent === 100
                     ? '#6366f1'
                     : progressPercent > 70
-                    ? '#063e32'
-                    : '#10b981',
+                      ? '#063e32'
+                      : '#10b981',
               }}
             />
           </div>
@@ -500,7 +506,9 @@ export function SubscriptionEditor({
               <Calendar size={18} />
               <span>مدة الصلاحية والرسوم</span>
             </span>
-            <span className="sub-section-hint">تحديد تاريخ البداية والنهاية وقيمة الاشتراك المعتمدة</span>
+            <span className="sub-section-hint">
+              تحديد تاريخ البداية والنهاية وقيمة الاشتراك المعتمدة
+            </span>
           </div>
 
           <div className="sub-quick-duration-strip">
@@ -542,12 +550,7 @@ export function SubscriptionEditor({
           </div>
           <div className="sub-input-wrap">
             <label>تاريخ نهاية الاشتراك (الصلاحية)</label>
-            <DatePicker
-              name="endDate"
-              value={endDate}
-              onChange={setEndDate}
-              required
-            />
+            <DatePicker name="endDate" value={endDate} onChange={setEndDate} required />
           </div>
         </div>
 
@@ -586,8 +589,17 @@ export function SubscriptionEditor({
         </div>
 
         <div className="sub-app-card-mockup">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>برنامجك مع المركز</span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 6,
+            }}
+          >
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>
+              برنامجك مع المركز
+            </span>
             <span
               style={{
                 fontSize: '11px',
@@ -606,17 +618,41 @@ export function SubscriptionEditor({
             {activeProgObj?.title || 'برنامج متابعة العيادة'}
           </h4>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: 6 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '12.5px',
+              marginBottom: 6,
+            }}
+          >
             <span style={{ fontWeight: 800, color: '#063e32' }}>
-              {remainingSessions} جلسات متبقية <small style={{ color: '#64748b' }}>من أصل {sessionsTotal}</small>
+              {remainingSessions} جلسات متبقية{' '}
+              <small style={{ color: '#64748b' }}>من أصل {sessionsTotal}</small>
             </span>
             <span style={{ color: '#64748b', fontSize: '11.5px' }}>
-              {dateLabel(startDate, { day: 'numeric', month: 'short' })} — {dateLabel(endDate, { day: 'numeric', month: 'short', year: 'numeric' })}
+              {dateLabel(startDate, { day: 'numeric', month: 'short' })} —{' '}
+              {dateLabel(endDate, { day: 'numeric', month: 'short', year: 'numeric' })}
             </span>
           </div>
 
-          <div style={{ width: '100%', height: '7px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
-            <div style={{ width: `${progressPercent}%`, height: '100%', background: '#063e32', borderRadius: '999px' }} />
+          <div
+            style={{
+              width: '100%',
+              height: '7px',
+              background: '#e2e8f0',
+              borderRadius: '999px',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${progressPercent}%`,
+                height: '100%',
+                background: '#063e32',
+                borderRadius: '999px',
+              }}
+            />
           </div>
         </div>
       </div>
@@ -662,7 +698,13 @@ export function SubscriptionEditor({
 
           <button type="submit" className="sub-btn-save" disabled={busy}>
             <CheckCircle2 size={18} />
-            <span>{busy ? 'جارِ الحفظ...' : isEditing ? 'حفظ تعديلات الاشتراك' : 'اعتماد وتسجيل الاشتراك'}</span>
+            <span>
+              {busy
+                ? 'جارِ الحفظ...'
+                : isEditing
+                  ? 'حفظ تعديلات الاشتراك'
+                  : 'اعتماد وتسجيل الاشتراك'}
+            </span>
           </button>
         </div>
       )}

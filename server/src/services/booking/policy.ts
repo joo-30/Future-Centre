@@ -54,7 +54,7 @@ export function slotPolicy(
   time: string,
   duration: number,
   now = DateTime.now(),
-  options?: { allowPast?: boolean; allowClosedDay?: boolean },
+  options?: { allowPast?: boolean; allowClosedDay?: boolean; allowAfterHours?: boolean },
 ): { ok: boolean; reason: Availability['slots'][number]['reason'] } {
   const day = DateTime.fromISO(date, { zone: clinic.timezone });
   const today = now.setZone(clinic.timezone).startOf('day');
@@ -70,7 +70,7 @@ export function slotPolicy(
     if (!options?.allowClosedDay) return { ok: false, reason: 'blocked' };
     return { ok: true, reason: 'available' };
   }
-  if (start < minutes(hours.start) || end > minutes(hours.end))
+  if (!options?.allowAfterHours && (start < minutes(hours.start) || end > minutes(hours.end)))
     return { ok: false, reason: 'blocked' };
   if (
     hours.breaks.some((b) => overlap(start, end, minutes(b.start), minutes(b.end))) ||
@@ -87,15 +87,17 @@ type LimitClinic = Pick<ClinicRecord, 'dailyLimit' | 'timezone'>;
 /** Patients allowed on `date`: date override, then weekday limit, then the default. */
 export function resolveDayLimit(clinic: LimitClinic, date: string): number {
   const limits = clinic.dailyLimit;
-  if (!limits) return 12;
-  const weekday = String(DateTime.fromISO(date, { zone: clinic.timezone || 'Africa/Cairo' }).weekday);
+  if (!limits) return 20;
+  const weekday = String(
+    DateTime.fromISO(date, { zone: clinic.timezone || 'Africa/Cairo' }).weekday,
+  );
   const read = (source: unknown, key: string) =>
     source instanceof Map ? source.get(key) : (source as Record<string, number> | undefined)?.[key];
   return (
     Number(read(limits.dateOverrides, date)) ||
     Number(read(limits.weekdayLimits, weekday)) ||
     Number(limits.maxPatients) ||
-    12
+    20
   );
 }
 
@@ -117,7 +119,8 @@ export function dayTurnGrid(
 ): { grid: TurnSlot[]; pace: number; hours: DayHours | null } {
   const day = DateTime.fromISO(date, { zone: clinic.timezone || 'Africa/Cairo' });
   let hours = clinic.hours.find((h) => h.weekday === day.weekday) || null;
-  if (!hours?.open) hours = options?.allowClosedDay ? clinic.hours.find((h) => h.open) || null : null;
+  if (!hours?.open)
+    hours = options?.allowClosedDay ? clinic.hours.find((h) => h.open) || null : null;
   if (!hours) return { grid: [], pace: 0, hours: null };
   const limit = resolveDayLimit(clinic, date);
   return { grid: buildTurnGrid(hours, limit), pace: turnPaceMinutes(hours, limit), hours };

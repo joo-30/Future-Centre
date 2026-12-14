@@ -30,6 +30,20 @@ export const staffRoles = ['admin', 'doctor', 'receptionist'] as const;
 export type StaffRole = (typeof staffRoles)[number];
 export type UserRole = 'patient' | StaffRole;
 
+export function isStaffRole(role?: string | null): role is StaffRole {
+  return role === 'admin' || role === 'doctor' || role === 'receptionist';
+}
+
+/** Director / Dr. Rana private management roles with unrestricted dashboard access. */
+export function isDirectorRole(role?: string | null): boolean {
+  return role === 'admin' || role === 'doctor';
+}
+
+/** Clinic administration / reception staff role with scoped operational access. */
+export function isClinicAdminRole(role?: string | null): boolean {
+  return role === 'receptionist';
+}
+
 export interface UserPublic {
   id: string;
   fileNumber?: number;

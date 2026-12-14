@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -10,7 +11,7 @@ async function main() {
     viewport: { width: 320, height: 750 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
   });
 
   await page.goto('http://127.0.0.1:5176/login');
@@ -22,7 +23,7 @@ async function main() {
 
   // Click on "الروشتات والأنظمة الغذائية" tab
   const rxTab = page.locator('.patient-console-tabs button:has-text("الروشتات")');
-  if (await rxTab.count() > 0) {
+  if ((await rxTab.count()) > 0) {
     await rxTab.click();
     await page.waitForTimeout(800);
   }
@@ -32,7 +33,7 @@ async function main() {
     const card = document.querySelector('.inbody-record-card');
     if (!card) return 'No card found';
     const actions = card.querySelector('.inbody-card-actions');
-    const buttons = Array.from(actions ? actions.querySelectorAll('button, a') : []).map(b => {
+    const buttons = Array.from(actions ? actions.querySelectorAll('button, a') : []).map((b) => {
       const r = b.getBoundingClientRect();
       const cs = getComputedStyle(b);
       return {
@@ -55,9 +56,9 @@ async function main() {
         width: Math.round(cardRect.width),
         left: Math.round(cardRect.left),
         right: Math.round(cardRect.right),
-        scrollWidth: card.scrollWidth
+        scrollWidth: card.scrollWidth,
       },
-      buttons
+      buttons,
     };
   });
 

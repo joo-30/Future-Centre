@@ -15,7 +15,9 @@ async function verifyModals() {
   await card3.scrollIntoViewIfNeeded();
   await card3.click();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_safia_modal.png' });
+  await page.screenshot({
+    path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_safia_modal.png',
+  });
   console.log('Saved Safia modal verification');
 
   // Close modal by clicking close button or pressing Escape
@@ -27,7 +29,9 @@ async function verifyModals() {
   await card1.scrollIntoViewIfNeeded();
   await card1.click();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_nada_modal.png' });
+  await page.screenshot({
+    path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_nada_modal.png',
+  });
   console.log('Saved Nada modal verification');
 
   await page.keyboard.press('Escape');
@@ -38,7 +42,9 @@ async function verifyModals() {
   await card2.scrollIntoViewIfNeeded();
   await card2.click();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_sameh_modal.png' });
+  await page.screenshot({
+    path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_sameh_modal.png',
+  });
   console.log('Saved Sameh modal verification');
 
   await browser.close();

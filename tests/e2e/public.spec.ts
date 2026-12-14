@@ -47,13 +47,16 @@ test('guest booking on mobile persists and supports safe tracking and cancellati
   page,
   request,
 }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/booking');
   await expect(page.locator('.booking-day-card, .days .day').first()).toBeVisible();
   let chosen = false;
   for (let i = 0; i < (await page.locator('.booking-day-card, .days .day').count()); i++) {
     const day = page.locator('.booking-day-card, .days .day').nth(i);
-    if ((await day.textContent())?.includes('مغلق') || (await day.textContent())?.includes('عطلة')) continue;
+    if ((await day.textContent())?.includes('مغلق') || (await day.textContent())?.includes('عطلة'))
+      continue;
     await day.click();
     await expect(page.locator('.slot-area')).not.toHaveAttribute('aria-busy', 'true');
     await page.waitForTimeout(180);
@@ -72,14 +75,21 @@ test('guest booking on mobile persists and supports safe tracking and cancellati
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'إرسال طلب الموعد', exact: true }).click();
   await expect(page).toHaveURL(/\/booking\/track#/);
-  await expect(page.getByRole('heading', { name: 'طلبك تحت المراجعة.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /طلبكِ محفوظ وبانتظار اعتماد المركز/ }),
+  ).toBeVisible();
   const privateUrl = page.url();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'طلبك تحت المراجعة.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /طلبكِ محفوظ وبانتظار اعتماد المركز/ }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'إلغاء الموعد', exact: true }).click();
   await page.getByRole('button', { name: 'نعم، إلغاء الموعد' }).click();
-  await expect(page.getByRole('heading', { name: 'ملغي', exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'تم إلغاء طلب الموعد بنجاح', exact: true }),
+  ).toBeVisible();
   expect(page.url()).toBe(privateUrl);
+  expect(pageErrors).toEqual([]);
 });
 test('all key page compositions fit desktop/tablet/older-phone widths', async ({ page }) => {
   for (const width of [1440, 1024, 768, 640, 430, 390, 360]) {

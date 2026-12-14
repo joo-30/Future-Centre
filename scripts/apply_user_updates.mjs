@@ -91,7 +91,10 @@ fs.writeFileSync(bookingCssPath, bookingCss, 'utf8');
 console.log('1. Updated booking.css with expanded width and 3-column service grid on laptop!');
 
 // 2. Update SuccessStoriesSection.tsx
-const storiesComponentPath = path.join(projectRoot, 'client/src/features/home/components/SuccessStoriesSection.tsx');
+const storiesComponentPath = path.join(
+  projectRoot,
+  'client/src/features/home/components/SuccessStoriesSection.tsx',
+);
 let storiesComponent = fs.readFileSync(storiesComponentPath, 'utf8');
 
 // Ensure MessageCircle and ShieldCheck are imported
@@ -168,7 +171,7 @@ if (normComp.includes(normOld)) {
 storiesComponent = fs.readFileSync(storiesComponentPath, 'utf8');
 storiesComponent = storiesComponent.replace(
   `title: r.name,\n                    subtitle: r.title,`,
-  `title: r.title,\n                    subtitle: 'محادثة موثقة عبر واتساب المركز الرسمي (خصوصية الحالة محفوظة 🔒)',`
+  `title: r.title,\n                    subtitle: 'محادثة موثقة عبر واتساب المركز الرسمي (خصوصية الحالة محفوظة 🔒)',`,
 );
 fs.writeFileSync(storiesComponentPath, storiesComponent, 'utf8');
 

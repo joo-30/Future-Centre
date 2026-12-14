@@ -40,7 +40,7 @@ export function sereneScrollReveal(
     start?: string;
     ease?: string;
     scale?: number;
-  } = {}
+  } = {},
 ) {
   if (isReducedMotion()) return null;
 

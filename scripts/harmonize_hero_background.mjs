@@ -16,7 +16,7 @@ base = base.replace(
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-}`
+}`,
 );
 
 base = base.replace(
@@ -24,7 +24,7 @@ base = base.replace(
   `.hero-section::before,
 .hero-section::after {
   display: none !important;
-}`
+}`,
 );
 
 fs.writeFileSync(baseCssPath, base, 'utf8');

@@ -1,11 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Clock,
-  Copy,
-  Phone,
-} from 'lucide-react';
+import { Check, CheckCircle2, Clock, Copy, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
 import { Modal } from '../../../components/ui';
 import { dateLabel, timeLabel, whatsappUrl } from '../../../lib/api';
@@ -42,7 +36,7 @@ export function DailyRemindersModal({
     }
   });
 
-  const [customGreeting, setCustomGreeting] = useState('صباح الخير والرشاقة 🌸');
+  const [customGreeting, setCustomGreeting] = useState('صباح الخير  🌸');
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,7 +58,8 @@ export function DailyRemindersModal({
     return todayList.filter((a) => sentRefs[a.reference]).length;
   }, [todayList, sentRefs]);
 
-  const progressPercent = todayList.length > 0 ? Math.round((sentCount / todayList.length) * 100) : 0;
+  const progressPercent =
+    todayList.length > 0 ? Math.round((sentCount / todayList.length) * 100) : 0;
 
   const buildReminderMessage = (a: DailyReminderAppointment) => {
     const firstName = a.name.split(' ')[0] || a.name;
@@ -112,9 +107,13 @@ export function DailyRemindersModal({
                 <Clock size={13} />
                 <span>إرسال تذكيرات الحضور اليومية</span>
               </span>
-              <h3 className="drd-title">جدول مواعيد اليوم • {dateLabel(todayStr, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+              <h3 className="drd-title">
+                جدول مواعيد اليوم •{' '}
+                {dateLabel(todayStr, { weekday: 'long', day: 'numeric', month: 'long' })}
+              </h3>
               <p className="drd-sub">
-                تذكير المرضى بمواعيدهم صباحاً عبر واتساب يقلل الغياب بنسبة 40%+ ويضمن انتظام جدول العيادة.
+                تذكير المرضى بمواعيدهم صباحاً عبر واتساب يقلل الغياب بنسبة 40%+ ويضمن انتظام جدول
+                العيادة.
               </p>
             </div>
 
@@ -150,11 +149,12 @@ export function DailyRemindersModal({
               value={customGreeting}
               onChange={(e) => setCustomGreeting(e.target.value)}
               className="drd-greeting-input"
-              placeholder="مثال: صباح الخير والرشاقة 🌸"
+              placeholder="مثال: صباح الخير  🌸"
             />
           </div>
           <small className="drd-template-hint">
-            💡 يتم تخصيص اسم المريضة، وقت الموعد بالساعة والدقيقة، والخدمة الطبية تلقائياً في كل رسالة.
+            💡 يتم تخصيص اسم المريضة، وقت الموعد بالساعة والدقيقة، والخدمة الطبية تلقائياً في كل
+            رسالة.
           </small>
         </div>
 
@@ -177,9 +177,7 @@ export function DailyRemindersModal({
                   className={`drd-patient-card ${isSent ? 'is-sent-done' : ''}`}
                 >
                   <div className="drd-card-main">
-                    <div className="drd-card-num-avatar">
-                      {idx + 1}
-                    </div>
+                    <div className="drd-card-num-avatar">{idx + 1}</div>
 
                     <div className="drd-card-patient-info">
                       <div className="drd-name-row">

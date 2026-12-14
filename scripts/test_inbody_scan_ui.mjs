@@ -20,8 +20,10 @@ async function testScanUI() {
   await page.waitForTimeout(1500);
 
   // Click "فحص InBody جديد" or open inbody modal
-  const newInbodyBtn = page.locator('button:has-text("تسجيل فحص InBody"), button:has-text("فحص InBody")').first();
-  if (await newInbodyBtn.count() > 0) {
+  const newInbodyBtn = page
+    .locator('button:has-text("تسجيل فحص InBody"), button:has-text("فحص InBody")')
+    .first();
+  if ((await newInbodyBtn.count()) > 0) {
     await newInbodyBtn.click();
     await page.waitForTimeout(1500);
 

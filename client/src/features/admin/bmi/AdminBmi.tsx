@@ -1,12 +1,4 @@
-import {
-  Activity,
-  Droplets,
-  Flame,
-  FolderHeart,
-  Printer,
-  Scale,
-  User,
-} from 'lucide-react';
+import { Activity, Droplets, Flame, FolderHeart, Printer, Scale, User } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,10 +6,7 @@ import { Button } from '../../../components/ui';
 import { PatientSearchSelect } from '../../../components/forms/PatientSearchSelect';
 import { adminApi } from '../../../lib/portal-api';
 import { ConsoleTitle } from '../components/ConsoleTitle';
-import {
-  AdminQrScannerModal,
-  type QrScanResult,
-} from '../components/AdminQrScannerModal';
+import { AdminQrScannerModal, type QrScanResult } from '../components/AdminQrScannerModal';
 import {
   DietPrescriptionModal,
   type PrescriptionData,
@@ -101,9 +90,9 @@ export function AdminBmi() {
 
   // Modals
   const [prescriptionModal, setPrescriptionModal] = useState(false);
-  const [prescriptionData, setPrescriptionData] = useState<
-    Partial<PrescriptionData> | undefined
-  >(undefined);
+  const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(
+    undefined,
+  );
   const [scannerOpen, setScannerOpen] = useState(false);
 
   const heightId = useId();
@@ -140,10 +129,10 @@ export function AdminBmi() {
 
     // Find latest InBody or prescription for this patient
     const latestInbody = inbodyQuery.data?.records.find(
-      (r) => r.userId === p.id || r.patientPhone === p.phone
+      (r) => r.userId === p.id || r.patientPhone === p.phone,
     );
     const latestRx = prescriptionsQuery.data?.prescriptions.find(
-      (r) => r.userId === p.id || r.patientPhone === p.phone
+      (r) => r.userId === p.id || r.patientPhone === p.phone,
     );
 
     if (latestInbody && typeof latestInbody.weight === 'number' && latestInbody.weight > 0) {
@@ -171,8 +160,8 @@ export function AdminBmi() {
     // 2. Direct match by phone
     if (result.phone) {
       const cleanPhone = result.phone.replace(/\D/g, '');
-      const p = patientsQuery.data?.patients.find(
-        (x) => x.phone.replace(/\D/g, '').endsWith(cleanPhone.slice(-8))
+      const p = patientsQuery.data?.patients.find((x) =>
+        x.phone.replace(/\D/g, '').endsWith(cleanPhone.slice(-8)),
       );
       if (p) {
         handleSelectPatient(p.id);
@@ -183,14 +172,15 @@ export function AdminBmi() {
     if (result.reference) {
       try {
         const appts = await adminApi.appointments('search=' + encodeURIComponent(result.reference));
-        const found = appts.appointments.find((a) => a.reference === result.reference) || appts.appointments[0];
+        const found =
+          appts.appointments.find((a) => a.reference === result.reference) || appts.appointments[0];
         if (found) {
           if (found.userId) {
             handleSelectPatient(found.userId);
           } else {
             const cleanApptPhone = (found.phone || '').replace(/\D/g, '');
-            const p = patientsQuery.data?.patients.find(
-              (x) => x.phone.replace(/\D/g, '').endsWith(cleanApptPhone.slice(-8))
+            const p = patientsQuery.data?.patients.find((x) =>
+              x.phone.replace(/\D/g, '').endsWith(cleanApptPhone.slice(-8)),
             );
             if (p) handleSelectPatient(p.id);
           }
@@ -201,25 +191,25 @@ export function AdminBmi() {
     }
   };
 
-  const handleNumberInput = (setter: (val: number | '') => void, maxVal?: number) => (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const raw = e.target.value.trim();
-    if (!raw) {
-      setter('');
-      return;
-    }
-    const sanitized = raw.replace(/^0+/, '');
-    if (!sanitized) {
-      setter('');
-      return;
-    }
-    const num = Number(sanitized);
-    if (!isNaN(num)) {
-      if (maxVal && num > maxVal) setter(maxVal);
-      else setter(num);
-    }
-  };
+  const handleNumberInput =
+    (setter: (val: number | '') => void, maxVal?: number) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value.trim();
+      if (!raw) {
+        setter('');
+        return;
+      }
+      const sanitized = raw.replace(/^0+/, '');
+      if (!sanitized) {
+        setter('');
+        return;
+      }
+      const num = Number(sanitized);
+      if (!isNaN(num)) {
+        if (maxVal && num > maxVal) setter(maxVal);
+        else setter(num);
+      }
+    };
 
   const calculations = useMemo(() => {
     const effectiveHeight = typeof height === 'number' && height > 0 ? height : 165;
@@ -246,7 +236,7 @@ export function AdminBmi() {
     const bmr = Math.round(
       gender === 'female'
         ? 10 * effectiveWeight + 6.25 * effectiveHeight - 5 * effectiveAge - 161
-        : 10 * effectiveWeight + 6.25 * effectiveHeight - 5 * effectiveAge + 5
+        : 10 * effectiveWeight + 6.25 * effectiveHeight - 5 * effectiveAge + 5,
     );
 
     // TDEE
@@ -329,7 +319,10 @@ export function AdminBmi() {
             <User size={18} className="bpp-icon" />
             <div>
               <strong className="bpp-title">تحديد المريض (اختياري)</strong>
-              <p className="bpp-desc">اختاري المريض من القائمة أو امسحي كود الـ QR الخاص به بالكاميرا لجلب بياناته تلقائياً</p>
+              <p className="bpp-desc">
+                اختاري المريض من القائمة أو امسحي كود الـ QR الخاص به بالكاميرا لجلب بياناته
+                تلقائياً
+              </p>
             </div>
           </div>
           {selectedPatient && (
@@ -513,9 +506,7 @@ export function AdminBmi() {
                 );
               })}
             </div>
-            <p className="activity-selected-hint">
-              {ACTIVITY_MULTIPLIERS[activity].desc}
-            </p>
+            <p className="activity-selected-hint">{ACTIVITY_MULTIPLIERS[activity].desc}</p>
           </div>
         </div>
 
@@ -631,7 +622,9 @@ export function AdminBmi() {
                   </span>{' '}
                   <small>لتر / يوم</small>
                 </strong>
-                <span className="tile-hint">يعادل {Math.round(calculations.waterLiters / 0.25)} أكواب يومياً</span>
+                <span className="tile-hint">
+                  يعادل {Math.round(calculations.waterLiters / 0.25)} أكواب يومياً
+                </span>
               </div>
             </div>
           </div>
@@ -650,7 +643,7 @@ export function AdminBmi() {
               type="button"
               className="btn lime full bmi-create-rx-btn"
               onClick={handleCreatePrescriptionWithCalculations}
-              >
+            >
               <Printer size={18} className="bmi-btn-icon" />
               <span className="bmi-btn-label">إنشاء وتجهيز روشتة دايت بهذه الحسابات</span>
             </button>

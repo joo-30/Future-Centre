@@ -1,6 +1,11 @@
 @import './base.css';
 @import './desktop.css';
 @import './mobile.css';
+@import './contact.css';
+@import './programs.css';
+@import './program-detail.css';
+@import './about.css';
+@import './articles.css';
 @import './footer.css';
 @import './clinic-intro.css';
 @import './booking-invitation.css';

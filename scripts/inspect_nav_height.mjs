@@ -5,7 +5,7 @@ const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  
+
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
   const adminBtn = await page.$('.quick-login-panel button:has-text("Admin")');
   if (adminBtn) {
@@ -18,7 +18,7 @@ async function main() {
 
   const info = await page.evaluate(() => {
     const items = Array.from(document.querySelectorAll('.console-sidebar nav a'));
-    return items.map(a => {
+    return items.map((a) => {
       const span = a.querySelector('.nav-item-label');
       return {
         text: span?.innerText,

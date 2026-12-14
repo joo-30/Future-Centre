@@ -31,6 +31,21 @@ const casePhotoSets = new Map([
   ['/stories/transformation_safia.jpg', 'safia'],
 ]);
 
+function resolveCaseImages(story: SuccessStory | null | undefined) {
+  const mapped = casePhotoSets.get(story?.detailsImageUrl ?? '');
+  const beforeImage =
+    story?.beforeImageUrl || (mapped ? '/stories/compare-' + mapped + '-before.webp' : undefined);
+  const afterImage =
+    story?.afterImageUrl || (mapped ? '/stories/compare-' + mapped + '-after.webp' : undefined);
+  return { beforeImage, afterImage };
+}
+
+function stripAgeSuffix(name: string | undefined, age?: number): string {
+  if (!name) return '';
+  if (age == null) return name;
+  return name.replace(/\s*(?:\(\s*[0-9٠-٩۰-۹]+\s+سنة\s*\)|[0-9٠-٩۰-۹]+\s+سنة)\s*$/u, '').trim();
+}
+
 function StoryDialog({
   label,
   className,
@@ -179,17 +194,8 @@ export function SuccessStoriesSection() {
   });
 
   const stories = storiesQuery.data?.stories || [];
-  const selectedComparison = casePhotoSets.get(selectedCase?.detailsImageUrl ?? '');
-  const beforeImage = selectedCase?.beforeImageUrl ||
-    (selectedComparison ? '/stories/compare-' + selectedComparison + '-before.webp' : undefined);
-  const afterImage = selectedCase?.afterImageUrl ||
-    (selectedComparison ? '/stories/compare-' + selectedComparison + '-after.webp' : undefined);
-  const selectedCaseName =
-    selectedCase?.age != null
-      ? selectedCase.name
-          .replace(/\s*(?:\(\s*[0-9٠-٩۰-۹]+\s+سنة\s*\)|[0-9٠-٩۰-۹]+\s+سنة)\s*$/u, '')
-          .trim()
-      : selectedCase?.name;
+  const { beforeImage, afterImage } = resolveCaseImages(selectedCase);
+  const selectedCaseName = stripAgeSuffix(selectedCase?.name, selectedCase?.age);
 
   useGSAP(
     () => {
@@ -203,19 +209,22 @@ export function SuccessStoriesSection() {
       for (const [triggerSelector, elements] of groups) {
         const trigger = sectionRef.current.querySelector(triggerSelector);
         if (!trigger) continue;
-        gsap.from(trigger.querySelectorAll(elements), {
-          scrollTrigger: { trigger, start: 'top 88%', once: true },
-          immediateRender: false,
-          opacity: 0.6,
-          y: 16,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: 'power2.out',
-          clearProps: 'opacity,transform',
-        });
+        gsap.fromTo(
+          trigger.querySelectorAll(elements),
+          { opacity: 0, y: 12 },
+          {
+            scrollTrigger: { trigger, start: 'top 92%', once: true },
+            opacity: 1,
+            y: 0,
+            duration: 0.55,
+            stagger: 0.06,
+            ease: 'power3.out',
+            clearProps: 'opacity,transform',
+          },
+        );
       }
     },
-    { scope: sectionRef, dependencies: [stories.length, activeTab], revertOnUpdate: true },
+    { scope: sectionRef, dependencies: [stories.length > 0], revertOnUpdate: true },
   );
 
   const transformations = useMemo(
@@ -335,75 +344,91 @@ export function SuccessStoriesSection() {
           </div>
 
           <div className="transformations-grid">
-            {transformations.map((c) => (
-              <div
-                key={c.id}
-                className="transform-card-compact"
-                onClick={() => setSelectedCase(c)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedCase(c);
-                  }
-                }}
-              >
-                {/* Visual Cover in Unified Brand Identity */}
-                <div className="tc-cover-wrap">
-                  <img
-                    src="/stories/results-cover.webp"
-                    alt=""
-                    className="tc-cover-img"
-                    width="1440"
-                    height="758"
-                    loading="lazy"
-                  />
-                  <div className="tc-cover-hover-overlay">
-                    <span className="tc-hover-badge">
-                      <ZoomIn size={15} />
-                      <span>عرض صور قبل وبعد</span>
-                    </span>
-                  </div>
-                </div>
+            {transformations.map((c) => {
+              const cleanName = stripAgeSuffix(c.name, c.age);
 
-                {/* Compact Card Body */}
-                <div className="tc-body">
-                  <div className="tc-meta-row">
-                    <span className="tc-patient-name">{c.name}</span>
-                    <span className="tc-duration-pill">
-                      <Clock size={12} />
-                      <span>{c.durationText}</span>
-                    </span>
-                  </div>
-
-                  <h4 className="tc-title">{c.title}</h4>
-
-                  <div className="tc-metrics-strip">
-                    <div className="tc-metric-box">
-                      <span className="tc-mb-label">الوزن السابق</span>
-                      <strong className="tc-mb-val">{c.beforeWeight} كجم</strong>
-                    </div>
-                    <span className="tc-metric-arrow">➔</span>
-                    <div className="tc-metric-box is-target">
-                      <span className="tc-mb-label">الوزن الحالي</span>
-                      <strong className="tc-mb-val">{c.afterWeight} كجم</strong>
-                    </div>
-                    <div className="tc-loss-badge">
-                      <span>-{c.weightLostKg} كجم</span>
+              return (
+                <article
+                  key={c.id}
+                  className="transform-card-compact"
+                  onClick={() => setSelectedCase(c)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`عرض تجربة ${cleanName}`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedCase(c);
+                    }
+                  }}
+                >
+                  {/* Visual Cover in Unified Brand Identity */}
+                  <div className="tc-cover-wrap">
+                    <img
+                      src="/stories/results-cover.webp"
+                      alt=""
+                      className="tc-cover-img"
+                      width="1440"
+                      height="758"
+                      loading="lazy"
+                    />
+                    <div className="tc-cover-hover-overlay">
+                      <span className="tc-hover-badge">
+                        <ZoomIn size={15} />
+                        <span>عرض صور قبل وبعد</span>
+                      </span>
                     </div>
                   </div>
 
-                  <div className="tc-footer">
-                    <span className="tc-program">{c.programTitle}</span>
-                    <button type="button" className="tc-cta-btn" tabIndex={-1}>
-                      <span>عرض التجربة كاملة</span>
-                      <ChevronLeft size={14} />
-                    </button>
+                  {/* Compact Card Body */}
+                  <div className="tc-body">
+                    <div className="tc-body-top">
+                      <div className="tc-meta-row">
+                        <div className="tc-patient-identity">
+                          <span className="tc-patient-name">{cleanName}</span>
+                          {c.age != null && <span className="tc-patient-age">{c.age} سنة</span>}
+                        </div>
+                        <span className="tc-duration-pill">
+                          <Clock size={12} />
+                          <span>{c.durationText}</span>
+                        </span>
+                      </div>
+
+                      <h4 className="tc-title">{c.title}</h4>
+                    </div>
+
+                    <div className="tc-body-bottom">
+                      <div className="tc-metrics-strip">
+                        <div className="tc-metric-box">
+                          <span className="tc-mb-label">الوزن السابق</span>
+                          <strong className="tc-mb-val">{c.beforeWeight} كجم</strong>
+                        </div>
+                        <span className="tc-metric-arrow" aria-hidden="true">
+                          <ArrowLeft size={16} strokeWidth={2.4} />
+                        </span>
+                        <div className="tc-metric-box is-target">
+                          <span className="tc-mb-label">الوزن الحالي</span>
+                          <strong className="tc-mb-val">{c.afterWeight} كجم</strong>
+                        </div>
+                        <div className="tc-loss-badge">
+                          <span>-{c.weightLostKg} كجم</span>
+                        </div>
+                      </div>
+
+                      <div className="tc-footer">
+                        <span className="tc-program" title={c.programTitle}>
+                          {c.programTitle}
+                        </span>
+                        <span className="tc-cta-btn">
+                          <span>عرض التجربة</span>
+                          <ChevronLeft size={14} />
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       )}
@@ -520,17 +545,11 @@ export function SuccessStoriesSection() {
                 <div className="cmd-comparison">
                   <figure>
                     <figcaption>قبل</figcaption>
-                    <img
-                      src={beforeImage}
-                      alt={'قبل — ' + selectedCaseName}
-                    />
+                    <img src={beforeImage} alt={'قبل — ' + selectedCaseName} />
                   </figure>
                   <figure>
                     <figcaption>بعد</figcaption>
-                    <img
-                      src={afterImage}
-                      alt={'بعد — ' + selectedCaseName}
-                    />
+                    <img src={afterImage} alt={'بعد — ' + selectedCaseName} />
                   </figure>
                 </div>
               ) : selectedCase.detailsImageUrl ? (

@@ -430,7 +430,9 @@ export function DatePicker({
           <CalendarIcon size={16} />
         </span>
         <span className="trigger-label">
-          {value ? dateLabel(value, { day: 'numeric', month: 'long', year: 'numeric' }) : 'اختاري التاريخ'}
+          {value
+            ? dateLabel(value, { day: 'numeric', month: 'long', year: 'numeric' })
+            : 'اختاري التاريخ'}
         </span>
         <span className="trigger-arrow">
           <ChevronDown size={15} />

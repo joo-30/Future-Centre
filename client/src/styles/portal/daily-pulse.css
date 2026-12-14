@@ -77,9 +77,18 @@
 }
 
 @keyframes pulse-ring {
-  0% { transform: scale(0.95); opacity: 0.9; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.95); opacity: 0.9; }
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
 }
 
 /* 2. Grid Cards */
@@ -755,4 +764,125 @@
 .admin-portal-footnote .footnote-icon {
   color: #10b981 !important;
   flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   Doctor Shift Control Bar (Overrides --radius-xl: 30px token bleed)
+   ========================================================================== */
+.doctor-shift-control-bar {
+  background: #ffffff !important;
+  border: 1px solid #dfe7dc !important;
+  border-radius: 16px !important;
+  padding: 12px 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 2px 10px rgba(12, 41, 24, 0.04) !important;
+}
+
+.doctor-shift-control-bar .dsb-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px 14px !important;
+}
+
+.doctor-shift-control-bar .dsb-status-group,
+.doctor-shift-control-bar .dsb-actions-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.doctor-shift-control-bar .dsb-status-pill,
+.doctor-shift-control-bar .dsb-drift-btn,
+.doctor-shift-control-bar .dsb-status-done,
+.doctor-shift-control-bar .dsb-btn-primary,
+.doctor-shift-control-bar .dsb-btn-secondary,
+.doctor-shift-control-bar .dsb-btn-warning,
+.doctor-shift-control-bar .dsb-btn-pause,
+.doctor-shift-control-bar .dsb-btn-danger-ghost {
+  border-radius: 11px !important;
+  min-height: 38px !important;
+  padding: 7px 14px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+
+.doctor-shift-control-bar .dsb-status-pill {
+  background: #f8faf8 !important;
+  border: 1px solid #dce6d8 !important;
+  color: #1e293b !important;
+}
+
+.doctor-shift-control-bar .dsb-status-dot {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0 !important;
+}
+
+.doctor-shift-control-bar .dsb-hint-pill {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  padding-inline: 4px !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-primary {
+  background: linear-gradient(135deg, #166534 0%, #0f5132 100%) !important;
+  border: 1px solid #14532d !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(20, 83, 45, 0.22) !important;
+  cursor: pointer !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(20, 83, 45, 0.28) !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-secondary {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  cursor: pointer !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-secondary:hover:not(:disabled) {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-danger-ghost {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  cursor: pointer !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-danger-ghost:hover:not(:disabled) {
+  background: #fff1f2 !important;
+  border-color: #fda4af !important;
+  color: #be123c !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-pause {
+  background: #fffbeb !important;
+  border: 1px solid #fcd34d !important;
+  color: #92400e !important;
+  cursor: pointer !important;
+}
+
+.doctor-shift-control-bar .dsb-btn-warning {
+  background: #d97706 !important;
+  border: 1px solid #b45309 !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
 }

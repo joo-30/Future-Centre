@@ -10,9 +10,15 @@ async function cropSamehPrecise() {
   });
 
   const page = await browser.newPage();
-  const samehB64 = fs.readFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_sameh.jpg').toString('base64');
+  const samehB64 = fs
+    .readFileSync(
+      'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_sameh.jpg',
+    )
+    .toString('base64');
 
-  await page.setContent(`<!DOCTYPE html><html><body><img id="s" src="data:image/jpeg;base64,${samehB64}"><canvas id="c"></canvas></body></html>`);
+  await page.setContent(
+    `<!DOCTYPE html><html><body><img id="s" src="data:image/jpeg;base64,${samehB64}"><canvas id="c"></canvas></body></html>`,
+  );
   const crops = await page.evaluate(() => {
     const img = document.getElementById('s');
     const c = document.getElementById('c');
@@ -46,8 +52,16 @@ async function cropSamehPrecise() {
     return { before: cB.toDataURL('image/png'), after: cA.toDataURL('image/png') };
   });
 
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_sameh_b.png', crops.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_sameh_a.png', crops.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_sameh_b.png',
+    crops.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_sameh_a.png',
+    crops.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved test sameh crops');
   await browser.close();
 }

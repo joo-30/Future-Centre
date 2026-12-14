@@ -1,4 +1,3 @@
-
 :root {
   --clinic-evergreen: #123b34;
 }
@@ -135,7 +134,10 @@
 .clinic-intro h1 {
   margin: 0;
   color: inherit;
-  font: 710 clamp(33px, 4.85vw, 74px)/1.34 Alex, 'Alexandria', sans-serif;
+  font:
+    710 clamp(33px, 4.85vw, 74px) / 1.34 Alex,
+    'Alexandria',
+    sans-serif;
   letter-spacing: normal;
   text-wrap: balance;
 }
@@ -231,114 +233,192 @@
 }
 
 .clinic-doctor-profile {
-  padding: clamp(34px, 3.2vw, 46px)
-    max(clamp(18px, 3.61vw, 52px), calc((100% - 1308px) / 2));
-  background: #fff;
+  padding: clamp(34px, 3.2vw, 48px) max(clamp(18px, 3.61vw, 52px), calc((100% - 1308px) / 2));
+  background: #ffffff;
   color: #1b382b;
-  font: 400 20px / 1.68 Plex, sans-serif;
+  font:
+    500 18px / 1.75 'Tajawal',
+    sans-serif;
   scroll-margin-block-start: 88px;
 }
 
 .clinic-doctor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
-  gap: clamp(17px, 2.43vw, 35px);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: clamp(20px, 2.8vw, 44px);
   align-items: center;
+  padding-block: clamp(14px, 1.6vw, 22px);
   border-block: 1px solid #e6eadf;
 }
 
 .clinic-doctor-copy {
   min-width: 0;
-  padding: 25px 16px 25px 10px;
+  padding: clamp(14px, 1.8vw, 24px) 6px;
 }
 
 .clinic-doctor-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  margin-block-end: 12px;
-  color: #506b37;
-  font: 600 17px / 1.6 Plex, sans-serif;
+  gap: 8px;
+  margin-block-end: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #dce5cf;
+  background: #ffffff;
+  color: #4b6633;
+  font:
+    700 14px / 1.4 'Tajawal',
+    sans-serif;
 }
 
-.clinic-doctor-eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 2px;
-  background: #8ba369;
+.clinic-doctor-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6c8c42;
 }
 
 .clinic-doctor-identity h2 {
   margin: 0;
-  color: #112e22;
-  font: 740 clamp(30px, 3.5vw, 50px) / 1.4 Alex, 'Alexandria', sans-serif;
+  color: #102a1f;
+  font:
+    600 clamp(30px, 3.2vw, 44px) / 1.32 'Alexandria',
+    sans-serif;
+  letter-spacing: -0.01em;
 }
 
 .clinic-doctor-identity p {
-  margin-block-start: 9px;
-  color: #4f695a;
-  font: 500 clamp(17px, 1.4vw, 20px) / 1.65 Plex, sans-serif;
+  margin-block-start: 8px;
+  color: #516b5d;
+  font:
+    500 clamp(17px, 1.4vw, 19.5px) / 1.65 'Tajawal',
+    sans-serif;
 }
 
 .clinic-doctor-approach {
-  margin-block-start: clamp(24px, 3vw, 42px);
-  padding-block-start: clamp(16px, 2vw, 26px);
-  border-block-start: 1px solid #dbe3d3;
+  margin-block-start: clamp(22px, 2.5vw, 32px);
+  padding-inline-start: 18px;
+  padding-block: 4px;
+  border-inline-start: 4px solid #6b8744;
+  background: transparent;
 }
 
 .clinic-doctor-approach h3 {
-  margin: 0 0 10px;
-  color: #4d6733;
-  font: 680 clamp(24px, 2.2vw, 33px) / 1.5 Alex, 'Alexandria', sans-serif;
+  margin: 0 0 8px;
+  color: #3f5c28;
+  font:
+    800 clamp(22px, 2vw, 27px) / 1.42 'Tajawal',
+    sans-serif;
 }
 
 .clinic-doctor-approach p {
-  max-inline-size: 50ch;
+  max-inline-size: 52ch;
   margin: 0;
-  color: #3d594b;
-  font: 400 clamp(17px, 1.4vw, 20px) / 1.85 Plex, sans-serif;
+  color: #2f4b3e;
+  font:
+    500 clamp(16.5px, 1.35vw, 18.5px) / 1.9 'Tajawal',
+    sans-serif;
   text-wrap: pretty;
 }
 
 .clinic-doctor-credentials {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 23px;
-  margin: clamp(19px, 2vw, 28px) 0 0;
-  padding: 17px clamp(14px, 1.5vw, 21px);
+  gap: 14px;
+  margin: clamp(20px, 2.2vw, 26px) 0 0;
+  padding: 0;
+  background: transparent;
+}
+
+.clinic-doctor-cred-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid #dfe7d6;
+  background: #ffffff;
+  box-shadow: 0 4px 16px -10px rgb(17 46 34 / 12%);
+}
+
+.clinic-doctor-cred-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-block-start: 2px;
   border-radius: 10px;
-  background: #f2f5ec;
+  background: #f3f7ec;
+  color: #3f5c28;
+}
+
+.clinic-doctor-cred-body {
+  min-width: 0;
 }
 
 .clinic-doctor-credentials dt {
-  margin-block-end: 4px;
-  color: #51664b;
-  font: 500 15px / 1.55 Plex, sans-serif;
+  margin-block-end: 3px;
+  color: #607759;
+  font:
+    700 13.5px / 1.4 'Tajawal',
+    sans-serif;
 }
 
 .clinic-doctor-credentials dd {
   margin: 0;
-  color: #1b382b;
-  font: 600 clamp(15px, 1.25vw, 17px) / 1.6 Plex, sans-serif;
+  color: #163326;
+  font:
+    700 clamp(14.5px, 1.2vw, 16px) / 1.55 'Tajawal',
+    sans-serif;
+}
+
+.clinic-doctor-cred-nowrap {
+  white-space: nowrap;
 }
 
 .clinic-doctor-credentials bdi {
+  color: #466134;
   font-size: 0.9em;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .clinic-doctor-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   min-height: 44px;
-  margin-block-start: 13px;
-  font-size: 17px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  margin-block-start: 22px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1.5px solid #133b2c;
+  background: #ffffff;
+  color: #133b2c;
+  font:
+    700 15.5px / 1.4 'Tajawal',
+    sans-serif;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgb(19 59 44 / 6%);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.clinic-doctor-more:hover {
+  background: #133b2c;
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: 0 8px 18px rgb(19 59 44 / 14%);
 }
 
 .clinic-doctor-visual {
   position: relative;
   isolation: isolate;
   aspect-ratio: 1;
+  width: min(100%, 520px);
+  justify-self: center;
   margin: 0;
 }
 
@@ -362,16 +442,29 @@
 .clinic-doctor-porcelain.is-foreground {
   /* Follow the ceramic lip so the portrait sits behind it. */
   clip-path: polygon(
-    0 67%, 6% 67%, 12% 73%, 20% 78%, 32% 83%, 43% 86%, 49% 86.8%,
-    56% 86%, 64% 84.8%, 72% 84.5%, 78% 85%, 88% 88%, 100% 93%, 100% 100%, 0 100%
+    0 67%,
+    6% 67%,
+    12% 73%,
+    20% 78%,
+    32% 83%,
+    43% 86%,
+    49% 86.8%,
+    56% 86%,
+    64% 84.8%,
+    72% 84.5%,
+    78% 85%,
+    88% 88%,
+    100% 93%,
+    100% 100%,
+    0 100%
   );
 }
 
 @media (max-width: 767px) {
   .clinic-doctor-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding-block: 23px;
+    gap: 18px;
+    padding-block: 20px;
   }
 
   .clinic-doctor-copy {
@@ -384,7 +477,7 @@
 
   .clinic-doctor-visual {
     grid-row: 2;
-    width: min(100%, 470px);
+    width: min(100%, 440px);
     justify-self: center;
   }
 
@@ -397,7 +490,7 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .clinic-doctor-credentials {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -440,7 +533,6 @@
   outline-offset: 4px;
 }
 
-
 .clinic-section-heading {
   display: flex;
   justify-content: space-between;
@@ -477,8 +569,7 @@
 }
 
 .clinic-services {
-  padding: clamp(38px, 4.5vw, 68px)
-    max(clamp(16px, 4vw, 64px), calc((100% - 1320px) / 2));
+  padding: clamp(38px, 4.5vw, 68px) max(clamp(16px, 4vw, 64px), calc((100% - 1320px) / 2));
   background: #ffffff;
   color: #10382a;
   scroll-margin-block-start: 100px;
@@ -490,13 +581,19 @@
 }
 
 .clinic-services .clinic-section-heading h2 {
-  font: 750 clamp(36px, 4.6vw, 68px) / 1.25 Alex, 'Alexandria', sans-serif;
+  font:
+    750 clamp(36px, 4.6vw, 68px) / 1.25 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-services .clinic-section-heading p {
   margin-block-start: 9px;
   color: #52674e;
-  font: 400 clamp(18px, 1.85vw, 26px) / 1.5 Plex, sans-serif;
+  font:
+    400 clamp(18px, 1.85vw, 24px) / 1.5 'Tajawal',
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-services .clinic-section-link {
@@ -533,7 +630,12 @@
   border: 1px solid var(--service-border);
   border-radius: clamp(16px, 1.75vw, 25px);
   background: #f8f4ec;
-  font-family: Plex, sans-serif;
+  font-family:
+    'Tajawal',
+    'Alexandria',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 .clinic-service-list > :only-child {
@@ -591,7 +693,10 @@
   border-radius: 10px;
   background: #dbe4ca;
   color: #354c2d;
-  font: 600 16px / 1.4 Plex, sans-serif;
+  font:
+    700 14.5px / 1.4 'Tajawal',
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-service-badge.is-followup {
@@ -603,7 +708,10 @@
 .clinic-service h3 {
   margin: 0;
   color: inherit;
-  font: 710 clamp(22px, 2.4vw, 34px) / 1.35 Alex, 'Alexandria', sans-serif;
+  font:
+    710 clamp(22px, 2.4vw, 34px) / 1.35 Alex,
+    'Alexandria',
+    sans-serif;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -639,9 +747,9 @@
 }
 
 .clinic-service .clinic-service-footer {
-  max-inline-size: 282px;
+  max-inline-size: 340px;
   inline-size: 100%;
-  padding-block-start: 8px;
+  padding-block-start: 10px;
   border-block-start: 1px solid var(--service-border);
 }
 
@@ -656,7 +764,10 @@
 }
 
 .clinic-service-price bdi {
-  font: 730 clamp(32px, 3.4vw, 46px) / 1.15 Alex, 'Alexandria', sans-serif;
+  font:
+    730 clamp(32px, 3.4vw, 46px) / 1.15 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-service-price.is-unpriced bdi {
@@ -665,9 +776,9 @@
 
 .clinic-service-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0 12px;
+  gap: 8px 14px;
   max-inline-size: 100%;
 }
 
@@ -677,20 +788,26 @@
   align-items: center;
   justify-content: center;
   min-block-size: 44px;
-  font-weight: 600;
+  font-family: 'Tajawal', 'Alexandria', sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .clinic-service-action {
-  gap: clamp(8px, 1.15vw, 16px);
-  min-block-size: clamp(44px, 3.7vw, 54px);
-  padding: 7px clamp(12px, 1.35vw, 19px);
+  gap: clamp(8px, 1.15vw, 14px);
+  min-block-size: clamp(44px, 3.7vw, 52px);
+  padding: 7px clamp(14px, 1.45vw, 22px);
   border: 1px solid var(--service-action-border);
   border-radius: 12px;
   background: var(--service-action-bg);
   color: var(--service-action-ink);
-  font-size: clamp(16px, 1.5vw, 21px);
+  font-size: clamp(16px, 1.35vw, 19px);
   line-height: 1.35;
+  letter-spacing: 0;
   text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
 }
 
 .clinic-service-action svg,
@@ -704,14 +821,21 @@
 }
 
 .clinic-service-details {
-  color: inherit;
-  font-size: 14px;
+  color: #164032;
+  font-size: 16px;
+  font-weight: 700;
+  padding-inline: 4px;
   text-decoration: underline;
-  text-decoration-color: var(--service-muted);
-  text-underline-offset: 4px;
+  text-decoration-color: rgba(22, 64, 50, 0.45);
+  text-underline-offset: 5px;
+  transition:
+    color 180ms ease,
+    text-decoration-color 180ms ease;
 }
 
 .clinic-service-details:hover {
+  color: #073f33;
+  text-decoration-color: #073f33;
   text-decoration-thickness: 2px;
 }
 
@@ -742,7 +866,13 @@
 }
 
 .clinic-service.is-monthly .clinic-service-details {
-  color: #dbe4ca;
+  color: #eef4dc;
+  text-decoration-color: rgba(238, 244, 220, 0.55);
+}
+
+.clinic-service.is-monthly .clinic-service-details:hover {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
 }
 
 .clinic-service.is-monthly :is(.clinic-service-action, .clinic-service-details):focus-visible {
@@ -764,7 +894,10 @@
 .clinic-service-demo {
   margin: 7px 0 0;
   color: #52674e;
-  font: 400 15px / 1.6 Plex, sans-serif;
+  font:
+    500 15px / 1.6 'Tajawal',
+    'Alexandria',
+    sans-serif;
 }
 
 @media (max-width: 830px) {
@@ -817,16 +950,19 @@
     mask-composite: intersect;
   }
 
+  .clinic-service-actions {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
   .clinic-service.is-monthly .clinic-service-actions {
     flex-direction: column;
     align-items: start;
   }
 }
 
-
 .clinic-visit {
-  padding: clamp(34px, 4.5vw, 65px)
-    max(clamp(18px, 5.28vw, 76px), calc((100% - 1288px) / 2)) 36px;
+  padding: clamp(34px, 4.5vw, 65px) max(clamp(18px, 5.28vw, 76px), calc((100% - 1288px) / 2)) 36px;
   background: #fff;
   color: #17372a;
 }
@@ -839,7 +975,10 @@
 }
 
 .clinic-visit .clinic-section-heading h2 {
-  font: 675 clamp(29px, 4.42vw, 64px) / 1.32 Alex, 'Alexandria', sans-serif;
+  font:
+    675 clamp(29px, 4.42vw, 64px) / 1.32 Alex,
+    'Alexandria',
+    sans-serif;
   text-wrap: balance;
 }
 
@@ -868,7 +1007,8 @@
   z-index: -1;
   width: 100%;
   height: auto;
-  mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent),
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent),
     linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
   mask-composite: intersect;
 }
@@ -903,13 +1043,19 @@
   border-radius: 50%;
   background: #234735;
   color: #fff6df;
-  font: 600 20px / 1 Alex, 'Alexandria', sans-serif;
+  font:
+    600 20px / 1 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-visit-steps h3 {
   margin: 0;
   color: inherit;
-  font: 675 clamp(20px, 1.875vw, 27px) / 1.42 Alex, 'Alexandria', sans-serif;
+  font:
+    675 clamp(20px, 1.875vw, 27px) / 1.42 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .clinic-visit-steps p {
@@ -960,7 +1106,6 @@
     flex-direction: column;
     margin-block-end: 8px;
   }
-
 }
 
 @media (max-width: 600px) {

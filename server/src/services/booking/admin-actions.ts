@@ -6,10 +6,17 @@ import { Appointment, type AppointmentRecord } from '../../models/appointment.mo
 import { Clinic } from '../../models/clinic.model.js';
 import { Reservation } from '../../models/reservation.model.js';
 import { publicAppointment, waitingQueueKey } from '../../presenters/appointment.js';
-import { dayTurnGrid, isTurnMode, minutes, resolveTurnRange, slotPolicy, timeString } from './policy.js';
+import {
+  dayTurnGrid,
+  isTurnMode,
+  minutes,
+  resolveTurnRange,
+  slotPolicy,
+  timeString,
+} from './policy.js';
 import { expirePending, reserve } from './reservations.js';
 import { analyzeAppointmentDrift } from '../operations/schedule-drift.service.js';
-import { startDoctorShift } from '../operations/doctor-shift.service.js';
+import { DoctorShift } from '../../models/doctor-shift.model.js';
 
 export async function adminDecision(
   reference: string,
@@ -18,6 +25,7 @@ export async function adminDecision(
   newDate?: string,
   newTime?: string,
   newPrice?: number | null,
+  skipSteps?: number,
 ) {
   await expirePending();
   let result: AppointmentRecord | undefined;
@@ -73,15 +81,33 @@ export async function adminDecision(
       } else if (action === 'start_session') {
         if (appointment.status !== 'confirmed')
           throw new ApiError(409, 'INVALID_STATE', 'يجب تأكيد الموعد أولاً لبدء الكشف.');
+        const shift = await DoctorShift.findOne({ date: appointment.date }).session(session).lean();
+        if (shift?.endedAt) {
+          throw new ApiError(
+            409,
+            'SHIFT_ENDED',
+            'تم إنهاء عمل اليوم بالفعل — يرجى إعادة فتح اليوم أولاً قبل بدء كشف جديد.',
+          );
+        }
+        if (!shift || (!shift.dayOpenedAt && !shift.startedAt)) {
+          throw new ApiError(
+            409,
+            'DAY_NOT_OPENED',
+            'يجب الضغط على «بدء اليوم» أولاً قبل بدء أي كشف.',
+          );
+        }
+        if (!shift.startedAt) {
+          throw new ApiError(
+            409,
+            'DOCTOR_NOT_ARRIVED',
+            'يجب تسجيل وصول الدكتورة («الدكتورة وصلت») أولاً قبل بدء الكشف.',
+          );
+        }
         const now = new Date();
         appointment.arrivedAt = appointment.arrivedAt || now;
         appointment.sessionStartedAt = now;
         appointment.sessionEndedAt = null;
-
-        // Auto-start doctor shift if not yet started
-        try {
-          await startDoctorShift(appointment.date);
-        } catch {}
+        appointment.queueOrder = null;
 
         // Compute Schedule Drift Analysis
         try {
@@ -105,10 +131,60 @@ export async function adminDecision(
       } else if (action === 'skip_queue') {
         if (appointment.status !== 'confirmed')
           throw new ApiError(409, 'INVALID_STATE', 'هذا الإجراء متاح للمواعيد المؤكدة فقط.');
-        appointment.queueOrder = Date.now() + 10000000;
-        message = reason
-          ? `تم تخطي دور المريض في الطابور. السبب: ${reason}`
-          : 'تم تخطي دور المريض في الطابور مؤقتاً لتقديم الحالات الحاضرة.';
+        const steps = typeof skipSteps === 'number' && skipSteps > 0 ? Math.floor(skipSteps) : 999;
+        if (steps < 999) {
+          const sameLobbyGroupFilter = appointment.arrivedAt
+            ? { arrivedAt: { $ne: null } }
+            : { arrivedAt: null };
+          const peers = await Appointment.find({
+            date: appointment.date,
+            status: 'confirmed',
+            sessionStartedAt: null,
+            ...sameLobbyGroupFilter,
+          })
+            .select('_id reference date time turnNumber queueOrder')
+            .session(session)
+            .lean();
+          peers.sort((x, y) => waitingQueueKey(x) - waitingQueueKey(y));
+          const idx = peers.findIndex((p) => String(p._id) === String(appointment._id));
+          if (idx !== -1 && peers.length > 1) {
+            const targetIdx = Math.min(peers.length - 1, idx + steps);
+            const reordered = [...peers];
+            const [moved] = reordered.splice(idx, 1);
+            reordered.splice(targetIdx, 0, moved);
+            const dayStartMs = DateTime.fromISO(`${appointment.date}T00:00`, {
+              zone: clinic.timezone || 'Africa/Cairo',
+            }).toMillis();
+            const baseOrder = Number.isFinite(dayStartMs) ? dayStartMs + 1000 : Date.now();
+            await Appointment.bulkWrite(
+              reordered.map((p, i) => ({
+                updateOne: {
+                  filter: { _id: p._id },
+                  update: { $set: { queueOrder: baseOrder + i * 1000 } },
+                },
+              })),
+              { session },
+            );
+            appointment.queueOrder = baseOrder + targetIdx * 1000;
+          } else {
+            appointment.queueOrder = waitingQueueKey(appointment) + steps * 1000;
+          }
+          const stepLabel = steps === 1 ? 'دور واحد' : steps === 2 ? 'دورين' : `${steps} أدوار`;
+          message = reason
+            ? `تم تأجيل دور المريض (${stepLabel}). السبب: ${reason}`
+            : `تم تأجيل دور المريض بمقدار ${stepLabel} في الطابور.`;
+        } else {
+          const dayEndMs = DateTime.fromISO(appointment.date, {
+            zone: clinic.timezone || 'Africa/Cairo',
+          })
+            .endOf('day')
+            .toMillis();
+          // Guaranteed to sort after every scheduled time on this date while staying monotonic across skips.
+          appointment.queueOrder = dayEndMs + Date.now();
+          message = reason
+            ? `تم تخطي دور المريض في الطابور. السبب: ${reason}`
+            : 'تم تخطي دور المريض في الطابور مؤقتاً لتقديم الحالات الحاضرة.';
+        }
       } else if (action === 'undo_start_session') {
         if (appointment.status !== 'confirmed')
           throw new ApiError(409, 'INVALID_STATE', 'هذا الإجراء متاح للمواعيد المؤكدة فقط.');
@@ -122,7 +198,11 @@ export async function adminDecision(
         if (!['pending', 'confirmed'].includes(appointment.status))
           throw new ApiError(409, 'INVALID_STATE', 'هذا الإجراء متاح للمواعيد النشطة فقط.');
         if (!isTurnMode(clinic))
-          throw new ApiError(409, 'INVALID_STATE', 'الكشف المطوّل متاح عند تفعيل نظام الأدوار فقط.');
+          throw new ApiError(
+            409,
+            'INVALID_STATE',
+            'الكشف المطوّل متاح عند تفعيل نظام الأدوار فقط.',
+          );
         const { grid } = dayTurnGrid(clinic, appointment.date, { allowClosedDay: true });
         const turn = resolveTurnRange(grid, appointment.startMinute, {
           exact: false,
@@ -173,10 +253,16 @@ export async function adminDecision(
       } else if (action === 'complete' || action === 'no_show') {
         if (appointment.status !== 'confirmed')
           throw new ApiError(409, 'INVALID_STATE', 'يجب تأكيد الموعد أولًا.');
-        const apptDate = DateTime.fromISO(appointment.date, { zone: clinic.timezone }).startOf('day');
+        const apptDate = DateTime.fromISO(appointment.date, { zone: clinic.timezone }).startOf(
+          'day',
+        );
         const today = DateTime.now().setZone(clinic.timezone).startOf('day');
         if (apptDate > today)
-          throw new ApiError(409, 'VISIT_IN_FUTURE', 'لا يمكن تسجيل نتيجة موعد في تاريخ مستقبلي قبل حلول موعده.');
+          throw new ApiError(
+            409,
+            'VISIT_IN_FUTURE',
+            'لا يمكن تسجيل نتيجة موعد في تاريخ مستقبلي قبل حلول موعده.',
+          );
         const now = new Date();
         status = action === 'complete' ? 'completed' : 'no_show';
         if (action === 'complete') {
@@ -185,7 +271,9 @@ export async function adminDecision(
           if (appointment.sessionStartedAt) {
             appointment.actualDurationMinutes = Math.max(
               1,
-              Math.round((now.getTime() - new Date(appointment.sessionStartedAt).getTime()) / 60000),
+              Math.round(
+                (now.getTime() - new Date(appointment.sessionStartedAt).getTime()) / 60000,
+              ),
             );
           }
           if (newPrice !== undefined) {
@@ -230,7 +318,8 @@ export async function adminDecision(
         let lockStart = time ? minutes(time) : 0;
         let lockEnd =
           lockStart +
-          (typeof appointment.bookedDurationMinutes === 'number' && appointment.bookedDurationMinutes > 0
+          (typeof appointment.bookedDurationMinutes === 'number' &&
+          appointment.bookedDurationMinutes > 0
             ? appointment.bookedDurationMinutes
             : appointment.duration);
         let turnNumber: number | null = null;
@@ -248,7 +337,11 @@ export async function adminDecision(
           turnNumber = turn.turnNumber;
           turnSpan = turn.span;
         }
-        if (!date || !time || !slotPolicy(clinic, date, timeString(lockStart), lockEnd - lockStart).ok)
+        if (
+          !date ||
+          !time ||
+          !slotPolicy(clinic, date, timeString(lockStart), lockEnd - lockStart).ok
+        )
           throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت الجديد غير متاح.');
         await Reservation.deleteMany({ appointmentId: appointment._id }, { session });
         await reserve(

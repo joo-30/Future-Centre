@@ -1,4 +1,4 @@
-import { type UserPublic, type UserRole } from '@future/shared';
+import { isStaffRole, type UserPublic, type UserRole } from '@future/shared';
 import { type Request, type Response } from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
@@ -92,7 +92,16 @@ export async function startSession(
   user: UserRecord,
   remember = false,
 ) {
-  if (
+  const isStaff = isStaffRole(user.role);
+  if (isStaff) {
+    const prevAdminToken = readAdminCookie(req);
+    if (prevAdminToken) {
+      await Session.deleteOne({ tokenHash: hash(prevAdminToken) });
+    }
+    if (req.sessionHash && isStaffRole(req.authUser?.role)) {
+      await Session.deleteOne({ tokenHash: req.sessionHash });
+    }
+  } else if (
     req.sessionHash &&
     req.authUser &&
     (String(req.authUser._id) === String(user._id) || req.authUser.role === user.role)
@@ -100,7 +109,6 @@ export async function startSession(
     await Session.deleteOne({ tokenHash: req.sessionHash });
   }
   const token = crypto.randomBytes(32).toString('base64url');
-  const isStaff = ['admin', 'doctor', 'receptionist'].includes(user.role);
   const maxAge = (isStaff ? 8 : remember ? 24 * 30 : 24) * 3600000;
   await Session.create({
     tokenHash: hash(token),
@@ -119,7 +127,7 @@ export async function startSession(
 
   if (isStaff) {
     res.cookie(adminCookieName, token, cookieOptions);
-    if (!readCookie(req)) {
+    if (!readCookie(req) || !req.authPatient) {
       res.cookie(cookieName, token, cookieOptions);
     }
   } else {

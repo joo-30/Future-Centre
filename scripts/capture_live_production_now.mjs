@@ -20,7 +20,8 @@ async function main() {
 
   // Section 2: Services
   const services = await pageDesk.$('.clinic-services');
-  if (services) await services.screenshot({ path: `${artifactDir}/live_prod_now_services_1440.png` });
+  if (services)
+    await services.screenshot({ path: `${artifactDir}/live_prod_now_services_1440.png` });
 
   // Section 3: Doctor
   const doctor = await pageDesk.$('.clinic-doctor-profile');
@@ -39,13 +40,16 @@ async function main() {
   if (heroMob) await heroMob.screenshot({ path: `${artifactDir}/live_prod_now_hero_390.png` });
 
   const servicesMob = await pageMob.$('.clinic-services');
-  if (servicesMob) await servicesMob.screenshot({ path: `${artifactDir}/live_prod_now_services_390.png` });
+  if (servicesMob)
+    await servicesMob.screenshot({ path: `${artifactDir}/live_prod_now_services_390.png` });
 
   const doctorMob = await pageMob.$('.clinic-doctor-profile');
-  if (doctorMob) await doctorMob.screenshot({ path: `${artifactDir}/live_prod_now_doctor_390.png` });
+  if (doctorMob)
+    await doctorMob.screenshot({ path: `${artifactDir}/live_prod_now_doctor_390.png` });
 
   const storiesMob = await pageMob.$('.stories-section');
-  if (storiesMob) await storiesMob.screenshot({ path: `${artifactDir}/live_prod_now_stories_390.png` });
+  if (storiesMob)
+    await storiesMob.screenshot({ path: `${artifactDir}/live_prod_now_stories_390.png` });
 
   console.log('All live production screenshots captured successfully!');
   await browser.close();

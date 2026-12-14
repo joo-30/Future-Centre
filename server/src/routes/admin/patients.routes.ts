@@ -4,11 +4,9 @@ import { z } from 'zod';
 import { buildArabicPattern, phoneSchema, rankByRelevance } from '@future/shared';
 import { ApiError } from '../../lib/api-error.js';
 import { hash } from '../../lib/crypto.js';
-import {
-  nextSequentialNumericRef,
-  normalizeLegacyNumericRefs,
-} from '../../lib/sequential-ref.js';
+import { nextSequentialNumericRef, normalizeLegacyNumericRefs } from '../../lib/sequential-ref.js';
 import { Appointment } from '../../models/appointment.model.js';
+import { DeviceCourseModel } from '../../models/device-course.model.js';
 import { InBody } from '../../models/inbody.model.js';
 import { Interest } from '../../models/interest.model.js';
 import { PatientNote } from '../../models/patient-note.model.js';
@@ -17,10 +15,18 @@ import { ServiceModel } from '../../models/service.model.js';
 import { Session } from '../../models/session.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { User, type UserRecord } from '../../models/user.model.js';
-import { inbodyPublic, interestPublic, patientNotePublic, prescriptionPublic, subscriptionPublic } from '../../presenters/portal.js';
+import {
+  inbodyPublic,
+  interestPublic,
+  patientNotePublic,
+  prescriptionPublic,
+  subscriptionPublic,
+} from '../../presenters/portal.js';
+import { coursePublic } from '../../presenters/device-course.js';
 import { audit } from '../../services/audit.service.js';
 import { createNotification } from '../../services/notification.service.js';
 import { createUser, passwordHash, publicUser, recoveryCode } from '../../services/auth.service.js';
+import { linkGuestRecordsToUser } from '../../services/patients/patient-file.service.js';
 import { extractInBodyFromImage, parseInBodyText } from '../../services/ai-ocr.service.js';
 import { id, subscriptionSchema } from '../../validation/subscription.js';
 export const router = Router();
@@ -39,15 +45,14 @@ router.get('/patients', async (req, res) => {
     const rawDigits = trimmed.replace(/\D/g, '');
     const phoneFilter = rawDigits.length >= 3 ? [{ phone: { $regex: rawDigits } }] : [];
     const fileNum = Number(rawDigits);
-    const fileNumFilter = !isNaN(fileNum) && rawDigits.length >= 1 && rawDigits.length <= 6 ? [{ fileNumber: fileNum }] : [];
+    const fileNumFilter =
+      !isNaN(fileNum) && rawDigits.length >= 1 && rawDigits.length <= 6
+        ? [{ fileNumber: fileNum }]
+        : [];
 
     users = await User.find({
       role: 'patient',
-      $or: [
-        { name: { $regex: pattern, $options: 'i' } },
-        ...phoneFilter,
-        ...fileNumFilter,
-      ],
+      $or: [{ name: { $regex: pattern, $options: 'i' } }, ...phoneFilter, ...fileNumFilter],
     })
       .limit(300)
       .lean();
@@ -61,10 +66,7 @@ router.get('/patients', async (req, res) => {
       (u) => u.fileNumber,
     );
   } else {
-    users = await User.find({ role: 'patient' })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean();
+    users = await User.find({ role: 'patient' }).sort({ createdAt: -1 }).limit(100).lean();
   }
 
   res.json({ patients: users.map(publicUser) });
@@ -119,11 +121,7 @@ router.post('/patients', async (req, res) => {
   const result = await createUser(name, phone, initialPassword, 'patient', age);
 
   // Auto-link any past guest records for this phone
-  await Appointment.updateMany({ phone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
-  await Interest.updateMany({ phone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
-  await SubscriptionModel.updateMany({ phone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
-  await InBody.updateMany({ patientPhone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
-  await Prescription.updateMany({ patientPhone: { $in: phoneVariants }, userId: null }, { $set: { userId: result.user._id } });
+  await linkGuestRecordsToUser(result.user._id, phone);
 
   await audit(req.authUser?._id, 'patient.create', result.user._id.toString());
 
@@ -173,7 +171,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
         throw new ApiError(
           400,
           'BOOKING_PENDING',
-          `طلب الحجز #${appt.reference} ما زال معلقاً وبانتظار موافقة الإدارة. لا يمكن الدخول إلى الملف الطبي بناءً على حجز غير معتمد. يرجى مراجعة واعتماد الطلب أولاً من جدول المواعيد.`
+          `طلب الحجز #${appt.reference} ما زال معلقاً وبانتظار موافقة الإدارة. لا يمكن الدخول إلى الملف الطبي بناءً على حجز غير معتمد. يرجى مراجعة واعتماد الطلب أولاً من جدول المواعيد.`,
         );
       }
       if (appt.userId) {
@@ -212,7 +210,9 @@ router.get('/patients/:identifier/history', async (req, res) => {
   const userId = user?._id || (isObjectId ? new mongoose.Types.ObjectId(identifier) : null);
 
   const matchUser = userId ? [{ userId }] : [];
-  const matchPhoneInbody = phoneCandidates.length ? [{ patientPhone: { $in: phoneCandidates } }] : [];
+  const matchPhoneInbody = phoneCandidates.length
+    ? [{ patientPhone: { $in: phoneCandidates } }]
+    : [];
   const matchPhoneSub = phoneCandidates.length ? [{ phone: { $in: phoneCandidates } }] : [];
   const matchPhoneAppt = phoneCandidates.length
     ? [{ phone: { $in: phoneCandidates } }, { whatsapp: { $in: phoneCandidates } }]
@@ -244,7 +244,17 @@ router.get('/patients/:identifier/history', async (req, res) => {
       ? { $or: [...matchUser, ...matchPhoneInbody] }
       : { patientPhone: identifier };
 
-  const [inbodyList, rxList, subList, apptList, noteList] = await Promise.all([
+  const deviceCourseFilter =
+    userId || phoneCandidates.length
+      ? {
+          $or: [
+            ...(userId ? [{ patientId: userId }] : []),
+            ...(phoneCandidates.length ? [{ patientPhone: { $in: phoneCandidates } }] : []),
+          ],
+        }
+      : { patientPhone: identifier };
+
+  const [inbodyList, rxList, subList, apptList, noteList, deviceCourseList] = await Promise.all([
     InBody.find(inbodyFilter).sort({ date: -1, createdAt: -1 }).limit(100).lean(),
     Prescription.find(rxFilter).sort({ date: -1, createdAt: -1 }).limit(100).lean(),
     SubscriptionModel.find(subFilter).sort({ createdAt: -1 }).limit(50).lean(),
@@ -254,6 +264,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
       .limit(100)
       .lean(),
     PatientNote.find(noteFilter).sort({ createdAt: -1 }).limit(100).lean(),
+    DeviceCourseModel.find(deviceCourseFilter).sort({ createdAt: -1 }).limit(50).lean(),
   ]);
 
   // Reject immediately if no user, no appointment, no InBody, no prescription, and no record exists
@@ -263,7 +274,8 @@ router.get('/patients/:identifier/history', async (req, res) => {
     rxList.length === 0 &&
     subList.length === 0 &&
     apptList.length === 0 &&
-    noteList.length === 0
+    noteList.length === 0 &&
+    deviceCourseList.length === 0
   ) {
     throw new ApiError(404, 'NOT_FOUND', 'لم يتم العثور على أي ملف مريض أو حجز يطابق هذا المعرّف.');
   }
@@ -274,6 +286,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
     inbodyList[0]?.patientName ||
     subList[0]?.name ||
     apptList[0]?.name ||
+    deviceCourseList[0]?.patientName ||
     '';
 
   const patientPhone =
@@ -282,6 +295,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
     inbodyList[0]?.patientPhone ||
     subList[0]?.phone ||
     apptList[0]?.phone ||
+    deviceCourseList[0]?.patientPhone ||
     '';
 
   // Compute Metrics
@@ -379,6 +393,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
       price: a.price,
     })),
     clinicalNotes: noteList.map(patientNotePublic),
+    deviceCourses: deviceCourseList.map((c) => coursePublic(c, user?.fileNumber ?? null)),
   });
 });
 
@@ -436,7 +451,6 @@ router.post('/patients/:identifier/notes', async (req, res) => {
   await audit(req.authUser?._id, 'patient.add_note', String(note._id));
   res.status(201).json(patientNotePublic(note.toObject()));
 });
-
 
 router.post('/patients/:id/reset-password', async (req, res) => {
   const patientId = id.parse(req.params.id);
@@ -594,7 +608,12 @@ router.post('/inbody', async (req, res) => {
       patientPhone: data.patientPhone || '',
       type: 'inbody',
       title: 'نتائج فحص الـ InBody الجديدة 📊',
-      body: 'تم تسجيل نتائج فحصك الجديد (الوزن: ' + data.weight + ' كجم' + (data.bodyFatPercent ? ('، نسبة الدهون: ' + data.bodyFatPercent + '%') : '') + '). اطلعي على تقريرك الآن!',
+      body:
+        'تم تسجيل نتائج فحصك الجديد (الوزن: ' +
+        data.weight +
+        ' كجم' +
+        (data.bodyFatPercent ? '، نسبة الدهون: ' + data.bodyFatPercent + '%' : '') +
+        '). اطلعي على تقريرك الآن!',
       link: '/account?tab=inbody',
     });
   } catch (err) {
@@ -629,7 +648,11 @@ router.post('/inbody/extract', async (req, res) => {
     try {
       extracted = await extractInBodyFromImage(input.image, input.mimeType);
     } catch (err) {
-      throw new ApiError(422, 'OCR_EXTRACTION_FAILED', (err as Error).message || 'تعذر استخراج البيانات من الصورة.');
+      throw new ApiError(
+        422,
+        'OCR_EXTRACTION_FAILED',
+        (err as Error).message || 'تعذر استخراج البيانات من الصورة.',
+      );
     }
   } else {
     extracted = parseInBodyText(input.text || input.qrPayload || '');
@@ -644,7 +667,12 @@ const prescriptionInputSchema = z.object({
   userId: z.string().optional().nullable(),
   patientName: z.string().trim().min(2, 'اسم المريض مطلوب').max(100),
   patientPhone: z.string().trim().max(35).optional().default(''),
-  date: z.string().trim().max(35).optional().default(() => new Date().toISOString().slice(0, 10)),
+  date: z
+    .string()
+    .trim()
+    .max(35)
+    .optional()
+    .default(() => new Date().toISOString().slice(0, 10)),
   nextDate: z.string().max(35).optional().default(''),
   age: z.string().max(20).optional().default(''),
   height: z.string().max(20).optional().default(''),
@@ -718,17 +746,20 @@ router.post('/prescriptions', async (req, res) => {
     if (updated) {
       await audit(req.authUser?._id, 'prescription.update', String(updated._id));
       try {
-      await createNotification({
-        userId: linkedUserId ? String(linkedUserId) : undefined,
-        patientPhone: data.patientPhone || '',
-        type: 'prescription',
-        title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
-        body: 'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' + data.date + '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
-        link: '/account?tab=prescriptions',
-      });
-    } catch (err) {
-      console.error('[Notification] Prescription trigger error:', err);
-    }
+        await createNotification({
+          userId: linkedUserId ? String(linkedUserId) : undefined,
+          patientPhone: data.patientPhone || '',
+          type: 'prescription',
+          title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
+          body:
+            'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' +
+            data.date +
+            '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
+          link: '/account?tab=prescriptions',
+        });
+      } catch (err) {
+        console.error('[Notification] Prescription trigger error:', err);
+      }
       return res.json(prescriptionPublic(updated.toObject()));
     }
   }
@@ -763,17 +794,20 @@ router.post('/prescriptions', async (req, res) => {
     if (existingSameDay) {
       await audit(req.authUser?._id, 'prescription.update_sameday', String(existingSameDay._id));
       try {
-      await createNotification({
-        userId: linkedUserId ? String(linkedUserId) : undefined,
-        patientPhone: data.patientPhone || '',
-        type: 'prescription',
-        title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
-        body: 'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' + data.date + '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
-        link: '/account?tab=prescriptions',
-      });
-    } catch (err) {
-      console.error('[Notification] Prescription trigger error:', err);
-    }
+        await createNotification({
+          userId: linkedUserId ? String(linkedUserId) : undefined,
+          patientPhone: data.patientPhone || '',
+          type: 'prescription',
+          title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
+          body:
+            'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' +
+            data.date +
+            '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
+          link: '/account?tab=prescriptions',
+        });
+      } catch (err) {
+        console.error('[Notification] Prescription trigger error:', err);
+      }
       return res.json(prescriptionPublic(existingSameDay.toObject()));
     }
   }
@@ -784,18 +818,21 @@ router.post('/prescriptions', async (req, res) => {
     userId: linkedUserId,
   });
   await audit(req.authUser?._id, 'prescription.create', String(row._id));
-    try {
-      await createNotification({
-        userId: linkedUserId ? String(linkedUserId) : undefined,
-        patientPhone: data.patientPhone || '',
-        type: 'prescription',
-        title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
-        body: 'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' + data.date + '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
-        link: '/account?tab=prescriptions',
-      });
-    } catch (err) {
-      console.error('[Notification] Prescription trigger error:', err);
-    }
+  try {
+    await createNotification({
+      userId: linkedUserId ? String(linkedUserId) : undefined,
+      patientPhone: data.patientPhone || '',
+      type: 'prescription',
+      title: 'تم اعتماد روشتكِ وخطة الدايت الجديدة! 🥗',
+      body:
+        'أضافت د. رنا الشوري جدولك الغذائي والتعليمات الجديدة لتاريخ ' +
+        data.date +
+        '. اضغطي للاطلاع على وجباتكِ المعتمدة.',
+      link: '/account?tab=prescriptions',
+    });
+  } catch (err) {
+    console.error('[Notification] Prescription trigger error:', err);
+  }
   res.status(201).json(prescriptionPublic(row.toObject()));
 });
 

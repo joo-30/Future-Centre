@@ -29,7 +29,9 @@ router.put('/schedule', async (req, res) => {
 router.get('/scheduling/durations', async (_req, res) => {
   const [clinic, services, completedStats] = await Promise.all([
     Clinic.findOne({ key: 'main' }).lean(),
-    ServiceModel.find({ active: { $ne: false } }).sort({ featured: -1 }).lean(),
+    ServiceModel.find({ active: { $ne: false } })
+      .sort({ featured: -1 })
+      .lean(),
     Appointment.aggregate<{ _id: string; count: number; avgDuration: number }>([
       { $match: { status: 'completed', actualDurationMinutes: { $gt: 0 } } },
       {
@@ -51,9 +53,7 @@ router.get('/scheduling/durations', async (_req, res) => {
     const hasExplicitPlanned =
       typeof s.plannedDurationMinutes === 'number' && s.plannedDurationMinutes > 0;
     const displayDuration = Math.max(5, Number(s.duration) || 30);
-    const plannedDurationMinutes = hasExplicitPlanned
-      ? s.plannedDurationMinutes!
-      : displayDuration;
+    const plannedDurationMinutes = hasExplicitPlanned ? s.plannedDurationMinutes! : displayDuration;
 
     const suggestedPlannedMinutes =
       completedSamplesCount >= 3 && avgActualDurationMinutes !== null

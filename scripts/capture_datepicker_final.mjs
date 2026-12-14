@@ -42,7 +42,10 @@ async function main() {
   console.log('Saved datepicker_working_final.png');
 
   // Select a day (e.g. 15)
-  const dayBtn = page.locator('.custom-datepicker-popup .day-cell.in-month').filter({ hasText: '15' }).first();
+  const dayBtn = page
+    .locator('.custom-datepicker-popup .day-cell.in-month')
+    .filter({ hasText: '15' })
+    .first();
   if (await dayBtn.isVisible()) {
     await dayBtn.click();
     await page.waitForTimeout(500);

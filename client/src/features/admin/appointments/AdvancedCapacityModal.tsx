@@ -61,7 +61,7 @@ export function AdvancedCapacityModal({
   });
 
   const dailyLimit = capacityQuery.data?.dailyLimit;
-  const defaultLimit = dailyLimit?.maxPatients || 12;
+  const defaultLimit = dailyLimit?.maxPatients || 20;
 
   // Local state drafts for weekly limits
   const [weeklyDraft, setWeeklyDraft] = useState<Record<string, number>>({});
@@ -102,8 +102,7 @@ export function AdvancedCapacityModal({
     if (dailyLimit) {
       const wLimits: Record<string, number> = {};
       WEEKDAYS.forEach((w) => {
-        wLimits[String(w.id)] =
-          dailyLimit.weekdayLimits?.[String(w.id)] ?? defaultLimit;
+        wLimits[String(w.id)] = dailyLimit.weekdayLimits?.[String(w.id)] ?? defaultLimit;
       });
       setWeeklyDraft(wLimits);
       setTurnsEnabled(dailyLimit.enabled ?? true);
@@ -151,7 +150,7 @@ export function AdvancedCapacityModal({
       await adminApi.saveCapacity({
         enabled: patch.enabled ?? dailyLimit.enabled ?? true,
         showToPatients: dailyLimit.showToPatients ?? true,
-        maxPatients: dailyLimit.maxPatients || 12,
+        maxPatients: dailyLimit.maxPatients || 20,
         weekdayLimits: patch.weekdayLimits ?? dailyLimit.weekdayLimits ?? {},
         dateOverrides: patch.dateOverrides ?? dailyLimit.dateOverrides ?? {},
         closedMessage: dailyLimit.closedMessage,
@@ -251,12 +250,12 @@ export function AdvancedCapacityModal({
                       إجمالي السعة الأسبوعية: <strong>{weeklyTotal} حالة</strong>
                     </span>
                     <span className="wst-avg-badge">
-                      <Sparkles size={13} />
                       معدل: <strong>{dailyAverage} كشف / يوم</strong>
                     </span>
                   </div>
                   <p className="wst-desc">
-                    حددي سعة كل يوم في الأسبوع مقدماً؛ تُطبّق تلقائياً كل أسبوع للتحكم في الحجوزات المتاحة للمراجعين.
+                    حددي سعة كل يوم في الأسبوع مقدماً؛ تُطبّق تلقائياً كل أسبوع للتحكم في الحجوزات
+                    المتاحة للمراجعين.
                   </p>
                 </div>
 
@@ -314,9 +313,7 @@ export function AdvancedCapacityModal({
                           <button
                             type="button"
                             className="weekly-step-btn is-minus"
-                            onClick={() =>
-                              handleWeekdayChange(w.id, Math.max(1, currentVal - 1))
-                            }
+                            onClick={() => handleWeekdayChange(w.id, Math.max(1, currentVal - 1))}
                             aria-label={`إنقاص سعة يوم ${w.name}`}
                           >
                             <Minus size={15} />
@@ -329,23 +326,18 @@ export function AdvancedCapacityModal({
                               max={100}
                               value={currentVal}
                               onChange={(e) =>
-                                handleWeekdayChange(
-                                  w.id,
-                                  Math.max(1, Number(e.target.value) || 1),
-                                )
+                                handleWeekdayChange(w.id, Math.max(1, Number(e.target.value) || 1))
                               }
                               className="weekly-step-input"
                               dir="ltr"
                             />
-                            <span className="weekly-step-unit">حالة</span>
+                            <span className="weekly-step-unit mr-1.5">حالة</span>
                           </div>
 
                           <button
                             type="button"
                             className="weekly-step-btn is-plus"
-                            onClick={() =>
-                              handleWeekdayChange(w.id, Math.min(100, currentVal + 1))
-                            }
+                            onClick={() => handleWeekdayChange(w.id, Math.min(100, currentVal + 1))}
                             aria-label={`زيادة سعة يوم ${w.name}`}
                           >
                             <Plus size={15} />
@@ -390,7 +382,8 @@ export function AdvancedCapacityModal({
                     })}
                   </strong>
                   <span className="specific-date-baseline">
-                    السعة المعتمدة في الخطة الأسبوعية لهذا اليوم: <strong>{targetBaseLimit} حالة</strong>
+                    السعة المعتمدة في الخطة الأسبوعية لهذا اليوم:{' '}
+                    <strong>{targetBaseLimit} حالة</strong>
                   </span>
                 </div>
 
@@ -415,14 +408,17 @@ export function AdvancedCapacityModal({
                   <>
                     <CheckCircle2 size={18} />
                     <span>
-                      يوجد سعة استثنائية مخصصة لهذا اليوم: <strong>{targetLimit} حالة</strong> (تتجاوز خطة الأسبوع).
+                      يوجد سعة استثنائية مخصصة لهذا اليوم: <strong>{targetLimit} حالة</strong>{' '}
+                      (تتجاوز خطة الأسبوع).
                     </span>
                   </>
                 ) : (
                   <>
                     <CalendarDays size={18} />
                     <span>
-                      هذا التاريخ يتبع تلقائياً سعة خطة الأسبوع (<strong>{targetBaseLimit} حالة</strong>). يمكنك تحديد سعة استثنائية له بالأسفل.
+                      هذا التاريخ يتبع تلقائياً سعة خطة الأسبوع (
+                      <strong>{targetBaseLimit} حالة</strong>). يمكنك تحديد سعة استثنائية له
+                      بالأسفل.
                     </span>
                   </>
                 )}
@@ -451,9 +447,7 @@ export function AdvancedCapacityModal({
                       max={100}
                       value={targetLimit}
                       onChange={(e) =>
-                        setTargetLimit(
-                          Math.max(1, Math.min(100, Number(e.target.value) || 1)),
-                        )
+                        setTargetLimit(Math.max(1, Math.min(100, Number(e.target.value) || 1)))
                       }
                       className="specific-step-input"
                       dir="ltr"
@@ -491,16 +485,22 @@ export function AdvancedCapacityModal({
               <div className="specific-status-banner is-default">
                 <Sparkles size={18} />
                 <span>
-                  السيستم بيقسم ساعات شغل اليوم على عدد حالات اليوم، وكل حالة بتاخد دور له وقت تقريبي
-                  (مثلًا 24 حالة من 1 لـ 9 = دور كل 20 دقيقة). الموقع والعيادة بيحجزوا من نفس الأدوار،
-                  فمستحيل اتنين ياخدوا نفس الدور. المريض بيشوف رقم دوره ووقته التقريبي، وبيتطلب منه
-                  يحضر قبلها بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق.
+                  السيستم بيقسم ساعات شغل اليوم على عدد حالات اليوم، وكل حالة بتاخد دور له وقت
+                  تقريبي (مثلًا 24 حالة من 1 لـ 9 = دور كل 20 دقيقة). الموقع والعيادة بيحجزوا من نفس
+                  الأدوار، فمستحيل اتنين ياخدوا نفس الدور. المريض بيشوف رقم دوره ووقته التقريبي،
+                  وبيتطلب منه يحضر قبلها بـ {TURN_ARRIVE_EARLY_MINUTES} دقيقة.
                 </span>
               </div>
 
               <div className="specific-controls-box">
                 <label
-                  style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 800, cursor: 'pointer' }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
                 >
                   <input
                     type="checkbox"
@@ -510,7 +510,14 @@ export function AdvancedCapacityModal({
                   <span>تفعيل نظام الأدوار (عدد حالات اليوم يحدد الأدوار)</span>
                 </label>
                 {!turnsEnabled && (
-                  <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#b45309', fontWeight: 700 }}>
+                  <p
+                    style={{
+                      margin: '10px 0 0',
+                      fontSize: '12.5px',
+                      color: '#b45309',
+                      fontWeight: 700,
+                    }}
+                  >
                     بدون نظام الأدوار، كل حجز بيقفل مدة الخدمة كاملة (45 أو 30 دقيقة)، فاليوم بيوسع
                     حالات أقل بكتير.
                   </p>
@@ -527,12 +534,18 @@ export function AdvancedCapacityModal({
                       return (
                         <div
                           key={w.id}
-                          style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '13px' }}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            fontSize: '13px',
+                          }}
                         >
                           <strong>{w.name}</strong>
                           <span
                             style={{
-                              color: pace !== null && pace < TIGHT_PACE_MINUTES ? '#b45309' : '#334155',
+                              color:
+                                pace !== null && pace < TIGHT_PACE_MINUTES ? '#b45309' : '#334155',
                               fontWeight: 700,
                             }}
                           >
@@ -542,9 +555,16 @@ export function AdvancedCapacityModal({
                       );
                     })}
                   </div>
-                  <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
-                    لو غيّرتي عدد حالات يوم بعد ما الحجز اتفتح، المحجوزين بيفضلوا على أوقاتهم، والأدوار
-                    الجديدة بتتحط في الأماكن الفاضية بس. الأفضل تحديد العدد قبل فتح الحجز.
+                  <p
+                    style={{
+                      margin: '10px 0 0',
+                      fontSize: '12.5px',
+                      color: '#475569',
+                      fontWeight: 600,
+                    }}
+                  >
+                    لو غيّرتي عدد حالات يوم بعد ما الحجز اتفتح، المحجوزين بيفضلوا على أوقاتهم،
+                    والأدوار الجديدة بتتحط في الأماكن الفاضية بس. الأفضل تحديد العدد قبل فتح الحجز.
                   </p>
                 </div>
               )}
@@ -563,18 +583,9 @@ export function AdvancedCapacityModal({
                 className="acm-confirm-btn"
               >
                 <Check size={18} />
-                <span>
-                  {saving
-                    ? 'جاري اعتماد الخطة...'
-                    : 'اعتماد الخطة الأسبوعية الكاملة'}
-                </span>
+                <span>{saving ? 'جاري اعتماد الخطة...' : 'اعتماد الخطة الأسبوعية الكاملة'}</span>
               </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onClose}
-                className="acm-dismiss-btn"
-              >
+              <button type="button" disabled={saving} onClick={onClose} className="acm-dismiss-btn">
                 <span>إلغاء</span>
               </button>
             </>
@@ -606,12 +617,7 @@ export function AdvancedCapacityModal({
                 </button>
               )}
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onClose}
-                className="acm-dismiss-btn"
-              >
+              <button type="button" disabled={saving} onClick={onClose} className="acm-dismiss-btn">
                 <span>إلغاء</span>
               </button>
             </>
@@ -626,12 +632,7 @@ export function AdvancedCapacityModal({
                 <Check size={18} />
                 <span>{saving ? 'جاري الحفظ...' : 'اعتماد نظام الأدوار'}</span>
               </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onClose}
-                className="acm-dismiss-btn"
-              >
+              <button type="button" disabled={saving} onClick={onClose} className="acm-dismiss-btn">
                 <span>إلغاء</span>
               </button>
             </>

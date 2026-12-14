@@ -35,7 +35,10 @@ const newMobBanner = `        {/* Mobile Visual Showcase Banner - Clean, Calm, N
           />
         </div>`;
 
-authCode = authCode.replace(oldMobBanner.replace(/\r?\n/g, '\r\n'), newMobBanner.replace(/\n/g, '\r\n'));
+authCode = authCode.replace(
+  oldMobBanner.replace(/\r?\n/g, '\r\n'),
+  newMobBanner.replace(/\n/g, '\r\n'),
+);
 
 // Update desktop aside
 const oldDesktopAside = `      {/* Desktop Visual Showcase Aside with Option 2 (Nutrition & Vitality Analytics) */}
@@ -94,7 +97,10 @@ const newDesktopAside = `      {/* Desktop Visual Showcase Aside - Clean Edge-to
         />
       </aside>`;
 
-authCode = authCode.replace(oldDesktopAside.replace(/\r?\n/g, '\r\n'), newDesktopAside.replace(/\n/g, '\r\n'));
+authCode = authCode.replace(
+  oldDesktopAside.replace(/\r?\n/g, '\r\n'),
+  newDesktopAside.replace(/\n/g, '\r\n'),
+);
 
 fs.writeFileSync('client/src/features/auth/AuthPage.tsx', authCode, 'utf8');
 console.log('Successfully updated AuthPage.tsx for pure full-bleed image!');
@@ -103,7 +109,8 @@ console.log('Successfully updated AuthPage.tsx for pure full-bleed image!');
 let css = fs.readFileSync('client/src/styles/portal/auth.css', 'utf8');
 
 // Replace .access-visual and .showcase-bg-wrap with full-bleed styles
-const regexVisual = /\/\* ==========================================================================\s+SHOWCASE SIDE[^\*]+\*\/\s+\.access-visual\s*\{[\s\S]+?(?=@media|\/\* ==========================================================================\s+RESPONSIVE BREAKPOINTS)/;
+const regexVisual =
+  /\/\* ==========================================================================\s+SHOWCASE SIDE[^\*]+\*\/\s+\.access-visual\s*\{[\s\S]+?(?=@media|\/\* ==========================================================================\s+RESPONSIVE BREAKPOINTS)/;
 
 const newVisualCss = `/* ==========================================================================
    SHOWCASE SIDE - FULL-BLEED EDITORIAL VIEW (Edge-to-Edge, Zero Border)
@@ -141,7 +148,8 @@ const newVisualCss = `/* =======================================================
 css = css.replace(regexVisual, newVisualCss);
 
 // Clean up mobile-nutrition-showcase styles
-const regexMobileShowcase = /\/\* ==========================================================================\s+MOBILE NUTRITION SHOWCASE BANNER[\s\S]+$/;
+const regexMobileShowcase =
+  /\/\* ==========================================================================\s+MOBILE NUTRITION SHOWCASE BANNER[\s\S]+$/;
 
 const newMobileShowcaseCss = `/* ==========================================================================
    MOBILE NUTRITION SHOWCASE BANNER (Clean quiet-luxury preview, zero text clutter)

@@ -4,7 +4,7 @@ const files = [
   'Future-Centre/client/src/features/account/Account.tsx',
   'Future-Centre/client/src/features/booking/Tracking.tsx',
   'Future-Centre/client/src/features/public/About.tsx',
-  'Future-Centre/client/index.html'
+  'Future-Centre/client/index.html',
 ];
 
 for (const file of files) {

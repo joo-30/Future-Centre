@@ -70,11 +70,7 @@ export function PwaInstallButton({
           <Download size={18} className="mobile-pwa-arrow" strokeWidth={2.2} />
         </button>
 
-        <PwaGuideModal
-          isOpen={modalOpen}
-          isIOS={isIOS}
-          onClose={() => setModalOpen(false)}
-        />
+        <PwaGuideModal isOpen={modalOpen} isIOS={isIOS} onClose={() => setModalOpen(false)} />
       </>
     );
   }
@@ -92,11 +88,7 @@ export function PwaInstallButton({
           <span>تثبيت التطبيق 📲</span>
         </button>
 
-        <PwaGuideModal
-          isOpen={modalOpen}
-          isIOS={isIOS}
-          onClose={() => setModalOpen(false)}
-        />
+        <PwaGuideModal isOpen={modalOpen} isIOS={isIOS} onClose={() => setModalOpen(false)} />
       </>
     );
   }
@@ -115,11 +107,7 @@ export function PwaInstallButton({
         <span>تثبيت التطبيق</span>
       </button>
 
-      <PwaGuideModal
-        isOpen={modalOpen}
-        isIOS={isIOS}
-        onClose={() => setModalOpen(false)}
-      />
+      <PwaGuideModal isOpen={modalOpen} isIOS={isIOS} onClose={() => setModalOpen(false)} />
     </>
   );
 }

@@ -1,14 +1,6 @@
 import { resolveArticleImage, type Article } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  EyeOff,
-  Globe,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, EyeOff, Globe, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, ErrorState, Loading, Modal } from '../../../components/ui';
 import { adminApi } from '../../../lib/portal-api';
@@ -217,8 +209,8 @@ export function AdminArticles() {
             <h3>هل أنتِ متأكدة من رغبتك في حذف هذا المقال؟</h3>
             <p className="art-delete-target-title">«{deleteTarget.title}»</p>
             <p className="art-delete-warning">
-              سيتم إزالة المقال نهائياً من الموقع وصفحات المراجعين وقاعدة البيانات، ولا يمكن
-              التراجع عن هذا الإجراء.
+              سيتم إزالة المقال نهائياً من الموقع وصفحات المراجعين وقاعدة البيانات، ولا يمكن التراجع
+              عن هذا الإجراء.
             </p>
 
             <div className="art-delete-actions">

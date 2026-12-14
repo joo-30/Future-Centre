@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({
@@ -41,8 +42,14 @@ async function main() {
   console.log(`Found ${count} rows in main appointments table.`);
   for (let i = 0; i < Math.min(count, 8); i++) {
     const row = rows.nth(i);
-    const name = await row.locator('.person-name-strong').innerText().catch(() => '');
-    const badge = await row.locator('.last-visit-badge').innerText().catch(() => 'NO BADGE');
+    const name = await row
+      .locator('.person-name-strong')
+      .innerText()
+      .catch(() => '');
+    const badge = await row
+      .locator('.last-visit-badge')
+      .innerText()
+      .catch(() => 'NO BADGE');
     console.log(`Row ${i + 1}: ${name} -> ${badge}`);
   }
 

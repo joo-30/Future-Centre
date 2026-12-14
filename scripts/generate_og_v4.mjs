@@ -19,7 +19,10 @@ function getBase64DataUri(relPath, mimeType) {
 }
 
 const fontBase64 = getBase64DataUri('../client/public/assets/Alexandria.ttf', 'font/ttf');
-const drRanaPortrait = getBase64DataUri('../client/public/assets/doctor-profile-portrait.webp', 'image/webp');
+const drRanaPortrait = getBase64DataUri(
+  '../client/public/assets/doctor-profile-portrait.webp',
+  'image/webp',
+);
 const brandMark = getBase64DataUri('../client/public/assets/brand-mark.png', 'image/png');
 
 const globalCss = `
@@ -643,12 +646,25 @@ async function renderCard(browser, html, brainPathPng, assetPathJpg, assetPathPn
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: brainPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  await page.screenshot({
+    path: brainPathPng,
+    type: 'png',
+    clip: { x: 0, y: 0, width: 1200, height: 630 },
+  });
   if (assetPathJpg) {
-    await page.screenshot({ path: assetPathJpg, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathJpg,
+      type: 'jpeg',
+      quality: 95,
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (assetPathPng) {
-    await page.screenshot({ path: assetPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
 
   await page.close();
@@ -671,7 +687,7 @@ async function main() {
     htmlOptionA,
     path.join(brainDir, 'v4_option_a_golden_arch.png'),
     path.join(assetsDir, 'v4_option_a_golden_arch.jpg'),
-    path.join(assetsDir, 'v4_option_a_golden_arch.png')
+    path.join(assetsDir, 'v4_option_a_golden_arch.png'),
   );
 
   // Option B
@@ -681,7 +697,7 @@ async function main() {
     htmlOptionB,
     path.join(brainDir, 'v4_option_b_framed_sanctuary.png'),
     path.join(assetsDir, 'v4_option_b_framed_sanctuary.jpg'),
-    path.join(assetsDir, 'v4_option_b_framed_sanctuary.png')
+    path.join(assetsDir, 'v4_option_b_framed_sanctuary.png'),
   );
 
   // Option C
@@ -691,7 +707,7 @@ async function main() {
     htmlOptionC,
     path.join(brainDir, 'v4_option_c_ultra_minimal.png'),
     path.join(assetsDir, 'v4_option_c_ultra_minimal.jpg'),
-    path.join(assetsDir, 'v4_option_c_ultra_minimal.png')
+    path.join(assetsDir, 'v4_option_c_ultra_minimal.png'),
   );
 
   await browser.close();

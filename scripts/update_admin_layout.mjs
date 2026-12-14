@@ -6,7 +6,7 @@ let code = fs.readFileSync(filePath, 'utf8');
 // 1. Update doctor role tag in sidebar
 code = code.replace(
   '<span className="doctor-role-tag">المدير الطبي · حساب الإدارة</span>',
-  '<span className="doctor-role-tag">المدير الطبي · {user?.name || \'المدير العام\'}</span>'
+  '<span className="doctor-role-tag">المدير الطبي · {user?.name || \'المدير العام\'}</span>',
 );
 
 // 2. Remove console-user from topbar

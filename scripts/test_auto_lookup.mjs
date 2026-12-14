@@ -13,7 +13,7 @@ async function testAutoLookup() {
     headers: {
       'Content-Type': 'application/json',
       'Idempotency-Key': crypto.randomUUID(),
-      'Origin': 'http://127.0.0.1:5176'
+      Origin: 'http://127.0.0.1:5176',
     },
     body: JSON.stringify({
       serviceId: 'nutrition',
@@ -21,8 +21,8 @@ async function testAutoLookup() {
       time: '13:30',
       name: 'هند علي',
       phone: '01012349988',
-      consent: true
-    })
+      consent: true,
+    }),
   });
 
   const data = await res.json();
@@ -30,14 +30,20 @@ async function testAutoLookup() {
 
   // Set localStorage in the browser context as if the user booked previously
   await page.goto('http://127.0.0.1:5176/');
-  await page.evaluate((appt) => {
-    localStorage.setItem('fc_recent_booking', JSON.stringify({
-      reference: appt.reference,
-      phone: '01012349988',
-      token: appt.token,
-      savedAt: Date.now()
-    }));
-  }, { reference: data.appointment.reference, token: data.trackingToken });
+  await page.evaluate(
+    (appt) => {
+      localStorage.setItem(
+        'fc_recent_booking',
+        JSON.stringify({
+          reference: appt.reference,
+          phone: '01012349988',
+          token: appt.token,
+          savedAt: Date.now(),
+        }),
+      );
+    },
+    { reference: data.appointment.reference, token: data.trackingToken },
+  );
 
   // Now client navigates to /booking/track
   console.log('Client visits /booking/track directly...');
@@ -45,10 +51,16 @@ async function testAutoLookup() {
   await page.waitForTimeout(1000);
 
   // Check if live status card loaded
-  const statusHeadline = await page.locator('.tracking-core h2').innerText().catch(() => '');
+  const statusHeadline = await page
+    .locator('.tracking-core h2')
+    .innerText()
+    .catch(() => '');
   console.log('Loaded Status Headline:', statusHeadline);
 
-  const refText = await page.locator('.ticket-code bdi').innerText().catch(() => '');
+  const refText = await page
+    .locator('.ticket-code bdi')
+    .innerText()
+    .catch(() => '');
   console.log('Loaded Ticket Code:', refText);
 
   await browser.close();

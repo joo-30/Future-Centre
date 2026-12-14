@@ -7,7 +7,8 @@ async function testExtraction() {
   console.log('API Key present:', !!apiKey);
 
   // 1x1 transparent png as test
-  const testBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const testBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
   const models = [
     'gemini-3-flash-preview',

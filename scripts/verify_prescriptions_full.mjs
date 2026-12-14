@@ -2,7 +2,8 @@ import { chromium } from '@playwright/test';
 import path from 'node:path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const artifactsDir = 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
+const artifactsDir =
+  'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
 
 async function run() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -78,7 +79,11 @@ async function run() {
   await page.goto('http://127.0.0.1:5176/login');
   await page.waitForLoadState('networkidle');
 
-  const quickAdminBtn = page.locator('button:has-text("د. رنا"), button:has-text("طبيب"), button:has-text("طبيبة"), button:has-text("المدير")').first();
+  const quickAdminBtn = page
+    .locator(
+      'button:has-text("د. رنا"), button:has-text("طبيب"), button:has-text("طبيبة"), button:has-text("المدير")',
+    )
+    .first();
   if (await quickAdminBtn.isVisible()) {
     await quickAdminBtn.click();
     await page.waitForTimeout(1000);
@@ -89,7 +94,9 @@ async function run() {
   await page.waitForTimeout(1500);
 
   // Click on "روشتة جديدة" or row
-  const newRxBtn = page.locator('button:has-text("روشتة"), button:has-text("إصدار"), button:has-text("خطة غذائية")').first();
+  const newRxBtn = page
+    .locator('button:has-text("روشتة"), button:has-text("إصدار"), button:has-text("خطة غذائية")')
+    .first();
   if (await newRxBtn.isVisible()) {
     await newRxBtn.click();
     await page.waitForTimeout(1000);

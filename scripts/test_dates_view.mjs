@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -12,7 +13,7 @@ async function main() {
   console.log('1. Logging in...');
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
   const phoneInput = page.locator('input[type="tel"]');
-  if (await phoneInput.count() > 0) {
+  if ((await phoneInput.count()) > 0) {
     await phoneInput.fill('01285523418');
     await page.fill('input[type="password"]', 'Admin@123456');
     await page.click('button[type="submit"]');
@@ -30,12 +31,12 @@ async function main() {
   console.log('3. Clicking Next Day / Choosing 26 Nov...');
   // Click "اختيار يوم" or jump
   const jumpInput = page.locator('.agenda-day-nav-btn.is-calendar-toggle');
-  if (await jumpInput.count() > 0) {
+  if ((await jumpInput.count()) > 0) {
     await jumpInput.click();
     await page.waitForTimeout(500);
     // Click chip for 26th
     const chip26 = page.locator('.agenda-day-chip').filter({ hasText: '26' }).first();
-    if (await chip26.count() > 0) {
+    if ((await chip26.count()) > 0) {
       await chip26.click();
       await page.waitForTimeout(1500);
     }

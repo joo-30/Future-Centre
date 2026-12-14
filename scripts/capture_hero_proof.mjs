@@ -10,7 +10,7 @@ await pageDesktop.evaluate(() => document.fonts.ready);
 await pageDesktop.waitForTimeout(600);
 await pageDesktop.screenshot({
   path: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/proof-v2-desktop-hero-fullwidth.png',
-  fullPage: false
+  fullPage: false,
 });
 
 // Desktop BMI Calculator
@@ -21,7 +21,7 @@ await pageDesktop.evaluate(() => {
 await pageDesktop.waitForTimeout(600);
 await pageDesktop.screenshot({
   path: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/proof-v2-desktop-bmi-calc.png',
-  fullPage: false
+  fullPage: false,
 });
 
 // Mobile 390px Top Hero
@@ -31,7 +31,7 @@ await pageMobile.evaluate(() => document.fonts.ready);
 await pageMobile.waitForTimeout(600);
 await pageMobile.screenshot({
   path: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/proof-v2-mobile-hero-top.png',
-  fullPage: false
+  fullPage: false,
 });
 
 // Mobile 390px Doctor Card
@@ -42,7 +42,7 @@ await pageMobile.evaluate(() => {
 await pageMobile.waitForTimeout(600);
 await pageMobile.screenshot({
   path: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/proof-v2-mobile-doctor-card.png',
-  fullPage: false
+  fullPage: false,
 });
 
 await browser.close();

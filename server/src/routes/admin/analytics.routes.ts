@@ -2,6 +2,7 @@ import { dateSchema, type ClinicAnalytics } from '@future/shared';
 import { Router } from 'express';
 import { DateTime } from 'luxon';
 import { ApiError } from '../../lib/api-error.js';
+import { requireDirectorAccess } from '../../middleware/admin-access.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { Clinic, type ClinicRecord } from '../../models/clinic.model.js';
 import { Expense } from '../../models/expense.model.js';
@@ -39,7 +40,7 @@ function scheduledMinutes(clinic: ClinicRecord, date: DateTime, iso: string) {
   return Math.max(0, available);
 }
 
-router.get('/analytics', async (req, res) => {
+router.get('/analytics', requireDirectorAccess, async (req, res) => {
   const clinic = await Clinic.findOne({ key: 'main' }).lean();
   if (!clinic) throw new ApiError(404, 'CLINIC_NOT_FOUND', 'إعدادات العيادة غير متاحة.');
 
@@ -162,8 +163,7 @@ router.get('/analytics', async (req, res) => {
   const periodExpenses = periodDrawerExpenses + periodBudgetExpenses;
   // Today view strictly reflects daily drawer (no negative -50 from monthly bills or empty drawer);
   // multi-day views aggregate full revenue minus expenses without negative cash display.
-  const effectiveDeductedForRange =
-    rangeType === 'today' ? periodDrawerExpenses : periodExpenses;
+  const effectiveDeductedForRange = rangeType === 'today' ? periodDrawerExpenses : periodExpenses;
   const periodNetRevenue = Math.max(0, periodRevenue - effectiveDeductedForRange);
   const periodUncoveredDeficit = Math.max(0, effectiveDeductedForRange - periodRevenue);
 

@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -10,10 +11,10 @@ async function main() {
     viewport: { width: 320, height: 650 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
   });
   const page = await context.newPage();
-  
+
   // Go to login page
   console.log('Navigating to http://127.0.0.1:5176/login ...');
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
@@ -34,9 +35,13 @@ async function main() {
       bodyFontSize: style.fontSize,
       pillFontFamily: pillStyle ? pillStyle.fontFamily : null,
       pillFontSize: pillStyle ? pillStyle.fontSize : null,
-      pillRect: pillRect ? { x: pillRect.x, y: pillRect.y, width: pillRect.width, height: pillRect.height } : null,
+      pillRect: pillRect
+        ? { x: pillRect.x, y: pillRect.y, width: pillRect.width, height: pillRect.height }
+        : null,
       specialtyText,
-      specialtyRect: specialtyRect ? { width: specialtyRect.width, height: specialtyRect.height } : null
+      specialtyRect: specialtyRect
+        ? { width: specialtyRect.width, height: specialtyRect.height }
+        : null,
     };
   });
 
@@ -59,14 +64,14 @@ async function main() {
   // Screenshot full viewport
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, 'verify_login_320px_final.png'),
-    fullPage: false
+    fullPage: false,
   });
   console.log('Screenshot saved to verify_login_320px_final.png');
 
   await browser.close();
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Error:', err);
   process.exit(1);
 });

@@ -4,7 +4,8 @@ import fs from 'fs';
 const homePath = 'client/src/features/home/Home.tsx';
 let homeCode = fs.readFileSync(homePath, 'utf8');
 
-const currentDocSectionRegex = /<section id="doctor-profile" className="clinic-doctor-profile" aria-labelledby="doctor-profile-title">[\s\S]*?<\/figure>\s*<\/section>/;
+const currentDocSectionRegex =
+  /<section id="doctor-profile" className="clinic-doctor-profile" aria-labelledby="doctor-profile-title">[\s\S]*?<\/figure>\s*<\/section>/;
 
 const previousDocSection = `<section id="doctor-profile" className="clinic-doctor-profile" aria-labelledby="doctor-profile-title">
         <div className="clinic-doctor-info">
@@ -69,10 +70,12 @@ console.log('Restored previous doctor section in Home.tsx');
 const cssPath = 'client/src/styles/site/clinic-intro.css';
 let css = fs.readFileSync(cssPath, 'utf8');
 
-const currentDocCssRegex = /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Master Clinical Authority[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\}/;
+const currentDocCssRegex =
+  /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Master Clinical Authority[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\}/;
 
 // Also match the whole doctor section and media query
-const fullOldDocCssPattern = /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Master Clinical Authority[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\/\* Master Doctor Portrait Visual \*\/[\s\S]*?\.live-dot\s*\{[\s\S]*?\}\s*@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\}/;
+const fullOldDocCssPattern =
+  /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Master Clinical Authority[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\/\* Master Doctor Portrait Visual \*\/[\s\S]*?\.live-dot\s*\{[\s\S]*?\}\s*@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*?\.clinic-doctor-reassurance\s*\{[\s\S]*?\}\s*\}/;
 
 const previousDocCss = `/* ─────────────────────────────────────────────────────────────
    Doctor Showcase: Luxury Clinical Authority

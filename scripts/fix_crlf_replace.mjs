@@ -3,7 +3,8 @@ import fs from 'fs';
 const homePath = 'client/src/features/home/Home.tsx';
 let homeCode = fs.readFileSync(homePath, 'utf8');
 
-const oldIndexRegex = /<div className="clinic-intro-index" aria-label="ركائز الرعاية بالمركز">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/section>/;
+const oldIndexRegex =
+  /<div className="clinic-intro-index" aria-label="ركائز الرعاية بالمركز">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/section>/;
 
 const newIndexAndClosing = `<div className="clinic-intro-index" aria-label="ركائز الرعاية بالمركز">
             <div className="clinic-index-item">
@@ -44,4 +45,7 @@ const newIndexAndClosing = `<div className="clinic-intro-index" aria-label="رك
 
 homeCode = homeCode.replace(oldIndexRegex, newIndexAndClosing);
 fs.writeFileSync(homePath, homeCode, 'utf8');
-console.log('Regex replace complete. Has Sparkles in body:', homeCode.includes('<Sparkles size={17}'));
+console.log(
+  'Regex replace complete. Has Sparkles in body:',
+  homeCode.includes('<Sparkles size={17}'),
+);

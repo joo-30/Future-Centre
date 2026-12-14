@@ -27,13 +27,18 @@ async function main() {
   await page.waitForTimeout(2000);
 
   // Take screenshot of desktop tracking page overview
-  await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_tracking_desktop_overview.png', fullPage: false });
+  await page.screenshot({
+    path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_tracking_desktop_overview.png',
+    fullPage: false,
+  });
   console.log('Saved verified_tracking_desktop_overview.png');
 
   // Scroll down to see buttons and safe tracking link
   await page.evaluate(() => window.scrollBy(0, 320));
   await page.waitForTimeout(500);
-  await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_tracking_buttons_scrolled.png' });
+  await page.screenshot({
+    path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_tracking_buttons_scrolled.png',
+  });
   console.log('Saved verified_tracking_buttons_scrolled.png');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
@@ -44,7 +49,9 @@ async function main() {
   if (await qrBox.isVisible()) {
     await qrBox.click();
     await page.waitForTimeout(600);
-    await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_qr_zoom_lightbox.png' });
+    await page.screenshot({
+      path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_qr_zoom_lightbox.png',
+    });
     console.log('Saved verified_qr_zoom_lightbox.png');
 
     // Close zoom
@@ -60,7 +67,9 @@ async function main() {
     await page.waitForTimeout(1000);
 
     // Take screenshot of reschedule modal
-    await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_reschedule_modal_open.png' });
+    await page.screenshot({
+      path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_reschedule_modal_open.png',
+    });
     console.log('Saved verified_reschedule_modal_open.png');
 
     // Click DatePicker trigger to open calendar
@@ -68,7 +77,9 @@ async function main() {
     if (await datePickerTrigger.isVisible()) {
       await datePickerTrigger.click();
       await page.waitForTimeout(600);
-      await page.screenshot({ path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_datepicker_in_place.png' });
+      await page.screenshot({
+        path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/verified_datepicker_in_place.png',
+      });
       console.log('Saved verified_datepicker_in_place.png');
     }
   }

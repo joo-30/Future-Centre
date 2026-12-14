@@ -239,7 +239,10 @@ export async function completeOnlineConsultation(
   const startMs = new Date(startIso).getTime();
   const endMs = endedAt.getTime();
   const totalElapsedMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
-  const netDurationMinutes = Math.max(1, totalElapsedMinutes - (online.totalInterruptedMinutes || 0));
+  const netDurationMinutes = Math.max(
+    1,
+    totalElapsedMinutes - (online.totalInterruptedMinutes || 0),
+  );
 
   online.sessionEndedAt = endedAt.toISOString();
   online.totalElapsedMinutes = totalElapsedMinutes;

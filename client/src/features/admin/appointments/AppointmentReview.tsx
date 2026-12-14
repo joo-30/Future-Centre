@@ -21,7 +21,15 @@ import { SlotPicker } from '../../../components/appointments/SlotPicker';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
 import { Button, Modal } from '../../../components/ui';
 import { useCatalog } from '../../../hooks/useCatalog';
-import { addDays, dateLabel, formatPrice, fullDateLabel, timeLabel, today, whatsappUrl } from '../../../lib/api';
+import {
+  addDays,
+  dateLabel,
+  formatPrice,
+  fullDateLabel,
+  timeLabel,
+  today,
+  whatsappUrl,
+} from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { Notice } from '../components/Notice';
 import { InBodyEditor } from '../patients/InBodyEditor';
@@ -117,9 +125,21 @@ export function AppointmentReview({
         </button>
       </div>
       <h2>{a.name}</h2>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', margin: '6px 0 10px' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          flexWrap: 'wrap',
+          margin: '6px 0 10px',
+        }}
+      >
         {typeof a.age === 'number' && a.age > 0 && (
-          <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }} title="السن / العمر">
+          <span
+            className="file-tag-pill"
+            style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}
+            title="السن / العمر"
+          >
             {a.age} سنة
           </span>
         )}
@@ -184,7 +204,9 @@ export function AppointmentReview({
               ? `دور ${a.turnNumber}${(a.turnSpan || 1) > 1 ? ' (كشف مطوّل: دورين)' : ''} · حوالي ${timeLabel(a.time)}`
               : `${timeLabel(a.time)} · تخطيطي: ${a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة`}
             {a.overlapOverridden && (
-              <span style={{ display: 'block', color: '#b45309', fontSize: '11.5px', fontWeight: 700 }}>
+              <span
+                style={{ display: 'block', color: '#b45309', fontSize: '11.5px', fontWeight: 700 }}
+              >
                 تم تجاوز تعارض الموعد يدوياً
               </span>
             )}
@@ -200,7 +222,15 @@ export function AppointmentReview({
         </div>
         <div>
           <dt>قيمة الخدمة وقت الطلب</dt>
-          <dd style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px' }}>
+          <dd
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
             <span>{a.price === null ? 'تُحدد مع المركز' : formatPrice(a.price) + ' ج.م'}</span>
             <button
               type="button"
@@ -271,7 +301,7 @@ export function AppointmentReview({
             <a
               href={whatsappUrl(
                 a.whatsapp || a.phone,
-                `أهلاً بحضرتك ${a.name}، تم تأكيد موعدك في مركز المستقبل للتغذية (${a.serviceTitle}) يوم ${fullDateLabel(a.date)} الساعة ${timeLabel(a.time)}. عنوان المركز: ${data.clinic.address}. نتشرف بزيارتك.`
+                `أهلاً بحضرتك ${a.name}، تم تأكيد موعدك في مركز المستقبل للتغذية (${a.serviceTitle}) يوم ${fullDateLabel(a.date)} الساعة ${timeLabel(a.time)}. عنوان المركز: ${data.clinic.address}. نتشرف بزيارتك.`,
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -283,7 +313,7 @@ export function AppointmentReview({
             <a
               href={whatsappUrl(
                 a.whatsapp || a.phone,
-                `تذكير بالموعد: ننتظر تشريفك في مركز المستقبل للتغذية لموعدك (${a.serviceTitle}) يوم ${fullDateLabel(a.date)} الساعة ${timeLabel(a.time)}. للاستفسار أو التأكيد يُرجى الرد على هذه الرسالة.`
+                `تذكير بالموعد: ننتظر تشريفك في مركز المستقبل للتغذية لموعدك (${a.serviceTitle}) يوم ${fullDateLabel(a.date)} الساعة ${timeLabel(a.time)}. للاستفسار أو التأكيد يُرجى الرد على هذه الرسالة.`,
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -295,7 +325,7 @@ export function AppointmentReview({
             <a
               href={whatsappUrl(
                 a.whatsapp || a.phone,
-                `أهلاً ${a.name}، إليك تفاصيل عنوان مركز المستقبل للتغذية والتخسيس: ${data.clinic.address}. مواعيد العمل: من 1 ظهراً إلى 8 مساءً. نسعد بخدمتك دائماً.`
+                `أهلاً ${a.name}، إليك تفاصيل عنوان مركز المستقبل للتغذية والتخسيس: ${data.clinic.address}. مواعيد العمل: من 1 ظهراً إلى 8 مساءً. نسعد بخدمتك دائماً.`,
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -368,7 +398,13 @@ export function AppointmentReview({
         <button
           type="button"
           className="btn outline"
-          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
           onClick={() => setPrescriptionOpen(true)}
         >
           <Printer size={16} />
@@ -462,9 +498,24 @@ export function AppointmentReview({
             ) : mode === 'complete' ? (
               <>
                 <p>تسجيل حضور المريض وإتمام كشف الزيارة بالعيادة.</p>
-                <div style={{ margin: '14px 0', padding: '12px', background: 'var(--subtle, #f8fafc)', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <div
+                  style={{
+                    margin: '14px 0',
+                    padding: '12px',
+                    background: 'var(--subtle, #f8fafc)',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border)',
+                  }}
+                >
                   <label className="field" style={{ margin: 0 }}>
-                    <span style={{ fontWeight: 700, fontSize: '14px', display: 'block', marginBottom: '6px' }}>
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        fontSize: '14px',
+                        display: 'block',
+                        marginBottom: '6px',
+                      }}
+                    >
                       المبلغ المحصل / رسوم الكشف الفعلي (ج.م):
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -486,8 +537,16 @@ export function AppointmentReview({
                       />
                       <span style={{ fontSize: '14px', color: 'var(--muted)' }}>جنيه مصري</span>
                     </div>
-                    <small style={{ display: 'block', marginTop: '6px', color: 'var(--muted)', fontSize: '12px' }}>
-                      سيدخل هذا المبلغ فوراً في إيرادات اليوم وتحليلات العيادة البيانية ويظهر في سجل المريض.
+                    <small
+                      style={{
+                        display: 'block',
+                        marginTop: '6px',
+                        color: 'var(--muted)',
+                        fontSize: '12px',
+                      }}
+                    >
+                      سيدخل هذا المبلغ فوراً في إيرادات اليوم وتحليلات العيادة البيانية ويظهر في سجل
+                      المريض.
                     </small>
                   </label>
                 </div>
@@ -495,7 +554,14 @@ export function AppointmentReview({
             ) : mode === 'update_price' ? (
               <div style={{ margin: '14px 0' }}>
                 <label className="field">
-                  <span style={{ fontWeight: 700, fontSize: '14px', display: 'block', marginBottom: '6px' }}>
+                  <span
+                    style={{
+                      fontWeight: 700,
+                      fontSize: '14px',
+                      display: 'block',
+                      marginBottom: '6px',
+                    }}
+                  >
                     تعديل رسوم الخدمة أو الكشف (ج.م):
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -588,7 +654,16 @@ export function AppointmentReview({
         onClose={() => setVisitsModalOpen(false)}
         title="سجل الزيارات والكشوفات السابقة للمريض"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '72vh', overflowY: 'auto', padding: '4px' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+            maxHeight: '72vh',
+            overflowY: 'auto',
+            padding: '4px',
+          }}
+        >
           <div
             style={{
               background: '#f8fafc',
@@ -606,13 +681,14 @@ export function AppointmentReview({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <strong style={{ fontSize: '15px', color: '#0f172a' }}>{a.name}</strong>
                 {typeof a.age === 'number' && a.age > 0 && (
-                  <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
+                  <span
+                    className="file-tag-pill"
+                    style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}
+                  >
                     {a.age} سنة
                   </span>
                 )}
-                {a.fileNumber && (
-                  <span className="file-tag-pill">ملف #{a.fileNumber}</span>
-                )}
+                {a.fileNumber && <span className="file-tag-pill">ملف #{a.fileNumber}</span>}
               </div>
               <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
                 <bdi dir="ltr">{a.whatsapp || a.phone}</bdi>
@@ -641,7 +717,8 @@ export function AppointmentReview({
                   <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
                   <div>
                     <strong>استشارة سارية ومتابعة مستحقة:</strong> متبقي للمريض{' '}
-                    <strong>{a.lastVisit.daysRemaining} يوم</strong> في فترة الاستشارة المخفضة (70 ج.م).
+                    <strong>{a.lastVisit.daysRemaining} يوم</strong> في فترة الاستشارة المخفضة (70
+                    ج.م).
                   </div>
                 </>
               ) : a.lastVisit.hasPreviousVisit ? (
@@ -649,16 +726,16 @@ export function AppointmentReview({
                   <AlertCircle size={18} style={{ flexShrink: 0 }} />
                   <div>
                     <strong>انتهت صلاحية المتابعة (+30 يوم):</strong> مر{' '}
-                    <strong>{a.lastVisit.daysAgo} يوماً</strong> على آخر موعد مسجل، وأي حجز جديد يُحاسب كـ{' '}
-                    <strong>«كشف واستشارة بالعيادة (200 ج.م)»</strong>.
+                    <strong>{a.lastVisit.daysAgo} يوماً</strong> على آخر موعد مسجل، وأي حجز جديد
+                    يُحاسب كـ <strong>«كشف واستشارة بالعيادة (200 ج.م)»</strong>.
                   </div>
                 </>
               ) : (
                 <>
                   <UserCheck size={18} style={{ flexShrink: 0 }} />
                   <div>
-                    <strong>أول ميعاد مسجل بالعيادة:</strong>{' '}
-                    {fullDateLabel(a.date)} · {timeLabel(a.time)} ({a.serviceTitle})
+                    <strong>أول ميعاد مسجل بالعيادة:</strong> {fullDateLabel(a.date)} ·{' '}
+                    {timeLabel(a.time)} ({a.serviceTitle})
                   </div>
                 </>
               )}
@@ -671,7 +748,8 @@ export function AppointmentReview({
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <CalendarDays size={14} color="#059669" />
                 <span>
-                  <strong>آخر زيارة مسجلة:</strong> {fullDateLabel(a.lastVisit.history[0].date)} ({a.lastVisit.history[0].serviceTitle})
+                  <strong>آخر زيارة مسجلة:</strong> {fullDateLabel(a.lastVisit.history[0].date)} (
+                  {a.lastVisit.history[0].serviceTitle})
                 </span>
               </div>
               <span className="pvh-rel-badge">{a.lastVisit.history[0].humanRelative}</span>

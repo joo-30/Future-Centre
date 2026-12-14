@@ -5,7 +5,7 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 
 async function capture() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop (1440px)
   const pageDesk = await browser.newPage();
   await pageDesk.setViewportSize({ width: 1440, height: 900 });
@@ -22,7 +22,8 @@ async function capture() {
   await pageMob.waitForTimeout(1000);
 
   const doctorMob = await pageMob.$('.clinic-doctor-profile');
-  if (doctorMob) await doctorMob.screenshot({ path: `${artifactDir}/restored_doctor_section_390.png` });
+  if (doctorMob)
+    await doctorMob.screenshot({ path: `${artifactDir}/restored_doctor_section_390.png` });
 
   console.log('Restored doctor section screenshots captured successfully!');
   await browser.close();

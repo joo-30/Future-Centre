@@ -1,3 +1,4 @@
+import { isStaffRole } from '@future/shared';
 import { type NextFunction, type Request, type Response } from 'express';
 import { config } from '../config.js';
 import { ApiError } from '../lib/api-error.js';
@@ -26,7 +27,7 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
       if (session) {
         const user = await User.findById(session.userId).lean();
         if (user && (user.authVersion || 0) === (session.authVersion || 0)) {
-          if (['admin', 'doctor', 'receptionist'].includes(user.role)) {
+          if (isStaffRole(user.role)) {
             adminUser = user;
             adminHash = uHash;
           } else {
@@ -48,7 +49,7 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
         const user = await User.findById(session.userId).lean();
         if (
           user &&
-          ['admin', 'doctor', 'receptionist'].includes(user.role) &&
+          isStaffRole(user.role) &&
           (user.authVersion || 0) === (session.authVersion || 0)
         ) {
           adminUser = user;
@@ -61,8 +62,7 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
     req.authAdmin = adminUser || undefined;
 
     const isAdminRoute = req.originalUrl.startsWith('/api/admin');
-    const requestedAdmin =
-      req.get('X-Auth-Context') === 'admin' || req.query.context === 'admin';
+    const requestedAdmin = req.get('X-Auth-Context') === 'admin' || req.query.context === 'admin';
     const requestedPatient =
       req.get('X-Auth-Context') === 'patient' || req.query.context === 'patient';
 

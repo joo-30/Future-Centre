@@ -7,9 +7,9 @@ let authCode = fs.readFileSync(authPagePath, 'utf8');
 
 // Ensure Sparkles is imported
 if (!authCode.includes('Sparkles,')) {
-  authCode = authCode.replace("ShieldCheck,\n", "ShieldCheck,\n  Sparkles,\n");
+  authCode = authCode.replace('ShieldCheck,\n', 'ShieldCheck,\n  Sparkles,\n');
   if (!authCode.includes('Sparkles,')) {
-    authCode = authCode.replace("ShieldCheck,\r\n", "ShieldCheck,\r\n  Sparkles,\r\n");
+    authCode = authCode.replace('ShieldCheck,\r\n', 'ShieldCheck,\r\n  Sparkles,\r\n');
   }
 }
 
@@ -69,7 +69,10 @@ const newPageRender = `  return (
         <div className="auth-card-elevated">
           <div className="access-form">`;
 
-authCode = authCode.replace(oldPageRender.replace(/\r?\n/g, '\r\n'), newPageRender.replace(/\n/g, '\r\n'));
+authCode = authCode.replace(
+  oldPageRender.replace(/\r?\n/g, '\r\n'),
+  newPageRender.replace(/\n/g, '\r\n'),
+);
 
 const oldPageFooter = `        <footer className="access-centered-footer">
           <p>© {new Date().getFullYear()} مركز المستقبل للتغذية العلاجية ونحت القوام · إشراف د. رنا الشورى (EMASO)</p>
@@ -132,7 +135,10 @@ const newPageFooter = `        <footer className="access-mobile-footer">
     </main>
   );`;
 
-authCode = authCode.replace(oldPageFooter.replace(/\r?\n/g, '\r\n'), newPageFooter.replace(/\n/g, '\r\n'));
+authCode = authCode.replace(
+  oldPageFooter.replace(/\r?\n/g, '\r\n'),
+  newPageFooter.replace(/\n/g, '\r\n'),
+);
 
 fs.writeFileSync(authPagePath, authCode, 'utf8');
 console.log('Successfully updated AuthPage.tsx with Option 2 image!');

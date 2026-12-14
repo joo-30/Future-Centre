@@ -95,7 +95,10 @@ const newHeroFigure = `          <figure className="clinic-intro-portrait">
             </figcaption>
           </figure>`;
 
-content = content.replace(oldHeroFigure.replace(/\r?\n/g, '\r\n'), newHeroFigure.replace(/\n/g, '\r\n'));
+content = content.replace(
+  oldHeroFigure.replace(/\r?\n/g, '\r\n'),
+  newHeroFigure.replace(/\n/g, '\r\n'),
+);
 
 // 3. Update Doctor Profile section
 const oldDoctorSection = `      <section id="doctor-profile" className="clinic-doctor-profile" aria-labelledby="doctor-profile-title">
@@ -227,7 +230,10 @@ const newDoctorSection = `      <section id="doctor-profile" className="clinic-d
         </div>
       </section>`;
 
-content = content.replace(oldDoctorSection.replace(/\r?\n/g, '\r\n'), newDoctorSection.replace(/\n/g, '\r\n'));
+content = content.replace(
+  oldDoctorSection.replace(/\r?\n/g, '\r\n'),
+  newDoctorSection.replace(/\n/g, '\r\n'),
+);
 
 fs.writeFileSync(homePath, content, 'utf8');
 console.log('Successfully updated Home.tsx!');

@@ -22,7 +22,7 @@ css = css.replace(
   color: #1a2e26;
   direction: rtl;
   font-family: 'Alexandria', sans-serif;
-}`
+}`,
 );
 
 // High-end Apple-style back pill
@@ -92,7 +92,7 @@ css = css.replace(
 .access-back-pill:hover svg {
   transform: translateX(-2px);
   color: #34d399;
-}`
+}`,
 );
 
 fs.writeFileSync(cssFile, css.replace(/\n/g, '\r\n'), 'utf8');

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const rawImagePath = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
+const rawImagePath =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
 
 async function main() {
   const browser = await chromium.launch({
@@ -51,7 +52,11 @@ async function main() {
   });
 
   const base64Data = activeCrop.replace(/^data:image\/png;base64,/, '');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/active_safia_crop.png', base64Data, 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/active_safia_crop.png',
+    base64Data,
+    'base64',
+  );
   console.log('Saved active_safia_crop.png');
   await browser.close();
 }

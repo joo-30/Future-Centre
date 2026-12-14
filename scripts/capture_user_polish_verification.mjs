@@ -5,7 +5,7 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop Verification (1440x900)
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto('http://127.0.0.1:5176/', { waitUntil: 'networkidle' });
@@ -81,7 +81,7 @@ async function main() {
   console.log('Verification finished successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

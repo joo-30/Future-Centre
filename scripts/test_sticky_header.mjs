@@ -5,7 +5,7 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 
 async function run() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // Test /about
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto('http://127.0.0.1:5176/about', { waitUntil: 'networkidle' });
@@ -19,7 +19,7 @@ async function run() {
     const el = document.querySelector('.site-head');
     return {
       scrollY: window.scrollY,
-      rect: el ? el.getBoundingClientRect() : null
+      rect: el ? el.getBoundingClientRect() : null,
     };
   });
   console.log('About Scrolled 600px:', scrolledAbout);

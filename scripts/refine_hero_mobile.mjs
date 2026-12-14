@@ -57,7 +57,7 @@ mobile = mobile.replace(
     flex-wrap: wrap !important;
     border-radius: 12px !important;
     line-height: 1.3 !important;
-  }`
+  }`,
 );
 fs.writeFileSync(mobilePath, mobile, 'utf8');
 console.log('✅ Refined mobile.css for hero-badge-pill');

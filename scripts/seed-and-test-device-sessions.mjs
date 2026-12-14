@@ -27,7 +27,10 @@ async function main() {
   console.log('\n2. Fetching/verifying packages...');
   const pkgRes = await fetch(`${API_BASE}/admin/device-sessions/packages`, { headers });
   const pkgData = await pkgRes.json();
-  console.log('Packages available:', pkgData.packages?.map((p) => `${p.name} (${p.defaultPrice} EGP)`));
+  console.log(
+    'Packages available:',
+    pkgData.packages?.map((p) => `${p.name} (${p.defaultPrice} EGP)`),
+  );
 
   const germanPkg = pkgData.packages.find((p) => p.id === 'german-device') || pkgData.packages[0];
   const spanishPkg = pkgData.packages.find((p) => p.id === 'spanish-device') || pkgData.packages[1];
@@ -37,7 +40,10 @@ async function main() {
   const existingCourses = (await existingCoursesRes.json()).courses || [];
   for (const c of existingCourses) {
     if (['يوسف أحمد كمال', 'سارة عبد الرحمن', 'نورهان إبراهيم السيد'].includes(c.patientName)) {
-      await fetch(`${API_BASE}/admin/device-sessions/courses/${c.id}`, { method: 'DELETE', headers });
+      await fetch(`${API_BASE}/admin/device-sessions/courses/${c.id}`, {
+        method: 'DELETE',
+        headers,
+      });
     }
   }
 
@@ -66,41 +72,55 @@ async function main() {
     process.exit(1);
   }
   const yusufCourse = createJson.course;
-  console.log(`Created Yusuf course [${yusufCourse.reference}]: FinalPrice=${yusufCourse.finalPrice}, Remaining=${yusufCourse.remainingAmount}`);
+  console.log(
+    `Created Yusuf course [${yusufCourse.reference}]: FinalPrice=${yusufCourse.finalPrice}, Remaining=${yusufCourse.remainingAmount}`,
+  );
 
   console.log('\n5. Yusuf attends Session 1 and pays 1000 EGP...');
-  const attend1Res = await fetch(`${API_BASE}/admin/device-sessions/courses/${yusufCourse.id}/attend`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      date: new Date().toISOString().split('T')[0],
-      time: '14:30',
-      targetArea: 'منطقة البطن والخواصر',
-      notes: 'الجلسة الأولى: قياس محيط البطن 98 سم، تفتيت بالتبريد والتردد',
-      paidAmount: 1000,
-      paymentMethod: 'cash',
-    }),
-  });
+  const attend1Res = await fetch(
+    `${API_BASE}/admin/device-sessions/courses/${yusufCourse.id}/attend`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        date: new Date().toISOString().split('T')[0],
+        time: '14:30',
+        targetArea: 'منطقة البطن والخواصر',
+        notes: 'الجلسة الأولى: قياس محيط البطن 98 سم، تفتيت بالتبريد والتردد',
+        paidAmount: 1000,
+        paymentMethod: 'cash',
+      }),
+    },
+  );
   const yusufAfterSession1 = (await attend1Res.json()).course;
-  console.log(`After Session 1: Completed=${yusufAfterSession1.completedSessions}/5, Paid=${yusufAfterSession1.paidAmount}, Remaining=${yusufAfterSession1.remainingAmount} (Expected 4500)`);
+  console.log(
+    `After Session 1: Completed=${yusufAfterSession1.completedSessions}/5, Paid=${yusufAfterSession1.paidAmount}, Remaining=${yusufAfterSession1.remainingAmount} (Expected 4500)`,
+  );
 
   console.log('\n6. Yusuf attends Session 2 and pays another 1000 EGP...');
-  const attend2Res = await fetch(`${API_BASE}/admin/device-sessions/courses/${yusufCourse.id}/attend`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      date: new Date().toISOString().split('T')[0],
-      time: '16:00',
-      targetArea: 'منطقة البطن',
-      notes: 'الجلسة الثانية: تحسن ملحوظ ونزول 2 سم بالمحيط',
-      paidAmount: 1000,
-      paymentMethod: 'cash',
-    }),
-  });
+  const attend2Res = await fetch(
+    `${API_BASE}/admin/device-sessions/courses/${yusufCourse.id}/attend`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        date: new Date().toISOString().split('T')[0],
+        time: '16:00',
+        targetArea: 'منطقة البطن',
+        notes: 'الجلسة الثانية: تحسن ملحوظ ونزول 2 سم بالمحيط',
+        paidAmount: 1000,
+        paymentMethod: 'cash',
+      }),
+    },
+  );
   const yusufAfterSession2 = (await attend2Res.json()).course;
-  console.log(`After Session 2: Completed=${yusufAfterSession2.completedSessions}/5, Paid=${yusufAfterSession2.paidAmount}, Remaining=${yusufAfterSession2.remainingAmount} (Expected 3500)`);
+  console.log(
+    `After Session 2: Completed=${yusufAfterSession2.completedSessions}/5, Paid=${yusufAfterSession2.paidAmount}, Remaining=${yusufAfterSession2.remainingAmount} (Expected 3500)`,
+  );
 
-  console.log('\n7. Creating Sara test case (Spanish Device, 4000 EGP - 500 Discount = 3500, paid 2000, remaining 1500)...');
+  console.log(
+    '\n7. Creating Sara test case (Spanish Device, 4000 EGP - 500 Discount = 3500, paid 2000, remaining 1500)...',
+  );
   const createSaraRes = await fetch(`${API_BASE}/admin/device-sessions/courses`, {
     method: 'POST',
     headers,
@@ -135,7 +155,9 @@ async function main() {
     }),
   });
 
-  console.log('\n8. Creating Nourhan test case (Cryo, 3500 EGP, Fully Paid, 4 of 4 sessions completed)...');
+  console.log(
+    '\n8. Creating Nourhan test case (Cryo, 3500 EGP, Fully Paid, 4 of 4 sessions completed)...',
+  );
   const createNourhanRes = await fetch(`${API_BASE}/admin/device-sessions/courses`, {
     method: 'POST',
     headers,
@@ -171,7 +193,9 @@ async function main() {
   }
 
   console.log('\n9. Testing Analytics endpoint...');
-  const analyticsRes = await fetch(`${API_BASE}/admin/device-sessions/analytics?range=month`, { headers });
+  const analyticsRes = await fetch(`${API_BASE}/admin/device-sessions/analytics?range=month`, {
+    headers,
+  });
   const analyticsData = await analyticsRes.json();
   console.log('Month Analytics:', {
     totalCollectedRevenue: analyticsData.totalCollectedRevenue,

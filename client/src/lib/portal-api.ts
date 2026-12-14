@@ -7,6 +7,7 @@ import type {
   ClinicAnalytics,
   ClinicOperationalStatus,
   ClinicSchedulingConfig,
+  DailyZakatStatus,
   DayHours,
   DeviceCourse,
   DevicePackage,
@@ -21,6 +22,7 @@ import type {
   ExpensePublic,
   InBodyRecordPublic,
   InterestPublic,
+  MonthlyReport,
   PatientClinicalNote,
   PatientHistoryData,
   PatientVisitEligibility,
@@ -41,8 +43,8 @@ export const send = <T>(url: string, body: unknown, method = 'POST') =>
     body: JSON.stringify(body),
   });
 export const authApi = {
-  quickRoles: () => request<{ roles: ('admin' | 'patient')[] }>('/auth/quick-login'),
-  quickLogin: (role: 'admin' | 'patient') =>
+  quickRoles: () => request<{ roles: ('admin' | 'receptionist' | 'patient')[] }>('/auth/quick-login'),
+  quickLogin: (role: 'admin' | 'receptionist' | 'patient') =>
     send<{ user: UserPublic }>('/auth/quick-login', { role }),
   me: (context?: 'admin' | 'patient') =>
     request<{ user: UserPublic | null }>(
@@ -55,11 +57,7 @@ export const authApi = {
   recover: (body: unknown) =>
     send<{ user: UserPublic; recoveryCode: string }>('/auth/recover', body),
   logout: (context?: 'admin' | 'patient') =>
-    send(
-      '/auth/logout' + (context ? `?context=${context}` : ''),
-      { context },
-      'POST',
-    ),
+    send('/auth/logout' + (context ? `?context=${context}` : ''), { context }, 'POST'),
   profile: (name: string) => send<{ user: UserPublic }>('/auth/profile', { name }, 'PATCH'),
   password: (body: unknown) => send('/auth/password', body),
 };
@@ -78,14 +76,11 @@ export const accountApi = {
     request<{ notifications: NotificationPublic[]; unreadCount: number }>('/account/notifications'),
   markNotificationRead: (id: string) =>
     send<{ ok: boolean }>(`/account/notifications/${id}/read`, {}),
-  markAllNotificationsRead: () =>
-    send<{ ok: boolean }>('/account/notifications/read-all', {}),
-  getPushKey: () =>
-    request<{ publicKey: string }>('/account/push-key'),
+  markAllNotificationsRead: () => send<{ ok: boolean }>('/account/notifications/read-all', {}),
+  getPushKey: () => request<{ publicKey: string }>('/account/push-key'),
   subscribePush: (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
     send<{ ok: boolean }>('/account/subscribe-push', { subscription }),
-  testPush: () =>
-    send<{ ok: boolean }>('/account/test-push', {}),
+  testPush: () => send<{ ok: boolean }>('/account/test-push', {}),
 };
 export interface Overview {
   pending: number;
@@ -120,6 +115,8 @@ export interface ClinicSettings {
   address: string;
   city: string;
   demoPrices: boolean;
+  zakatEnabled?: boolean;
+  zakatPerCase?: number;
 }
 export interface DailyLimitData {
   enabled: boolean;
@@ -165,6 +162,17 @@ export const adminApi = {
     const qs = date ? '?' + new URLSearchParams({ date }).toString() : '';
     return request<ExpenseBalanceInfo>('/admin/expenses/balance' + qs);
   },
+  zakatStatus: (date = '') => {
+    const qs = date ? '?' + new URLSearchParams({ date }).toString() : '';
+    return request<DailyZakatStatus>('/admin/expenses/zakat' + qs);
+  },
+  settleZakat: (body?: { date?: string; createdByName?: string }) =>
+    send<{
+      ok: boolean;
+      alreadySettled: boolean;
+      status: DailyZakatStatus;
+      expense: ExpensePublic | null;
+    }>('/admin/expenses/zakat/settle', body ?? {}, 'POST'),
   expenses: (params?: {
     date?: string;
     startDate?: string;
@@ -221,9 +229,7 @@ export const adminApi = {
       `/admin/appointments/${reference}/availability?` + new URLSearchParams({ date }),
     ),
   manualAvailability: (serviceId: string, date: string) =>
-    request<Availability>(
-      '/admin/manual-availability?' + new URLSearchParams({ serviceId, date }),
-    ),
+    request<Availability>('/admin/manual-availability?' + new URLSearchParams({ serviceId, date })),
   overview: () => request<Overview>('/admin/overview'),
   verifyQr: (qrData: string) =>
     send<{
@@ -245,38 +251,75 @@ export const adminApi = {
     if (params.phone) qs.set('phone', params.phone);
     if (params.userId) qs.set('userId', params.userId);
     if (params.date) qs.set('date', params.date);
-    return request<PatientVisitEligibility>('/admin/appointments/check-eligibility?' + qs.toString());
+    return request<PatientVisitEligibility>(
+      '/admin/appointments/check-eligibility?' + qs.toString(),
+    );
   },
   awaitingOutcome: () =>
     request<{ appointments: AdminAppointment[]; total: number }>(
       '/admin/appointments/awaiting-outcome',
     ),
   doctorShift: (date = '') =>
-    request<{ shift: DoctorShiftPublic }>('/admin/operations/doctor-shift' + (date ? '?date=' + date : '')),
+    request<{ shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift' + (date ? '?date=' + date : ''),
+    ),
+  openClinicDay: (data?: { date?: string; doctorName?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift/open-day',
+      data || {},
+    ),
   startDoctorShift: (data?: { date?: string; doctorName?: string }) =>
-    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/start', data || {}),
+    send<{ ok: boolean; shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift/start',
+      data || {},
+    ),
   endDoctorShift: (data?: { date?: string }) =>
-    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/end', data || {}),
+    send<{ ok: boolean; shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift/end',
+      data || {},
+    ),
   pauseDoctorShift: (data: { date?: string; reason: DoctorPauseReason; notes?: string }) =>
     send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/pause', data),
   resumeDoctorShift: (data?: { date?: string }) =>
-    send<{ ok: boolean; shift: DoctorShiftPublic }>('/admin/operations/doctor-shift/resume', data || {}),
+    send<{ ok: boolean; shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift/resume',
+      data || {},
+    ),
+  resetDoctorShift: (data?: { date?: string }) =>
+    send<{ ok: boolean; shift: DoctorShiftPublic }>(
+      '/admin/operations/doctor-shift/reset',
+      data || {},
+    ),
   clinicDrift: (date = '') =>
-    request<ClinicOperationalStatus>('/admin/operations/clinic-drift' + (date ? '?date=' + date : '')),
+    request<ClinicOperationalStatus>(
+      '/admin/operations/clinic-drift' + (date ? '?date=' + date : ''),
+    ),
   waitingPredictions: (date = '') =>
     request<{ date: string; predictions: WaitingPrediction[] }>(
       '/admin/operations/waiting-predictions' + (date ? '?date=' + date : ''),
     ),
-  schedulingDurations: () =>
-    request<ClinicSchedulingConfig>('/admin/scheduling/durations'),
+  schedulingDurations: () => request<ClinicSchedulingConfig>('/admin/scheduling/durations'),
   saveSchedulingDurations: (body: {
     safetyBufferMinutes: number;
     services: { serviceId: string; plannedDurationMinutes: number | null }[];
   }) => send<{ ok: boolean }>('/admin/scheduling/durations', body, 'PUT'),
   endOfDayReport: (date = '') =>
     request<EndOfDayReport>('/admin/reports/daily' + (date ? '?date=' + date : '')),
-  finalizeEndOfDayReport: (data: { date: string; summaryNotes?: string }) =>
+  finalizeEndOfDayReport: (data: {
+    date: string;
+    summaryNotes?: string;
+    settleZakat?: boolean;
+  }) =>
     send<{ ok: boolean; report: EndOfDayReport }>('/admin/reports/daily/finalize', data),
+  monthlyReport: (month = '', force = false) => {
+    const qs = new URLSearchParams();
+    if (month) qs.set('month', month);
+    if (force) qs.set('force', 'true');
+    const query = qs.toString();
+    return request<MonthlyReport>('/admin/reports/monthly' + (query ? '?' + query : ''));
+  },
+  finalizeMonthlyReport: (data: { month: string; summaryNotes?: string }) =>
+    send<{ ok: boolean; report: MonthlyReport }>('/admin/reports/monthly/finalize', data),
   decision: (reference: string, body: unknown) =>
     send<AppointmentPublic>(`/admin/appointments/${reference}/decision`, body),
   reorderQueue: (orderedReferences: string[]) =>
@@ -307,7 +350,8 @@ export const adminApi = {
     send(`/admin/program-requests/${id}`, { status }, 'PATCH'),
   subscriptions: () => request<{ subscriptions: Subscription[] }>('/admin/subscriptions'),
   subscription: (id: string, body: unknown) => send(`/admin/subscriptions/${id}`, body, 'PUT'),
-  deleteSubscription: (id: string) => send<{ ok: boolean }>(`/admin/subscriptions/${id}`, {}, 'DELETE'),
+  deleteSubscription: (id: string) =>
+    send<{ ok: boolean }>(`/admin/subscriptions/${id}`, {}, 'DELETE'),
   capacity: (days = 14, targetDate?: string) => {
     const params = new URLSearchParams({ days: String(days) });
     if (targetDate) params.set('targetDate', targetDate);
@@ -378,12 +422,15 @@ export const adminApi = {
       body: JSON.stringify(body),
     }),
   // Device Sessions & Packages
-  devicePackages: () =>
-    request<{ packages: DevicePackage[] }>('/admin/device-sessions/packages'),
+  devicePackages: () => request<{ packages: DevicePackage[] }>('/admin/device-sessions/packages'),
   saveDevicePackage: (pkg: Partial<DevicePackage>) =>
     send<{ ok: boolean; package: DevicePackage }>('/admin/device-sessions/packages', pkg, 'POST'),
   updateDevicePackage: (id: string, pkg: Partial<DevicePackage>) =>
-    send<{ ok: boolean; package: DevicePackage }>(`/admin/device-sessions/packages/${id}`, pkg, 'PUT'),
+    send<{ ok: boolean; package: DevicePackage }>(
+      `/admin/device-sessions/packages/${id}`,
+      pkg,
+      'PUT',
+    ),
   deleteDevicePackage: (id: string) =>
     send<{ ok: boolean }>(`/admin/device-sessions/packages/${id}`, {}, 'DELETE'),
   deviceCourses: (params?: {
@@ -402,7 +449,11 @@ export const adminApi = {
   createDeviceCourse: (body: unknown) =>
     send<{ ok: boolean; course: DeviceCourse }>('/admin/device-sessions/courses', body, 'POST'),
   updateDeviceCourse: (id: string, body: unknown) =>
-    send<{ ok: boolean; course: DeviceCourse }>(`/admin/device-sessions/courses/${id}`, body, 'PUT'),
+    send<{ ok: boolean; course: DeviceCourse }>(
+      `/admin/device-sessions/courses/${id}`,
+      body,
+      'PUT',
+    ),
   deleteDeviceCourse: (id: string) =>
     send<{ ok: boolean }>(`/admin/device-sessions/courses/${id}`, {}, 'DELETE'),
   attendDeviceSession: (

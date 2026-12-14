@@ -3,7 +3,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/site_tour';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/site_tour';
 
 async function captureMoreViews() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -18,7 +19,7 @@ async function captureMoreViews() {
   // Navigate to first patient profile
   await adminPage.goto('http://127.0.0.1:5176/admin/patients', { waitUntil: 'networkidle' });
   await adminPage.waitForTimeout(600);
-  
+
   // Click on "حسابات العملاء"
   await adminPage.click('button:has-text("حسابات العملاء")');
   await adminPage.waitForTimeout(500);
@@ -41,12 +42,18 @@ async function captureMoreViews() {
   await bookingPage.waitForTimeout(600);
 
   // Click the next button in booking
-  const step1Next = bookingPage.locator('.booking-step-actions button, button:has-text("متابعة لبياناتك"), button:has-text("اختيار الموعد")').first();
+  const step1Next = bookingPage
+    .locator(
+      '.booking-step-actions button, button:has-text("متابعة لبياناتك"), button:has-text("اختيار الموعد")',
+    )
+    .first();
   if (await step1Next.isVisible()) {
     await step1Next.click();
     await bookingPage.waitForTimeout(600);
     console.log('Booking URL after step 1:', bookingPage.url());
-    await bookingPage.screenshot({ path: path.join(ARTIFACT_DIR, '30_booking_slots_calendar.png') });
+    await bookingPage.screenshot({
+      path: path.join(ARTIFACT_DIR, '30_booking_slots_calendar.png'),
+    });
   }
 
   // Booking on Mobile (iPhone 14)

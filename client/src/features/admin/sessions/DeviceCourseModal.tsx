@@ -23,7 +23,11 @@ interface DeviceCourseModalProps {
   packages: DevicePackage[];
 }
 
-const PAYMENT_METHODS: { id: 'cash' | 'vodafone_cash' | 'instapay' | 'card'; label: string; icon: React.ReactNode }[] = [
+const PAYMENT_METHODS: {
+  id: 'cash' | 'vodafone_cash' | 'instapay' | 'card';
+  label: string;
+  icon: React.ReactNode;
+}[] = [
   { id: 'cash', label: 'كاش بالعيادة', icon: <Banknote size={16} /> },
   { id: 'instapay', label: 'إنستاباي (InstaPay)', icon: <Zap size={16} color="#059669" /> },
   { id: 'vodafone_cash', label: 'فودافون كاش', icon: <Smartphone size={16} color="#b91c1c" /> },
@@ -41,7 +45,9 @@ export function DeviceCourseModal({
   const { user } = useAuth();
   const isEditing = Boolean(initialCourse);
 
-  const visiblePackages = packages.filter((p) => p.active !== false || p.id === initialCourse?.packageId);
+  const visiblePackages = packages.filter(
+    (p) => p.active !== false || p.id === initialCourse?.packageId,
+  );
 
   const patientsQuery = useQuery({
     queryKey: ['admin', 'patients'],
@@ -58,7 +64,9 @@ export function DeviceCourseModal({
   const [discountStr, setDiscountStr] = useState<string>('');
   const [totalSessions, setTotalSessions] = useState<number>(5);
   const [initialPaymentStr, setInitialPaymentStr] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<
+    'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'
+  >('cash');
   const [startDate, setStartDate] = useState(today());
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<DeviceCourse['status']>('active');
@@ -245,7 +253,8 @@ export function DeviceCourseModal({
         {!isEditing && (
           <div className="ds-field">
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <User size={16} color="#059669" /> اختيار مريضة مسجلة بالمركز (أو كتابة بيانات جديدة بالأسفل)
+              <User size={16} color="#059669" /> اختيار مريضة مسجلة بالمركز (أو كتابة بيانات جديدة
+              بالأسفل)
             </label>
             <PatientSearchSelect
               patients={patientsQuery.data?.patients || []}
@@ -257,7 +266,13 @@ export function DeviceCourseModal({
         )}
 
         {/* Name, Phone, and Age Inputs */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '0.75rem',
+          }}
+        >
           <div className="ds-field">
             <label>اسم المريض بالكامل *</label>
             <input
@@ -294,7 +309,7 @@ export function DeviceCourseModal({
         {/* Interactive Device Packages Cards Grid */}
         <div className="ds-field">
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-             اختيار جهاز / باقة التفتيت المطلوبة *
+            اختيار جهاز / باقة التفتيت المطلوبة *
           </label>
           <div className="ds-packages-cards-grid">
             {visiblePackages.map((pkg) => {
@@ -307,7 +322,13 @@ export function DeviceCourseModal({
                   onClick={() => handlePackageClick(pkg)}
                   disabled={isEditing}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span className="ds-pkg-choice-name">{pkg.name}</span>
                     {isSelected && <Check size={16} color="#059669" />}
                   </div>
@@ -329,7 +350,13 @@ export function DeviceCourseModal({
         </div>
 
         {/* Sessions Count & Start Date (+ Status when editing) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '0.75rem',
+          }}
+        >
           <div className="ds-field">
             <label>إجمالي عدد الجلسات بالباقة</label>
             <input
@@ -389,7 +416,13 @@ export function DeviceCourseModal({
             التحكم المالي الكامل: السعر المتفق عليه والخصم
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '0.75rem',
+            }}
+          >
             <div className="ds-field">
               <label>السعر الأساسي للكورس (ج.م) (اختياري)</label>
               <input
@@ -520,20 +553,17 @@ export function DeviceCourseModal({
 
         {/* Submit Actions */}
         <div className="ds-modal-actions-sticky">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ds-btn-outline"
-            disabled={busy}
-          >
+          <button type="button" onClick={onClose} className="ds-btn-outline" disabled={busy}>
             إلغاء
           </button>
-          <button
-            type="submit"
-            className="ds-btn-main"
-            disabled={busy}
-          >
-            {busy ? 'جاري الحفظ...' : isEditing ? 'حفظ التعديلات' : renewFromCourse ? 'تأكيد تجديد الكورس' : 'تأكيد فتح الكورس'}
+          <button type="submit" className="ds-btn-main" disabled={busy}>
+            {busy
+              ? 'جاري الحفظ...'
+              : isEditing
+                ? 'حفظ التعديلات'
+                : renewFromCourse
+                  ? 'تأكيد تجديد الكورس'
+                  : 'تأكيد فتح الكورس'}
           </button>
         </div>
       </form>

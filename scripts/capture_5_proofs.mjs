@@ -2,11 +2,12 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const outDir = 'C:\\Users\\makah\\.gemini\\antigravity\\brain\\e2976ba3-c954-4b1f-8cdb-775aa48d6049';
+const outDir =
+  'C:\\Users\\makah\\.gemini\\antigravity\\brain\\e2976ba3-c954-4b1f-8cdb-775aa48d6049';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop Hero
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -23,9 +24,12 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
     await page.goto('http://127.0.0.1:5176/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(1000);
-    
+
     // Screenshot top hero (buttons & copy)
-    await page.screenshot({ path: path.join(outDir, 'proof_3_hero_mobile_buttons.png'), clip: { x: 0, y: 0, width: 375, height: 600 } });
+    await page.screenshot({
+      path: path.join(outDir, 'proof_3_hero_mobile_buttons.png'),
+      clip: { x: 0, y: 0, width: 375, height: 600 },
+    });
     console.log('Saved proof_3_hero_mobile_buttons.png');
 
     // Screenshot doctor card
@@ -91,11 +95,11 @@ async function main() {
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
-    page.on('console', msg => {
+    page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
-    page.on('pageerror', err => errors.push(err.message));
-    
+    page.on('pageerror', (err) => errors.push(err.message));
+
     await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
     const adminBtn = page.locator('.quick-login-btn.role-admin');
     if (await adminBtn.isVisible()) {
@@ -114,7 +118,7 @@ async function main() {
   console.log('All tests and proof captures finished!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

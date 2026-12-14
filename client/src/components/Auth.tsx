@@ -1,10 +1,11 @@
-import type { UserPublic } from '@future/shared';
+import { isDirectorRole, isStaffRole, type UserPublic } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { authApi } from '../lib/portal-api';
 import { replaceSession } from '../lib/session-cache';
-import { ErrorState, Loading } from './ui';
+import { PageRouteSkeleton } from './Skeleton';
+import { ErrorState } from './ui';
 const AuthContext = createContext<{
   user: UserPublic | null;
   adminUser: UserPublic | null;
@@ -62,9 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const adminUser = adminQuery.data?.user || null;
 
   const activeUser = isAdminRoute ? adminUser : patientUser;
-  const activeLoading = isAdminRoute
-    ? adminQuery.isPending
-    : patientQuery.isPending;
+  const activeLoading = isAdminRoute ? adminQuery.isPending : patientQuery.isPending;
   const activeError = (isAdminRoute ? adminQuery.error : patientQuery.error) as Error | null;
 
   return (
@@ -85,10 +84,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useAuth = () => useContext(AuthContext);
-export function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+export function RequireAuth({
+  children,
+  admin = false,
+  director = false,
+}: {
+  children: ReactNode;
+  admin?: boolean;
+  director?: boolean;
+}) {
   const auth = useAuth();
   const location = useLocation();
-  if (auth.loading) return <Loading />;
+  if (auth.loading) return <PageRouteSkeleton label="جاري التحقق من الجلسة..." />;
   if (auth.error)
     return <ErrorState message={auth.error.message} onRetry={() => void auth.refresh()} />;
   if (!auth.user)
@@ -98,6 +105,13 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
         replace
       />
     );
-  if (admin && auth.user.role !== 'admin') return <Navigate to="/account" replace />;
+  if (admin && !isStaffRole(auth.user.role)) return <Navigate to="/account" replace />;
+  if (director && !isDirectorRole(auth.user.role)) return <Navigate to="/admin" replace />;
+  return <>{children}</>;
+}
+
+export function RequireDirector({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  if (!isDirectorRole(auth.user?.role)) return <Navigate to="/admin" replace />;
   return <>{children}</>;
 }

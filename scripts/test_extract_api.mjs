@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/5c86694a-9ca7-4aa3-b3ca-10208304eaeb';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/5c86694a-9ca7-4aa3-b3ca-10208304eaeb';
 const samplePath = path.join(ARTIFACT_DIR, 'test_sample_3_thermal_receipt.png');
 
 async function main() {

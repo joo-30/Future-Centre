@@ -7,6 +7,7 @@ export const expenseCategories = [
   'maintenance',
   'transport',
   'rent_utilities',
+  'zakat',
   'other',
 ] as const;
 

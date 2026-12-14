@@ -26,7 +26,7 @@ export function AdminSchedule() {
   const turnsOn = Boolean(dailyLimit?.enabled);
   const turns = useMemo<TurnLimits | undefined>(() => {
     if (!dailyLimit) return undefined;
-    const fallback = dailyLimit.maxPatients || 12;
+    const fallback = dailyLimit.maxPatients || 20;
     return {
       enabled: Boolean(dailyLimit.enabled),
       limitFor: (weekday) => Number(dailyLimit.weekdayLimits?.[String(weekday)]) || fallback,
@@ -67,7 +67,9 @@ export function AdminSchedule() {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'scheduling-durations'] });
       await queryClient.invalidateQueries({ queryKey: ['availability'] });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'manual-slots'] });
-      setSaveMsg('تم حفظ مدد الحجز التخطيطية وهامش الأمان بنجاح. الحجوزات المؤكدة السابقة لم تتأثر.');
+      setSaveMsg(
+        'تم حفظ مدد الحجز التخطيطية وهامش الأمان بنجاح. الحجوزات المؤكدة السابقة لم تتأثر.',
+      );
     } catch (err) {
       setSaveErr((err as Error).message || 'تعذر حفظ إعدادات المدد.');
     } finally {
@@ -103,7 +105,11 @@ export function AdminSchedule() {
               <CalendarRange size={16} aria-hidden="true" />
               <span>عدد حالات كل يوم</span>
             </button>
-            <button type="button" className="btn outline" onClick={() => setCapacityModal('specific')}>
+            <button
+              type="button"
+              className="btn outline"
+              onClick={() => setCapacityModal('specific')}
+            >
               <span>عدد حالات تاريخ معيّن</span>
             </button>
             <button type="button" className="btn outline" onClick={() => setCapacityModal('slots')}>
@@ -139,20 +145,27 @@ export function AdminSchedule() {
             background: '#ffffff',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.4rem' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.4rem' }}
+          >
             <Clock size={18} color="#064e3b" />
             <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: '#0f172a' }}>
               إعدادات الوقت التخطيطي لكل خدمة وهامش الأمان
             </h2>
           </div>
           <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: '#475569' }}>
-            الوقت التخطيطي يحدد المدة المحجوزة في الجدول لحساب أول ميعاد متاح تالٍ ومنع التعارض (مثال: 3:00 لمدة 45 د ← الموعد التالي 3:45). تغيير هذه الإعدادات لا يغيّر المواعيد المؤكدة مسبقاً.
+            الوقت التخطيطي يحدد المدة المحجوزة في الجدول لحساب أول ميعاد متاح تالٍ ومنع التعارض
+            (مثال: 3:00 لمدة 45 د ← الموعد التالي 3:45). تغيير هذه الإعدادات لا يغيّر المواعيد
+            المؤكدة مسبقاً.
           </p>
 
           {saveMsg && <Notice message={saveMsg} />}
           {saveErr && <Notice message={saveErr} error />}
 
-          <form onSubmit={(e) => void handleSaveDurations(e)} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <form
+            onSubmit={(e) => void handleSaveDurations(e)}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+          >
             <div
               style={{
                 padding: '0.85rem 1rem',
@@ -167,7 +180,9 @@ export function AdminSchedule() {
               }}
             >
               <div>
-                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>هامش الأمان بين المواعيد (دقائق)</strong>
+                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>
+                  هامش الأمان بين المواعيد (دقائق)
+                </strong>
                 <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
                   يُضاف فوق الوقت التخطيطي لكل حجز جديد لتقليل التزاحم (كل 5 دقائق، 0 لإلغائه).
                 </div>
@@ -190,7 +205,13 @@ export function AdminSchedule() {
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
               {durationsQuery.data.services.map((s) => {
                 const draftVal = plannedDrafts[s.serviceId] ?? s.plannedDurationMinutes;
                 return (
@@ -205,7 +226,14 @@ export function AdminSchedule() {
                       gap: '0.5rem',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
                       <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>{s.title}</strong>
                       {s.isInitialDefault && (
                         <span
@@ -227,14 +255,26 @@ export function AdminSchedule() {
                       {s.completedSamplesCount > 0 && s.avgActualDurationMinutes !== null ? (
                         <>
                           متوسط الكشف الفعلي:{' '}
-                          <strong style={{ color: '#065f46' }}>{s.avgActualDurationMinutes} دقيقة</strong>{' '}
+                          <strong style={{ color: '#065f46' }}>
+                            {s.avgActualDurationMinutes} دقيقة
+                          </strong>{' '}
                           (مبني على {s.completedSamplesCount} زيارة مكتملة)
                         </>
                       ) : (
-                        <span>البيانات الفعلية غير كافية بعد — يُستخدم الوقت الابتدائي ({s.displayDuration} د).</span>
+                        <span>
+                          البيانات الفعلية غير كافية بعد — يُستخدم الوقت الابتدائي (
+                          {s.displayDuration} د).
+                        </span>
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
                       <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
                         الوقت التخطيطي المحجوز (د):
                       </label>

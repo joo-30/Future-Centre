@@ -3,7 +3,8 @@ import { extractInBodyFromImage } from '../server/src/services/ai-ocr.service.js
 
 async function testExtraction() {
   console.log('Testing extractInBodyFromImage with updated model list...');
-  const testBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const testBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
   const t0 = Date.now();
   try {

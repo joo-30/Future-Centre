@@ -10,7 +10,7 @@ async function testAllResolutions() {
     { name: '1280x800_laptop', w: 1280, h: 800 },
     { name: '1440x900_desktop', w: 1440, h: 900 },
     { name: '1920x1080_fhd', w: 1920, h: 1080 },
-    { name: '1024x768_small', w: 1024, h: 768 }
+    { name: '1024x768_small', w: 1024, h: 768 },
   ];
 
   for (const vp of viewports) {
@@ -44,7 +44,7 @@ async function testAllResolutions() {
             object-position: center bottom !important;
           }
         }
-      `
+      `,
     });
     await page.waitForTimeout(400);
 

@@ -20,7 +20,10 @@ function getBase64DataUri(relPath, mimeType) {
 
 const fontBase64 = getBase64DataUri('../client/public/assets/Alexandria.ttf', 'font/ttf');
 const drRanaAi = getBase64DataUri('../client/public/assets/dr-rana-ai.jpg', 'image/jpeg');
-const drRanaCutout = getBase64DataUri('../client/public/assets/doctor-profile-portrait.webp', 'image/webp');
+const drRanaCutout = getBase64DataUri(
+  '../client/public/assets/doctor-profile-portrait.webp',
+  'image/webp',
+);
 const brandMark = getBase64DataUri('../client/public/assets/brand-mark.png', 'image/png');
 
 const globalCss = `
@@ -579,12 +582,25 @@ async function renderCard(browser, html, brainPathPng, assetPathJpg, assetPathPn
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: brainPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  await page.screenshot({
+    path: brainPathPng,
+    type: 'png',
+    clip: { x: 0, y: 0, width: 1200, height: 630 },
+  });
   if (assetPathJpg) {
-    await page.screenshot({ path: assetPathJpg, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathJpg,
+      type: 'jpeg',
+      quality: 95,
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (assetPathPng) {
-    await page.screenshot({ path: assetPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
 
   await page.close();
@@ -607,7 +623,7 @@ async function main() {
     htmlV5_1,
     path.join(brainDir, 'v5_concept_1_clinical_radiance.png'),
     path.join(assetsDir, 'v5_concept_1_clinical_radiance.jpg'),
-    path.join(assetsDir, 'v5_concept_1_clinical_radiance.png')
+    path.join(assetsDir, 'v5_concept_1_clinical_radiance.png'),
   );
 
   // Concept 2
@@ -617,7 +633,7 @@ async function main() {
     htmlV5_2,
     path.join(brainDir, 'v5_concept_2_pure_minimalist.png'),
     path.join(assetsDir, 'v5_concept_2_pure_minimalist.jpg'),
-    path.join(assetsDir, 'v5_concept_2_pure_minimalist.png')
+    path.join(assetsDir, 'v5_concept_2_pure_minimalist.png'),
   );
 
   // Concept 3
@@ -627,7 +643,7 @@ async function main() {
     htmlV5_3,
     path.join(brainDir, 'v5_concept_3_confident_luxury.png'),
     path.join(assetsDir, 'v5_concept_3_confident_luxury.jpg'),
-    path.join(assetsDir, 'v5_concept_3_confident_luxury.png')
+    path.join(assetsDir, 'v5_concept_3_confident_luxury.png'),
   );
 
   await browser.close();

@@ -21,7 +21,7 @@ if (secondIdx !== -1) {
 // In the remaining block (around line 1429), ensure #root is not given overflow-x: clip, but rather overflow: visible
 mobileCss = mobileCss.replace(
   `html, body, #root, .home-body, .hero-section {\n  max-width: 100vw !important;\n  overflow-x: clip !important;\n}`,
-  `html, body, .home-body, .hero-section {\n  max-width: 100vw !important;\n  overflow-x: clip !important;\n}\n\n#root {\n  overflow: visible !important;\n}`
+  `html, body, .home-body, .hero-section {\n  max-width: 100vw !important;\n  overflow-x: clip !important;\n}\n\n#root {\n  overflow: visible !important;\n}`,
 );
 
 fs.writeFileSync(mobileCssPath, mobileCss, 'utf8');
@@ -31,7 +31,7 @@ console.log('Updated mobile.css successfully');
 let baseCss = fs.readFileSync(baseCssPath, 'utf8').replace(/\r\n/g, '\n');
 baseCss = baseCss.replace(
   `body,\n#root,\n.site-layout,\n.home-body,\n.app-wrap {\n  overflow-x: clip;\n  max-width: 100vw;\n}`,
-  `body,\n.site-layout,\n.home-body,\n.app-wrap {\n  overflow-x: clip;\n  max-width: 100vw;\n}\n\n#root {\n  overflow: visible !important;\n}`
+  `body,\n.site-layout,\n.home-body,\n.app-wrap {\n  overflow-x: clip;\n  max-width: 100vw;\n}\n\n#root {\n  overflow: visible !important;\n}`,
 );
 fs.writeFileSync(baseCssPath, baseCss, 'utf8');
 console.log('Updated base.css successfully');

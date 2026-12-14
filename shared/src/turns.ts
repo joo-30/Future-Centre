@@ -23,7 +23,7 @@ export interface TurnSlot {
 }
 
 /** Minutes patients are asked to arrive before their approximate time. */
-export const TURN_ARRIVE_EARLY_MINUTES = 10;
+export const TURN_ARRIVE_EARLY_MINUTES = 20;
 
 const toMinutes = (value: string) => {
   const [h, m] = value.split(':').map(Number);
@@ -39,7 +39,10 @@ export function workingSegments(hours: TurnHours): { start: number; end: number 
   const dayEnd = toMinutes(hours.end);
   if (!(dayEnd > dayStart)) return [];
   const breaks = (hours.breaks || [])
-    .map((b) => ({ start: Math.max(dayStart, toMinutes(b.start)), end: Math.min(dayEnd, toMinutes(b.end)) }))
+    .map((b) => ({
+      start: Math.max(dayStart, toMinutes(b.start)),
+      end: Math.min(dayEnd, toMinutes(b.end)),
+    }))
     .filter((b) => b.end > b.start)
     .sort((a, b) => a.start - b.start);
   const segments: { start: number; end: number }[] = [];

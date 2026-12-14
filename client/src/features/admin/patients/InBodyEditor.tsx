@@ -165,7 +165,9 @@ export function InBodyEditor({
       }
     } catch {
       setShowCamera(false);
-      setScanError('تعذر الوصول للكاميرا. يرجى التأكد من السماح بالوصول إليها أو استخدام رفع الصورة.');
+      setScanError(
+        'تعذر الوصول للكاميرا. يرجى التأكد من السماح بالوصول إليها أو استخدام رفع الصورة.',
+      );
     }
   };
 
@@ -191,7 +193,12 @@ export function InBodyEditor({
     void runExtraction({ image: base64, mimeType: 'image/jpeg' });
   };
 
-  const runExtraction = async (payload: { image?: string; mimeType?: string; text?: string; qrPayload?: string }) => {
+  const runExtraction = async (payload: {
+    image?: string;
+    mimeType?: string;
+    text?: string;
+    qrPayload?: string;
+  }) => {
     setIsScanning(true);
     setScanError('');
     setScanSuccess(null);
@@ -271,10 +278,16 @@ export function InBodyEditor({
     setError('');
 
     const weightNum = readFormNumber(f, 'weight');
-    const fatNum = readFormText(f, 'bodyFatPercent') ? readFormNumber(f, 'bodyFatPercent') : undefined;
+    const fatNum = readFormText(f, 'bodyFatPercent')
+      ? readFormNumber(f, 'bodyFatPercent')
+      : undefined;
     const muscleNum = readFormText(f, 'muscleMass') ? readFormNumber(f, 'muscleMass') : undefined;
-    const waterNum = readFormText(f, 'waterPercent') ? readFormNumber(f, 'waterPercent') : undefined;
-    const visceralNum = readFormText(f, 'visceralFat') ? readFormNumber(f, 'visceralFat') : undefined;
+    const waterNum = readFormText(f, 'waterPercent')
+      ? readFormNumber(f, 'waterPercent')
+      : undefined;
+    const visceralNum = readFormText(f, 'visceralFat')
+      ? readFormNumber(f, 'visceralFat')
+      : undefined;
     const waistNum = readFormText(f, 'waistCm') ? readFormNumber(f, 'waistCm') : undefined;
     const patientNameStr = readFormText(f, 'patientName') || patientName;
     const patientPhoneStr = readFormText(f, 'patientPhone') || patientPhone;
@@ -336,7 +349,8 @@ ${window.location.origin}/account?tab=inbody
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <h3 className="inbody-success-title">تم حفظ الفحص وإرسال التقرير للمريض بنجاح! 🚀</h3>
           <p className="inbody-success-desc">
-            تم تسجيل الفحص وربطه بملف المريضة <strong>{saveSuccessData.patientName}</strong>، وأُرسل إشعار تلقائي وفوري لحسابها وتطبيقها لمتابعة تطور الوزن.
+            تم تسجيل الفحص وربطه بملف المريضة <strong>{saveSuccessData.patientName}</strong>، وأُرسل
+            إشعار تلقائي وفوري لحسابها وتطبيقها لمتابعة تطور الوزن.
           </p>
         </div>
 
@@ -349,7 +363,9 @@ ${window.location.origin}/account?tab=inbody
           <div className="inbody-metric-item">
             <span className="inbody-metric-label">نسبة الدهون</span>
             <span className="inbody-metric-value">
-              {saveSuccessData.bodyFatPercent !== undefined ? `${saveSuccessData.bodyFatPercent}%` : '—'}
+              {saveSuccessData.bodyFatPercent !== undefined
+                ? `${saveSuccessData.bodyFatPercent}%`
+                : '—'}
             </span>
           </div>
           <div className="inbody-metric-item">
@@ -375,11 +391,7 @@ ${window.location.origin}/account?tab=inbody
         )}
 
         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '4px' }}>
-          <button
-            type="button"
-            className="btn-inbody-done-close"
-            onClick={onSaved}
-          >
+          <button type="button" className="btn-inbody-done-close" onClick={onSaved}>
             تم / إغلاق النافذة
           </button>
         </div>
@@ -396,9 +408,7 @@ ${window.location.origin}/account?tab=inbody
           <span className="inbody-pulse-dot" />
           <span>فحص سريري • Charder & InBody</span>
         </div>
-        <p className="inbody-header-hint">
-          مزامنة وتحديث فوري لمؤشرات المريض
-        </p>
+        <p className="inbody-header-hint">مزامنة وتحديث فوري لمؤشرات المريض</p>
       </div>
 
       {/* Patient Selection Card */}
@@ -423,14 +433,10 @@ ${window.location.origin}/account?tab=inbody
         {selectedPatientObj && (
           <div className="inbody-connected-patient">
             <div className="inbody-connected-left">
-              <div className="inbody-connected-avatar">
-                {selectedPatientObj.name.slice(0, 1)}
-              </div>
+              <div className="inbody-connected-avatar">{selectedPatientObj.name.slice(0, 1)}</div>
               <strong className="inbody-connected-name">{selectedPatientObj.name}</strong>
               {selectedPatientObj.fileNumber && (
-                <span className="inbody-connected-file">
-                  ملف #{selectedPatientObj.fileNumber}
-                </span>
+                <span className="inbody-connected-file">ملف #{selectedPatientObj.fileNumber}</span>
               )}
             </div>
             <span className="inbody-connected-status">
@@ -450,7 +456,12 @@ ${window.location.origin}/account?tab=inbody
                 id="inbody-patient-name"
                 name="patientName"
                 className="inbody-clean-input"
-                style={{ direction: 'rtl', textAlign: 'right', paddingRight: '14px', paddingLeft: '14px' }}
+                style={{
+                  direction: 'rtl',
+                  textAlign: 'right',
+                  paddingRight: '14px',
+                  paddingLeft: '14px',
+                }}
                 value={patientName}
                 onChange={(e) => setPatientName(e.target.value)}
                 placeholder="اسم المريض بالكامل"
@@ -514,10 +525,8 @@ ${window.location.origin}/account?tab=inbody
             {/*  */}
             <div>
               <h4 className="inbody-ai-title">المسح الذكي الفوري للتقرير</h4>
-              
             </div>
           </div>
-          
         </div>
 
         {/* Live Camera Viewfinder */}
@@ -572,7 +581,17 @@ ${window.location.origin}/account?tab=inbody
 
         {/* Scan Error Alert */}
         {scanError && (
-          <div style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', padding: '8px 12px', fontSize: '12px', fontWeight: 700 }}>
+          <div
+            style={{
+              color: '#b91c1c',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '10px',
+              padding: '8px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}
+          >
             {scanError}
           </div>
         )}
@@ -580,10 +599,7 @@ ${window.location.origin}/account?tab=inbody
         {/* Dropzone & Quick Trigger Actions */}
         {!showCamera && !isScanning && (
           <>
-            <div
-              className="inbody-ai-dropzone"
-              onClick={() => fileInputRef.current?.click()}
-            >
+            <div className="inbody-ai-dropzone" onClick={() => fileInputRef.current?.click()}>
               <div className="inbody-ai-dropzone-icon">
                 <UploadCloud size={20} />
               </div>
@@ -628,15 +644,32 @@ ${window.location.origin}/account?tab=inbody
 
             {/* Smart Text Paste Fallback Box */}
             {showPasteBox && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '12px',
+                  padding: '12px',
+                }}
+              >
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
                     اللصق السريع (Smart Paste)
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowPasteBox(false)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#64748b',
+                    }}
                   >
                     <X size={15} />
                   </button>
@@ -714,7 +747,9 @@ ${window.location.origin}/account?tab=inbody
 
           {/* Body Fat % */}
           <div className="inbody-field-wrap">
-            <label htmlFor="inbody-fat" className="inbody-field-label-clean">نسبة الدهون بالجسم</label>
+            <label htmlFor="inbody-fat" className="inbody-field-label-clean">
+              نسبة الدهون بالجسم
+            </label>
             <div className="inbody-input-clean-box">
               <span className="inbody-input-icon-clean">
                 <Percent size={15} />
@@ -738,7 +773,9 @@ ${window.location.origin}/account?tab=inbody
 
           {/* Muscle Mass */}
           <div className="inbody-field-wrap">
-            <label htmlFor="inbody-muscle" className="inbody-field-label-clean">الكتلة العضلية</label>
+            <label htmlFor="inbody-muscle" className="inbody-field-label-clean">
+              الكتلة العضلية
+            </label>
             <div className="inbody-input-clean-box">
               <span className="inbody-input-icon-clean">
                 <Activity size={15} />
@@ -762,7 +799,9 @@ ${window.location.origin}/account?tab=inbody
 
           {/* Body Water % */}
           <div className="inbody-field-wrap">
-            <label htmlFor="inbody-water" className="inbody-field-label-clean">نسبة الماء بالجسم</label>
+            <label htmlFor="inbody-water" className="inbody-field-label-clean">
+              نسبة الماء بالجسم
+            </label>
             <div className="inbody-input-clean-box">
               <span className="inbody-input-icon-clean">
                 <Droplets size={15} />
@@ -786,7 +825,9 @@ ${window.location.origin}/account?tab=inbody
 
           {/* Visceral Fat */}
           <div className="inbody-field-wrap">
-            <label htmlFor="inbody-visceral" className="inbody-field-label-clean">الدهون الحشوية</label>
+            <label htmlFor="inbody-visceral" className="inbody-field-label-clean">
+              الدهون الحشوية
+            </label>
             <div className="inbody-input-clean-box">
               <span className="inbody-input-icon-clean">
                 <Flame size={15} />
@@ -809,7 +850,9 @@ ${window.location.origin}/account?tab=inbody
 
           {/* Waist Circumference */}
           <div className="inbody-field-wrap" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="inbody-waist" className="inbody-field-label-clean">محيط الخصر (اختياري)</label>
+            <label htmlFor="inbody-waist" className="inbody-field-label-clean">
+              محيط الخصر (اختياري)
+            </label>
             <div className="inbody-input-clean-box">
               <span className="inbody-input-icon-clean">
                 <Ruler size={15} />
@@ -863,20 +906,11 @@ ${window.location.origin}/account?tab=inbody
 
       {/* Action Buttons */}
       <div className="inbody-actions-bar">
-        <button
-          type="button"
-          className="btn-inbody-cancel-clean"
-          onClick={onSaved}
-          disabled={busy}
-        >
+        <button type="button" className="btn-inbody-cancel-clean" onClick={onSaved} disabled={busy}>
           إلغاء
         </button>
 
-        <button
-          type="submit"
-          className="btn-inbody-submit-clean"
-          disabled={busy}
-        >
+        <button type="submit" className="btn-inbody-submit-clean" disabled={busy}>
           {busy ? (
             <>
               <Loader2 size={16} className="animate-spin" />

@@ -68,7 +68,7 @@ async function main() {
   console.log('All verification screenshots saved successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

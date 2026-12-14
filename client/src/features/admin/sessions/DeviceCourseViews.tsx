@@ -109,10 +109,7 @@ function SessionStepper({ completed, total, compact = false }: SessionStepperPro
       aria-label={`تم تنفيذ ${completed} من ${total} جلسات`}
     >
       {Array.from({ length: segmentCount }).map((_, idx) => (
-        <span
-          key={idx}
-          className={`ds-stepper-seg ${idx < filledSegments ? 'is-done' : ''}`}
-        />
+        <span key={idx} className={`ds-stepper-seg ${idx < filledSegments ? 'is-done' : ''}`} />
       ))}
     </div>
   );
@@ -316,8 +313,32 @@ export function CourseCardsGrid({
                 <div className="ds-v2-person-meta">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <h3 className="ds-v2-name">{c.patientName}</h3>
+                    {typeof c.patientFileNumber === 'number' && c.patientFileNumber > 0 && (
+                      <span
+                        className="file-tag-pill"
+                        style={{
+                          background: '#f0fdf4',
+                          color: '#064e3b',
+                          borderColor: '#bbf7d0',
+                          fontSize: '11px',
+                          padding: '1px 7px',
+                          fontWeight: 800,
+                        }}
+                      >
+                        ملف <bdi dir="ltr">#{c.patientFileNumber}</bdi>
+                      </span>
+                    )}
                     {typeof c.patientAge === 'number' && c.patientAge > 0 && (
-                      <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0', fontSize: '11px', padding: '1px 6px' }}>
+                      <span
+                        className="file-tag-pill"
+                        style={{
+                          background: '#ecfdf5',
+                          color: '#065f46',
+                          borderColor: '#a7f3d0',
+                          fontSize: '11px',
+                          padding: '1px 6px',
+                        }}
+                      >
                         {c.patientAge} سنة
                       </span>
                     )}
@@ -325,7 +346,9 @@ export function CourseCardsGrid({
                   <span className="ds-v2-phone">{c.patientPhone}</span>
                 </div>
               </div>
-              <span className="ds-v2-code">#{c.reference}</span>
+              <span className="ds-v2-code" title="رقم كورس الأجهزة">
+                كورس <bdi dir="ltr">#{c.reference}</bdi>
+              </span>
             </div>
 
             <div className="ds-v2-device-line">
@@ -422,7 +445,7 @@ export function CourseLedgerTable({
         <table className="ds-ledger-table">
           <thead>
             <tr>
-              <th>الكود</th>
+              <th>رقم الملف / الكورس</th>
               <th>العميل</th>
               <th>الجهاز والبرنامج</th>
               <th>الجلسات</th>
@@ -438,7 +461,26 @@ export function CourseLedgerTable({
               return (
                 <tr key={c.id}>
                   <td>
-                    <span className="ds-v2-code">#{c.reference}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+                      {typeof c.patientFileNumber === 'number' && c.patientFileNumber > 0 && (
+                        <span
+                          className="file-tag-pill"
+                          style={{
+                            background: '#f0fdf4',
+                            color: '#064e3b',
+                            borderColor: '#bbf7d0',
+                            fontSize: '11px',
+                            padding: '1px 7px',
+                            fontWeight: 800,
+                          }}
+                        >
+                          ملف <bdi dir="ltr">#{c.patientFileNumber}</bdi>
+                        </span>
+                      )}
+                      <span className="ds-v2-code">
+                        كورس <bdi dir="ltr">#{c.reference}</bdi>
+                      </span>
+                    </div>
                   </td>
                   <td>
                     <div className="ds-tbl-patient">
@@ -449,7 +491,16 @@ export function CourseLedgerTable({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <strong className="ds-tbl-patient-name">{c.patientName}</strong>
                           {typeof c.patientAge === 'number' && c.patientAge > 0 && (
-                            <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0', fontSize: '11px', padding: '1px 6px' }}>
+                            <span
+                              className="file-tag-pill"
+                              style={{
+                                background: '#ecfdf5',
+                                color: '#065f46',
+                                borderColor: '#a7f3d0',
+                                fontSize: '11px',
+                                padding: '1px 6px',
+                              }}
+                            >
                               {c.patientAge} سنة
                             </span>
                           )}
@@ -461,9 +512,7 @@ export function CourseLedgerTable({
                   <td>
                     <strong className="ds-tbl-device">{c.packageTitle}</strong>
                     <span
-                      className={`ds-tbl-status ${
-                        c.status === 'completed' ? 'is-completed' : ''
-                      }`}
+                      className={`ds-tbl-status ${c.status === 'completed' ? 'is-completed' : ''}`}
                     >
                       {COURSE_STATUS_LABELS[c.status] || c.status}
                     </span>

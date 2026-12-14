@@ -36,7 +36,7 @@ router.get('/catalog', async (_req, res) => {
     slug: s.slug || s.id || 'service',
     title: s.title || 'برنامج علاجي',
     description: s.description || '',
-    price: typeof s.price === 'number' ? s.price : (s.price === null ? null : 0),
+    price: typeof s.price === 'number' ? s.price : s.price === null ? null : 0,
     duration: typeof s.duration === 'number' ? s.duration : 30,
     plannedDurationMinutes:
       typeof s.plannedDurationMinutes === 'number' ? s.plannedDurationMinutes : null,

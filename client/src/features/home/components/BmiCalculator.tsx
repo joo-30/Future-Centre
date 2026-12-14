@@ -32,7 +32,8 @@ const CATEGORIES: Record<string, BmiCategory> = {
     badgeBg: '#eef6ea',
     badgeColor: '#2d6a2f',
     summary: 'مؤشر كتلة الجسم بين 18.5 و 24.9',
-    advice: 'أنتِ في النطاق الصحي المثالي! الحفاظ على جودة الأكل وتنظيم النشاط هو سر الاستدامة والوقاية.',
+    advice:
+      'أنتِ في النطاق الصحي المثالي! الحفاظ على جودة الأكل وتنظيم النشاط هو سر الاستدامة والوقاية.',
   },
   overweight: {
     key: 'overweight',
@@ -50,11 +51,15 @@ const CATEGORIES: Record<string, BmiCategory> = {
     badgeBg: '#faecea',
     badgeColor: '#9e2d26',
     summary: 'مؤشر كتلة الجسم 30 فأكثر',
-    advice: 'نوصي ببدء استشارة متخصصة لمتابعة المؤشرات الحيوية ووضع خطة تدريجية تحمي مفاصلك وصحتك العامة.',
+    advice:
+      'نوصي ببدء استشارة متخصصة لمتابعة المؤشرات الحيوية ووضع خطة تدريجية تحمي مفاصلك وصحتك العامة.',
   },
 };
 
-const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, { multiplier: number; label: string; desc: string }> = {
+const ACTIVITY_MULTIPLIERS: Record<
+  ActivityLevel,
+  { multiplier: number; label: string; desc: string }
+> = {
   sedentary: { multiplier: 1.2, label: 'قليل النشاط', desc: 'عمل مكتبي / حركة محدودة' },
   light: { multiplier: 1.375, label: 'نشاط خفيف', desc: 'مشي أو تمارين 1-3 أيام أسبوعياً' },
   moderate: { multiplier: 1.55, label: 'نشاط معتدل', desc: 'تمارين منتظمة 3-5 أيام أسبوعياً' },
@@ -73,29 +78,29 @@ export function BmiCalculator() {
   const ageId = useId();
 
   // Helper to handle numeric inputs cleanly without forcing or trapping zeroes
-  const handleNumberInput = (setter: (val: number | '') => void, maxVal?: number) => (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const raw = e.target.value.trim();
-    if (!raw) {
-      setter('');
-      return;
-    }
-    // Strip leading zeroes so entering digits doesn't produce "025" and entering 0 clears
-    const sanitized = raw.replace(/^0+/, '');
-    if (!sanitized) {
-      setter('');
-      return;
-    }
-    const num = Number(sanitized);
-    if (!isNaN(num)) {
-      if (maxVal && num > maxVal) {
-        setter(maxVal);
-      } else {
-        setter(num);
+  const handleNumberInput =
+    (setter: (val: number | '') => void, maxVal?: number) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value.trim();
+      if (!raw) {
+        setter('');
+        return;
       }
-    }
-  };
+      // Strip leading zeroes so entering digits doesn't produce "025" and entering 0 clears
+      const sanitized = raw.replace(/^0+/, '');
+      if (!sanitized) {
+        setter('');
+        return;
+      }
+      const num = Number(sanitized);
+      if (!isNaN(num)) {
+        if (maxVal && num > maxVal) {
+          setter(maxVal);
+        } else {
+          setter(num);
+        }
+      }
+    };
 
   const calculations = useMemo(() => {
     const hasInputs = Boolean(height && weight);
@@ -137,7 +142,7 @@ export function BmiCalculator() {
     const weightLossCalories = Math.max(1200, Math.round(tdee - 450));
 
     // Daily Water Intake (approx 35 ml per kg)
-    const waterLiters = Math.round((effectiveWeight * 0.035) * 10) / 10;
+    const waterLiters = Math.round(effectiveWeight * 0.035 * 10) / 10;
 
     return {
       hasInputs,
@@ -165,7 +170,8 @@ export function BmiCalculator() {
             وابدئي خطتك بوعي.
           </h2>
           <p>
-            احسبي مؤشر كتلة الجسم (BMI) واحتياجك اليومي من السعرات والماء بدقة بناءً على قياساتك وروتين يومك.
+            احسبي مؤشر كتلة الجسم (BMI) واحتياجك اليومي من السعرات والماء بدقة بناءً على قياساتك
+            وروتين يومك.
           </p>
         </div>
       </div>
@@ -416,7 +422,9 @@ export function BmiCalculator() {
                 <strong className="tile-value">
                   {calculations.waterLiters} <small>لتر / يوم</small>
                 </strong>
-                <span className="tile-hint">يعادل تقريباً {Math.round(calculations.waterLiters / 0.25)} أكواب</span>
+                <span className="tile-hint">
+                  يعادل تقريباً {Math.round(calculations.waterLiters / 0.25)} أكواب
+                </span>
               </div>
             </div>
           </div>
@@ -433,7 +441,8 @@ export function BmiCalculator() {
               <ArrowLeft size={19} />
             </Link>
             <p className="calc-disclaimer">
-              * النتائج استرشادية مبنية على معادلات موثوقة عالمياً، ويتم اعتماد خطتك الدقيقة بعد الفحص السريري في العيادة.
+              * النتائج استرشادية مبنية على معادلات موثوقة عالمياً، ويتم اعتماد خطتك الدقيقة بعد
+              الفحص السريري في العيادة.
             </p>
           </div>
         </div>

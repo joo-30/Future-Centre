@@ -25,9 +25,12 @@ async function main() {
 
   console.log('4. Clicking sub button on patient...');
   const clicked = await page.evaluate(() => {
-    const subBtns = Array.from(document.querySelectorAll('button')).filter(b => b.innerText.includes('إضافة اشتراك'));
+    const subBtns = Array.from(document.querySelectorAll('button')).filter((b) =>
+      b.innerText.includes('إضافة اشتراك'),
+    );
     if (subBtns.length > 0) {
-      const specific = subBtns.find(b => b.classList.contains('btn-patient-subaction')) || subBtns[0];
+      const specific =
+        subBtns.find((b) => b.classList.contains('btn-patient-subaction')) || subBtns[0];
       specific.click();
       return true;
     }
@@ -60,7 +63,7 @@ async function main() {
   console.log('ALL DONE!');
 }
 
-main().catch(e => {
+main().catch((e) => {
   console.error('Error:', e);
   process.exit(1);
 });

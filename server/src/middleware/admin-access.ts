@@ -1,16 +1,39 @@
+import { isDirectorRole, isStaffRole } from '@future/shared';
 import type { RequestHandler } from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
 import { hash } from '../lib/crypto.js';
-export const requireAdministrativeAccess: RequestHandler = (req, res, next) => {
-  const supplied = req.get('X-Admin-Key') || '';
+
+function hasValidAdminKey(supplied: string): boolean {
   const a = Buffer.from(hash(supplied));
   const b = Buffer.from(hash(config.ADMIN_API_KEY));
-  const isStaff = req.authUser?.role && ['admin', 'doctor', 'receptionist'].includes(req.authUser.role as any);
-  if (!isStaff && !crypto.timingSafeEqual(a, b))
-    return res
-      .status(401)
-      .json({ error: { code: 'UNAUTHORIZED', message: 'هذا الإجراء يتطلب صلاحية الإدارة أو الطاقم الطبي.' } });
+  return crypto.timingSafeEqual(a, b);
+}
+
+export const requireAdministrativeAccess: RequestHandler = (req, res, next) => {
+  const supplied = req.get('X-Admin-Key') || '';
+  const isStaff = isStaffRole(req.authUser?.role);
+  if (!isStaff && !hasValidAdminKey(supplied))
+    return res.status(401).json({
+      error: {
+        code: 'UNAUTHORIZED',
+        message: 'هذا الإجراء يتطلب صلاحية الإدارة أو الطاقم الطبي.',
+      },
+    });
   res.set('Cache-Control', 'no-store');
   next();
+};
+
+/** Restricts endpoint strictly to Dr. Rana / Director roles (`admin` or `doctor`) or valid API key. */
+export const requireDirectorAccess: RequestHandler = (req, res, next) => {
+  const supplied = req.get('X-Admin-Key') || '';
+  if (hasValidAdminKey(supplied) || isDirectorRole(req.authUser?.role)) {
+    return next();
+  }
+  return res.status(403).json({
+    error: {
+      code: 'FORBIDDEN_DIRECTOR_ONLY',
+      message: 'هذا الإجراء مخصص لحساب الدكتورة رنا فقط.',
+    },
+  });
 };

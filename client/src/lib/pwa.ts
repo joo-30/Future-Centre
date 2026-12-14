@@ -38,10 +38,7 @@ export function registerServiceWorker() {
           const installingWorker = reg.installing;
           if (installingWorker) {
             installingWorker.onstatechange = () => {
-              if (
-                installingWorker.state === 'installed' &&
-                navigator.serviceWorker.controller
-              ) {
+              if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 console.log('[PWA] New version available.');
               }
             };

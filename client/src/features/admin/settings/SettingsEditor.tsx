@@ -31,12 +31,18 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
   // Controlled states for live preview & smart form UX
   const [name, setName] = useState(s.name || '');
   const [subtitle, setSubtitle] = useState(s.subtitle || '');
-  const [phones, setPhones] = useState<string[]>(s.phones && s.phones.length > 0 ? s.phones : ['+201041504201']);
+  const [phones, setPhones] = useState<string[]>(
+    s.phones && s.phones.length > 0 ? s.phones : ['+201041504201'],
+  );
   const [newPhone, setNewPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState(s.whatsapp || '');
   const [address, setAddress] = useState(s.address || '');
   const [city, setCity] = useState(s.city || '');
   const [demoPrices, setDemoPrices] = useState(Boolean(s.demoPrices));
+  const [zakatEnabled, setZakatEnabled] = useState(s.zakatEnabled !== false);
+  const [zakatPerCase, setZakatPerCase] = useState(
+    String(typeof s.zakatPerCase === 'number' ? s.zakatPerCase : 5),
+  );
 
   function addPhone() {
     const trimmed = newPhone.trim();
@@ -83,6 +89,8 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
         address: address.trim(),
         city: city.trim(),
         demoPrices,
+        zakatEnabled,
+        zakatPerCase: Math.max(0, Number(zakatPerCase) || 0),
       });
 
       refreshAdmin(client);
@@ -131,7 +139,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                   placeholder="مركز المستقبل للتغذية"
                   className="settings-input"
                 />
-                <span className="field-caption">يظهر في أعلى صفحات الموقع وفي رسائل الحجز وتأكيد المواعيد.</span>
+                <span className="field-caption">
+                  يظهر في أعلى صفحات الموقع وفي رسائل الحجز وتأكيد المواعيد.
+                </span>
               </label>
 
               <label className="settings-field">
@@ -149,7 +159,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                   placeholder="للتغذية والتخسيس وعلاج السمنة"
                   className="settings-input"
                 />
-                <span className="field-caption">وصف موجز يوضح التخصص الرئيسي للمركز تحت الاسم مباشرة.</span>
+                <span className="field-caption">
+                  وصف موجز يوضح التخصص الرئيسي للمركز تحت الاسم مباشرة.
+                </span>
               </label>
             </div>
           </div>
@@ -219,7 +231,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                     </button>
                   </div>
                 )}
-                <span className="field-caption">تظهر هذه الأرقام في ذيل الموقع وصفحة الاتصال بنا لتسهيل وصول المراجعين.</span>
+                <span className="field-caption">
+                  تظهر هذه الأرقام في ذيل الموقع وصفحة الاتصال بنا لتسهيل وصول المراجعين.
+                </span>
               </div>
 
               {/* WhatsApp Input */}
@@ -252,7 +266,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                   placeholder="+201041504201"
                   className="settings-input font-mono"
                 />
-                <span className="field-caption">يستخدمه الزر العائم في الموقع والرسائل الترحيبية المباشرة.</span>
+                <span className="field-caption">
+                  يستخدمه الزر العائم في الموقع والرسائل الترحيبية المباشرة.
+                </span>
               </label>
             </div>
           </div>
@@ -285,7 +301,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                   placeholder="شارع الجيش، برج الأطباء..."
                   className="settings-input"
                 />
-                <span className="field-caption">اكتبي العنوان بدقة مع أقرب علامة مميزة لتسهيل وصول المرضى.</span>
+                <span className="field-caption">
+                  اكتبي العنوان بدقة مع أقرب علامة مميزة لتسهيل وصول المرضى.
+                </span>
               </label>
 
               <label className="settings-field">
@@ -301,7 +319,9 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                   placeholder="كفر الزيات"
                   className="settings-input"
                 />
-                <span className="field-caption">المدينة التابع لها مقر المركز (تظهر في ترويسة الموقع).</span>
+                <span className="field-caption">
+                  المدينة التابع لها مقر المركز (تظهر في ترويسة الموقع).
+                </span>
               </label>
             </div>
           </div>
@@ -360,6 +380,74 @@ export function SettingsEditor({ settings: s }: { settings: ClinicSettings }) {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: '0.85rem',
+                  padding: '0.95rem 1rem',
+                  borderRadius: '12px',
+                  border: '1px solid #ccfbf1',
+                  background: '#f0fdfa',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.65rem',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div>
+                    <strong style={{ fontSize: '0.9rem', color: '#0f766e', display: 'block' }}>
+                      بند الزكاة اليومي عن كل حالة مكتملة
+                    </strong>
+                    <span style={{ fontSize: '0.78rem', color: '#475569' }}>
+                      يُحسب تلقائياً حسب عدد الحالات المكتملة بالعيادة ويُخصم بضغطة واحدة من درج
+                      اليوم.
+                    </span>
+                  </div>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      color: '#0f766e',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={zakatEnabled}
+                      onChange={(e) => setZakatEnabled(e.target.checked)}
+                    />
+                    <span>تفعيل البند</span>
+                  </label>
+                </div>
+
+                {zakatEnabled && (
+                  <label className="settings-field" style={{ margin: 0 }}>
+                    <span className="field-title">قيمة الاستقطاع لكل حالة مكتملة (ج.م)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      step={0.5}
+                      dir="ltr"
+                      value={zakatPerCase}
+                      onChange={(e) => setZakatPerCase(e.target.value)}
+                      className="settings-input font-mono"
+                      style={{ maxWidth: '180px' }}
+                    />
+                  </label>
+                )}
               </div>
             </div>
           </div>

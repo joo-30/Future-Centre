@@ -46,12 +46,11 @@ export function OnlineInterruptionModal({
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="تسجيل انقطاع مؤقت في الاستشارة الأونلاين"
-    >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <Modal open={open} onClose={onClose} title="تسجيل انقطاع مؤقت في الاستشارة الأونلاين">
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+      >
         <div
           style={{
             background: '#fffbeb',
@@ -67,7 +66,8 @@ export function OnlineInterruptionModal({
         >
           <AlertTriangle size={18} style={{ flexShrink: 0 }} />
           <div>
-            سيتم إيقاف عداد الكشف مؤقتاً للمريضة: <strong>{patientName}</strong>، ولن تُحسب مدة الانقطاع من وقت الكشف الفعلي.
+            سيتم إيقاف عداد الكشف مؤقتاً للمريضة: <strong>{patientName}</strong>، ولن تُحسب مدة
+            الانقطاع من وقت الكشف الفعلي.
           </div>
         </div>
 
@@ -87,10 +87,24 @@ export function OnlineInterruptionModal({
         )}
 
         <div>
-          <label style={{ display: 'block', fontWeight: 800, fontSize: '0.88rem', marginBottom: '0.5rem', color: '#1e293b' }}>
+          <label
+            style={{
+              display: 'block',
+              fontWeight: 800,
+              fontSize: '0.88rem',
+              marginBottom: '0.5rem',
+              color: '#1e293b',
+            }}
+          >
             سبب انقطاع الاستشارة:
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '0.5rem',
+            }}
+          >
             {REASONS.map((r) => {
               const active = reason === r.id;
               return (
@@ -121,7 +135,15 @@ export function OnlineInterruptionModal({
         </div>
 
         <div>
-          <label style={{ display: 'block', fontWeight: 800, fontSize: '0.88rem', marginBottom: '0.4rem', color: '#1e293b' }}>
+          <label
+            style={{
+              display: 'block',
+              fontWeight: 800,
+              fontSize: '0.88rem',
+              marginBottom: '0.4rem',
+              color: '#1e293b',
+            }}
+          >
             ملاحظات توضيحية (اختياري):
           </label>
           <input
@@ -139,7 +161,14 @@ export function OnlineInterruptionModal({
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: '0.6rem',
+            marginTop: '0.5rem',
+          }}
+        >
           <button
             type="button"
             onClick={onClose}

@@ -1,0 +1,562 @@
+/* ==========================================================================
+   Articles Page (/articles) — Calm Architectural Journal
+   Synced studio artwork from Home JournalSection + Emerald Spotlight + Linen Cards
+   ========================================================================== */
+
+.articles-sanctuary-page {
+  padding-top: 26px;
+  padding-bottom: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Header + Minimal Category Filters */
+.articles-sanctuary-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+}
+
+.articles-head-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.articles-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #506b37;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.articles-eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 2px;
+  background: #8ba369;
+  flex-shrink: 0;
+}
+
+.articles-head-copy h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.28;
+  font-weight: 900;
+  color: #103629;
+}
+
+.articles-head-lead {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: #4f6454;
+  max-width: 62ch;
+}
+
+.articles-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.articles-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  color: #2f4938;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.articles-filter-pill:hover {
+  background: #edf3df;
+  border-color: #9db18e;
+  color: #103629;
+}
+
+.articles-filter-pill.is-active {
+  background: #10382a;
+  border-color: #10382a;
+  color: #ffffff;
+}
+
+/* Content Stack */
+.articles-content-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* 1. Featured Emerald Lead Card */
+.articles-lead-card {
+  position: relative;
+  border-radius: 26px;
+  background: linear-gradient(125deg, #10382a 0%, #0b2d21 56%, #072118 100%);
+  border: 1px solid #164937;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -22px rgba(16, 54, 41, 0.45);
+}
+
+.articles-lead-link {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 320px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.articles-lead-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    to right,
+    rgba(7, 33, 24, 0) 26%,
+    rgba(11, 45, 33, 0.72) 55%,
+    rgba(16, 56, 42, 0.98) 72%
+  );
+  pointer-events: none;
+}
+
+.articles-lead-art {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 54%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center center;
+  mask-image: linear-gradient(to right, #000 54%, rgba(0, 0, 0, 0.68) 78%, transparent 98%);
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.articles-lead-link:hover .articles-lead-art {
+  transform: scale(1.025);
+}
+
+.articles-lead-copy {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 54%;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.articles-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.articles-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: #e4eea7;
+  color: #103629;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.articles-read-time {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #d6e4da;
+  white-space: nowrap;
+}
+
+.articles-lead-copy h2 {
+  margin: 0;
+  font-size: clamp(26px, 2.7vw, 38px);
+  line-height: 1.32;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.articles-lead-intro {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #dce9df;
+  max-width: 48ch;
+}
+
+.articles-lead-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #e4eea7;
+  color: #103629;
+  font-size: 14.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.articles-lead-link:hover .articles-lead-cta {
+  background: #eff5c6;
+  transform: translateY(-1px);
+}
+
+/* 2. Secondary Articles Architectural Linen Cards */
+.articles-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.articles-note-card {
+  position: relative;
+  border-radius: 24px;
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  overflow: hidden;
+  box-shadow: 0 10px 26px -18px rgba(16, 54, 41, 0.22);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.articles-note-card:hover {
+  transform: translateY(-2px);
+  border-color: #9db18e;
+  box-shadow: 0 16px 32px -18px rgba(16, 54, 41, 0.28);
+}
+
+.articles-note-link {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 290px;
+  height: 100%;
+  padding: 26px 26px 24px;
+  color: #103629;
+  text-decoration: none;
+}
+
+.articles-note-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    to right,
+    rgba(248, 244, 236, 0) 28%,
+    rgba(248, 244, 236, 0.8) 54%,
+    rgba(248, 244, 236, 0.98) 72%
+  );
+  pointer-events: none;
+}
+
+.articles-note-art-wrap {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 46%;
+  block-size: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 46%, rgba(0, 0, 0, 0.62) 74%, transparent 98%);
+  pointer-events: none;
+}
+
+.articles-note-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.articles-note-card:hover .articles-note-art {
+  transform: scale(1.03);
+}
+
+.articles-note-copy {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 62%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.articles-note-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.articles-note-card .articles-cat-pill {
+  background: #dbe4ca;
+  color: #2f4528;
+}
+
+.articles-note-card .articles-read-time {
+  color: #526740;
+}
+
+.articles-note-copy h2 {
+  margin: 0;
+  font-size: clamp(20px, 1.9vw, 26px);
+  line-height: 1.38;
+  font-weight: 900;
+  color: #103629;
+}
+
+.articles-note-intro {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: #314d3d;
+}
+
+.articles-note-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #10382a;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+.articles-note-card:hover .articles-note-read {
+  color: #1e503d;
+}
+
+/* Empty & Bottom Strip */
+.articles-empty-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 24px;
+  border-radius: 22px;
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  color: #4f6454;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.articles-booking-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 22px 28px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid #cbd3bd;
+}
+
+.articles-booking-strip strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: #103629;
+  margin-bottom: 3px;
+}
+
+.articles-booking-strip > div > span {
+  font-size: 14.5px;
+  color: #4d6352;
+}
+
+.articles-booking-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #10382a;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.articles-booking-btn:hover {
+  background: #1e503d;
+  transform: translateY(-1px);
+}
+
+.articles-filter-pill:focus-visible,
+.articles-lead-link:focus-visible,
+.articles-note-link:focus-visible,
+.articles-booking-btn:focus-visible {
+  outline: 2.5px solid #10382a;
+  outline-offset: 2px;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .articles-lead-copy {
+    max-inline-size: 60%;
+  }
+
+  .articles-note-copy {
+    max-inline-size: 68%;
+  }
+}
+
+@media (max-width: 960px) {
+  .articles-lead-link {
+    min-height: auto;
+    padding-top: 195px;
+  }
+
+  .articles-lead-link::after {
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 33, 24, 0) 20%,
+      rgba(11, 45, 33, 0.8) 44%,
+      rgba(16, 56, 42, 0.98) 60%
+    );
+  }
+
+  .articles-lead-art {
+    inline-size: 100%;
+    block-size: 245px;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    mask-image: linear-gradient(to bottom, #000 48%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+  }
+
+  .articles-lead-copy {
+    max-inline-size: 100%;
+    padding: 24px 24px 28px;
+  }
+
+  .articles-notes-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .articles-note-link {
+    min-height: 240px;
+  }
+
+  .articles-note-copy {
+    max-inline-size: 62%;
+  }
+}
+
+@media (max-width: 600px) {
+  .articles-sanctuary-page {
+    padding-top: 18px;
+    padding-bottom: 54px;
+    gap: 18px;
+  }
+
+  .articles-filter-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .articles-filter-pill {
+    width: 100%;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .articles-lead-cta {
+    width: 100%;
+  }
+
+  .articles-note-link {
+    min-height: auto;
+    padding: 165px 20px 20px;
+  }
+
+  .articles-note-link::after {
+    background: linear-gradient(
+      to bottom,
+      rgba(248, 244, 236, 0) 16%,
+      rgba(248, 244, 236, 0.85) 38%,
+      rgba(248, 244, 236, 0.99) 52%
+    );
+  }
+
+  .articles-note-art-wrap {
+    inline-size: 100%;
+    block-size: 205px;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.52) 76%, transparent 100%);
+  }
+
+  .articles-note-copy {
+    max-inline-size: 100%;
+  }
+
+  .articles-booking-strip {
+    padding: 20px;
+  }
+
+  .articles-booking-btn {
+    width: 100%;
+  }
+}
+.articles-booking-btn,
+.articles-booking-btn span {
+  color: #ffffff;
+}

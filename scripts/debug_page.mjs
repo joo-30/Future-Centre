@@ -9,7 +9,7 @@ async function main() {
   console.log('Login URL:', page.url());
 
   const phoneInput = page.locator('input[type="tel"]');
-  if (await phoneInput.count() > 0) {
+  if ((await phoneInput.count()) > 0) {
     await phoneInput.fill('01000000000');
     await page.fill('input[type="password"]', 'Admin@123456');
     await page.click('button[type="submit"]');

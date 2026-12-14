@@ -53,7 +53,7 @@ if (content.includes(normalizedTarget)) {
   content = content.replace(normalizedTarget, '');
   content = content.replace(
     'const stories = storiesQuery.data?.stories || [];',
-    `const stories = storiesQuery.data?.stories || [];\n\n${normalizedTarget}`
+    `const stories = storiesQuery.data?.stories || [];\n\n${normalizedTarget}`,
   );
   fs.writeFileSync(p, content, 'utf8');
   console.log('Successfully moved useGSAP in SuccessStoriesSection.tsx');

@@ -7,7 +7,7 @@ async function main() {
   await mongoose.connect(config.MONGODB_URI);
   const res = await Appointment.updateMany(
     { name: { $in: ['رنا محمود', 'ملك محمد'] } },
-    { $set: { status: 'confirmed' } }
+    { $set: { status: 'confirmed' } },
   );
   console.log('Appointments updated to confirmed:', res.modifiedCount);
   await mongoose.disconnect();

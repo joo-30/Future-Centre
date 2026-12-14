@@ -44,19 +44,26 @@ export function ServiceEditor({ service: s, onSaved }: { service: Service; onSav
   // Controlled states for rich UX
   const [title, setTitle] = useState(s.title || '');
   const [id, setId] = useState(() => s.id || `prog-${Math.floor(100000 + Math.random() * 900000)}`);
-  const [slug, setSlug] = useState(() => s.slug || `program-${Math.floor(100000 + Math.random() * 900000)}`);
+  const [slug, setSlug] = useState(
+    () => s.slug || `program-${Math.floor(100000 + Math.random() * 900000)}`,
+  );
   const [active, setActive] = useState(s.active !== false);
   const [featured, setFeatured] = useState(Boolean(s.featured));
   const [icon, setIcon] = useState<Service['icon']>(s.icon || 'leaf');
   const [duration, setDuration] = useState<number>(s.duration || 30);
   const [sessions, setSessions] = useState<number>(s.sessions || 1);
   const [period, setPeriod] = useState(s.period || 'جلسة فردية بالعيادة');
-  const [priceType, setPriceType] = useState<'fixed' | 'consultation'>(s.price === null ? 'consultation' : 'fixed');
-  const [price, setPrice] = useState<string>(s.price !== null && s.price !== undefined ? String(s.price) : '500');
+  const [priceType, setPriceType] = useState<'fixed' | 'consultation'>(
+    s.price === null ? 'consultation' : 'fixed',
+  );
+  const [price, setPrice] = useState<string>(
+    s.price !== null && s.price !== undefined ? String(s.price) : '500',
+  );
   const artwork = clinicServiceArtwork.get(s.id);
 
   // Pre-fill includes and body if adding new program
-  const initialIncludes = Array.isArray(s.includes) && s.includes.length > 0 ? s.includes : DEFAULT_INCLUDES;
+  const initialIncludes =
+    Array.isArray(s.includes) && s.includes.length > 0 ? s.includes : DEFAULT_INCLUDES;
   const initialBody = Array.isArray(s.body) && s.body.length > 0 ? s.body : DEFAULT_BODY;
 
   function onTitleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -137,7 +144,10 @@ export function ServiceEditor({ service: s, onSaved }: { service: Service; onSav
         dark={s.id === 'monthly'}
         artwork={artwork && <img src={artwork} alt="" />}
       >
-        <p>{sessions > 1 ? sessions + ' جلسات · ' : ''}{duration} دقيقة للجلسة</p>
+        <p>
+          {sessions > 1 ? sessions + ' جلسات · ' : ''}
+          {duration} دقيقة للجلسة
+        </p>
         <strong>{priceType === 'fixed' ? formatPrice(price) + ' ج.م' : formatPrice(null)}</strong>
       </ContentPreview>
       <fieldset disabled={busy} className="service-editor-fieldset">
@@ -224,7 +234,9 @@ export function ServiceEditor({ service: s, onSaved }: { service: Service; onSav
               placeholder="monthly-program"
               className="svc-input font-mono"
             />
-            {s.id && <span className="svc-caption">المعرّف ثابت للبرامج المسجلة ولا يمكن تغييره.</span>}
+            {s.id && (
+              <span className="svc-caption">المعرّف ثابت للبرامج المسجلة ولا يمكن تغييره.</span>
+            )}
           </label>
 
           <label className="svc-field">
@@ -464,7 +476,11 @@ export function ServiceEditor({ service: s, onSaved }: { service: Service; onSav
         {/* Footer Actions */}
         <div className="svc-modal-actions">
           <Button disabled={busy} icon={false}>
-            {busy ? 'جاري الحفظ والتحديث...' : s.id ? 'حفظ تعديلات البرنامج' : 'إضافة البرنامج للعيادة'}
+            {busy
+              ? 'جاري الحفظ والتحديث...'
+              : s.id
+                ? 'حفظ تعديلات البرنامج'
+                : 'إضافة البرنامج للعيادة'}
           </Button>
         </div>
       </fieldset>

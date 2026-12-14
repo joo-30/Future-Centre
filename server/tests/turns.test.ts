@@ -40,7 +40,10 @@ describe('turn grid (pure)', () => {
   });
 
   it('skips breaks and never places a turn inside one', () => {
-    const grid = buildTurnGrid({ start: '10:00', end: '18:00', breaks: [{ start: '14:00', end: '14:30' }] }, 15);
+    const grid = buildTurnGrid(
+      { start: '10:00', end: '18:00', breaks: [{ start: '14:00', end: '14:30' }] },
+      15,
+    );
     expect(grid).toHaveLength(15);
     expect(grid.map((t) => turnClock(t.start))).toContain('14:30');
     expect(grid.some((t) => t.start < 14 * 60 + 30 && t.end > 14 * 60)).toBe(false);
@@ -65,16 +68,27 @@ const nextOpenDate = () => {
   return d.toISODate()!;
 };
 const website = (time: string, phone: string, date = nextOpenDate()) =>
-  request(app)
-    .post('/api/appointments')
-    .set('Idempotency-Key', crypto.randomUUID())
-    .send({ serviceId: 'nutrition', date, time, name: 'مريض أدوار', phone, whatsapp: '', consent: true });
+  request(app).post('/api/appointments').set('Idempotency-Key', crypto.randomUUID()).send({
+    serviceId: 'nutrition',
+    date,
+    time,
+    name: 'مريض أدوار',
+    phone,
+    whatsapp: '',
+    consent: true,
+  });
 const manual = (body: Record<string, unknown>) =>
   request(app)
     .post('/api/admin/manual-booking')
     .set('X-Admin-Key', config.ADMIN_API_KEY)
     .set('Idempotency-Key', crypto.randomUUID())
-    .send({ serviceId: 'nutrition', date: nextOpenDate(), name: 'حالة عيادة', consent: true, ...body });
+    .send({
+      serviceId: 'nutrition',
+      date: nextOpenDate(),
+      name: 'حالة عيادة',
+      consent: true,
+      ...body,
+    });
 const decide = (reference: string, body: Record<string, unknown>) =>
   request(app)
     .post(`/api/admin/appointments/${reference}/decision`)
@@ -87,7 +101,13 @@ const slots = async (date = nextOpenDate()) => {
     mode: string;
     turnPaceMinutes: number;
     closed: boolean;
-    slots: { time: string; endTime: string; turnNumber: number; available: boolean; reason: string }[];
+    slots: {
+      time: string;
+      endTime: string;
+      turnNumber: number;
+      available: boolean;
+      reason: string;
+    }[];
   };
 };
 const slotAt = (body: Awaited<ReturnType<typeof slots>>, time: string) =>
@@ -132,7 +152,12 @@ describe('turn-based scheduling (real MongoDB)', () => {
     expect(body.mode).toBe('turns');
     expect(body.turnPaceMinutes).toBe(30);
     expect(body.slots).toHaveLength(LIMIT);
-    expect(body.slots[0]).toMatchObject({ time: '10:00', endTime: '10:30', turnNumber: 1, available: true });
+    expect(body.slots[0]).toMatchObject({
+      time: '10:00',
+      endTime: '10:30',
+      turnNumber: 1,
+      available: true,
+    });
     expect(slotAt(body, '14:30').turnNumber).toBe(9);
 
     // Raising the limit for one date shortens the turns for that date only.
@@ -275,7 +300,12 @@ describe('turn-based scheduling (real MongoDB)', () => {
 
   it('keeps a completed visit on its turn so open turns match the remaining daily places', async () => {
     const today = DateTime.now().setZone('Africa/Cairo').toISODate()!;
-    const visit = await manual({ date: today, time: '10:00', phone: '01011112222', allowOverlap: true });
+    const visit = await manual({
+      date: today,
+      time: '10:00',
+      phone: '01011112222',
+      allowOverlap: true,
+    });
     expect(visit.status).toBe(201);
     const reference = visit.body.appointment.reference;
     expect((await decide(reference, { action: 'complete' })).status).toBe(200);
@@ -287,5 +317,85 @@ describe('turn-based scheduling (real MongoDB)', () => {
     const other = await manual({ date: nextOpenDate(), time: '11:00', phone: '01011113333' });
     expect((await decide(other.body.appointment.reference, { action: 'cancel' })).status).toBe(200);
     expect(slotAt(await slots(), '11:00').available).toBe(true);
+  });
+
+  it('offers flex queueOnly dashboard overflow turns after website cap without fixed clock limits and supports 1/2-step deferral', async () => {
+    const openDate = nextOpenDate();
+    await Clinic.updateOne({ key: 'main' }, { $set: { 'dailyLimit.maxPatients': 2 } });
+
+    expect((await website('10:00', '01012340001', openDate)).status).toBe(201);
+    expect((await manual({ date: openDate, time: '13:45', phone: '01012340002' })).status).toBe(
+      201,
+    );
+
+    // Public website sees day closed once cap (2) is reached
+    const publicRes = await slots(openDate);
+    expect(publicRes.closed).toBe(true);
+    expect(publicRes.slots).toHaveLength(0);
+
+    // Dashboard manual availability returns single flex queue option (#3)
+    const adminRes = await request(app)
+      .get('/api/admin/manual-availability')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .query({ serviceId: 'nutrition', date: openDate });
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.dailyCapacity.isFull).toBe(true);
+    const extraSlots = (
+      adminRes.body.slots as Array<{
+        time: string;
+        turnNumber: number;
+        isExtraTurn?: boolean;
+        available: boolean;
+      }>
+    ).filter((s) => s.isExtraTurn);
+    expect(extraSlots).toHaveLength(1);
+    expect(extraSlots[0].turnNumber).toBe(3);
+    expect(extraSlots[0].available).toBe(true);
+
+    // Front desk books queue-only overflow cases #3, #4, #5 seamlessly with zero clock collision
+    const q3 = await manual({
+      date: openDate,
+      time: extraSlots[0].time,
+      phone: '01012340003',
+      queueOnly: true,
+    });
+    expect(q3.status).toBe(201);
+    expect(q3.body.appointment.turnNumber).toBe(3);
+    expect(q3.body.appointment.isQueueOnly).toBe(true);
+
+    const q4 = await manual({
+      date: openDate,
+      phone: '01012340004',
+      queueOnly: true,
+    });
+    expect(q4.status).toBe(201);
+    expect(q4.body.appointment.turnNumber).toBe(4);
+    expect(q4.body.appointment.isQueueOnly).toBe(true);
+
+    const q5 = await manual({
+      date: openDate,
+      phone: '01012340005',
+      queueOnly: true,
+    });
+    expect(q5.status).toBe(201);
+    expect(q5.body.appointment.turnNumber).toBe(5);
+
+    // Website stays closed even after dashboard added extra cases
+    const publicAfter = await slots(openDate);
+    expect(publicAfter.closed).toBe(true);
+
+    // Step-by-step deferral: defer turn 3 by 1 step -> moves after turn 4 without jumping to end (keeps queueSortKey < q5)
+    const deferOne = await decide(q3.body.appointment.reference, {
+      action: 'skip_queue',
+      skipSteps: 1,
+    });
+    expect(deferOne.status).toBe(200);
+    const [d3, d4, d5] = await Promise.all([
+      Appointment.findOne({ reference: q3.body.appointment.reference }).lean(),
+      Appointment.findOne({ reference: q4.body.appointment.reference }).lean(),
+      Appointment.findOne({ reference: q5.body.appointment.reference }).lean(),
+    ]);
+    expect(d4!.queueOrder!).toBeLessThan(d3!.queueOrder!);
+    expect(d3!.queueOrder!).toBeLessThan(d5!.queueOrder!);
   });
 });

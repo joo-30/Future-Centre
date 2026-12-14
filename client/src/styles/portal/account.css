@@ -77,7 +77,9 @@
   padding: 24px 16px;
   position: sticky;
   top: 24px;
-  box-shadow: 0 10px 30px rgba(20, 68, 42, 0.04), 0 2px 6px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 10px 30px rgba(20, 68, 42, 0.04),
+    0 2px 6px rgba(0, 0, 0, 0.02);
   display: flex;
   flex-direction: column;
 }
@@ -452,10 +454,22 @@
   display: grid;
   place-items: center;
 }
-.kpi-icon-wrap.cal { background: #eef6eb; color: #18492a; }
-.kpi-icon-wrap.rx { background: #fdf5e8; color: #8a6519; }
-.kpi-icon-wrap.inbody { background: #eaf3f5; color: #1c525f; }
-.kpi-icon-wrap.prog { background: #f2eef8; color: #4e327a; }
+.kpi-icon-wrap.cal {
+  background: #eef6eb;
+  color: #18492a;
+}
+.kpi-icon-wrap.rx {
+  background: #fdf5e8;
+  color: #8a6519;
+}
+.kpi-icon-wrap.inbody {
+  background: #eaf3f5;
+  color: #1c525f;
+}
+.kpi-icon-wrap.prog {
+  background: #f2eef8;
+  color: #4e327a;
+}
 
 .kpi-badge {
   font-size: 11px;
@@ -634,7 +648,8 @@
   animation: pendingPulse 2s infinite ease-in-out;
 }
 @keyframes pendingPulse {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     opacity: 1;
   }
@@ -1196,7 +1211,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .patient-prescription-card:hover {
   box-shadow: 0 8px 28px -6px rgba(7, 63, 51, 0.1);
@@ -1704,7 +1721,6 @@
   line-height: 1.25;
 }
 
-
 /* Quick Booking Lookup & Link Card */
 .account-code-lookup-card {
   background: linear-gradient(135deg, #ffffff 0%, #f7fbf5 100%);
@@ -1935,8 +1951,14 @@
 }
 
 @keyframes aclcBadgeFadeIn {
-  from { opacity: 0; transform: translateY(-50%) scale(0.92); }
-  to { opacity: 1; transform: translateY(-50%) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
 }
 
 .aclc-detect-badge.is-phone {

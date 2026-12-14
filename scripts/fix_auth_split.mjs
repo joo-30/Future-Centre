@@ -120,7 +120,9 @@ const newBottom = `<footer className="access-mobile-footer">
 // Assemble code
 const part1 = code.slice(0, startIndex);
 const part2 = code.slice(endIndex + endMarker.length, bStartIndex);
-const part3 = code.slice(bEndIndex + (code.includes(bottomEndMarker) ? bottomEndMarker.length : bottomEndMarkerLF.length));
+const part3 = code.slice(
+  bEndIndex + (code.includes(bottomEndMarker) ? bottomEndMarker.length : bottomEndMarkerLF.length),
+);
 
 const updatedCode = part1 + newTop + part2 + newBottom + part3;
 

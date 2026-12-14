@@ -1,6 +1,16 @@
 import { Router } from 'express';
-import { inbodyPublic, interestPublic, notificationPublic, prescriptionPublic, subscriptionPublic } from '../presenters/portal.js';
-import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../services/notification.service.js';
+import {
+  inbodyPublic,
+  interestPublic,
+  notificationPublic,
+  prescriptionPublic,
+  subscriptionPublic,
+} from '../presenters/portal.js';
+import {
+  getUserNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+} from '../services/notification.service.js';
 
 import { z } from 'zod';
 
@@ -68,7 +78,10 @@ accountRouter.get('/appointments/:reference/availability', async (req, res) => {
 
 function cleanReferenceCandidates(input: string): string[] {
   const ascii = arabicDigits(input.trim());
-  const noSymbols = ascii.replace(/^[#№#\s]+/, '').trim().toUpperCase();
+  const noSymbols = ascii
+    .replace(/^[#№#\s]+/, '')
+    .trim()
+    .toUpperCase();
   const compact = noSymbols.replace(/\s+/g, '');
 
   const set = new Set<string>();
@@ -101,7 +114,11 @@ accountRouter.post('/claim', async (req, res) => {
   // Smart check: is cleanInput a phone number?
   const asciiQuery = arabicDigits(cleanInput).replace(/[\s()\-]/g, '');
   let phoneNormalized: string | null = null;
-  if (/^(\+?20|0020)?01[0125]\d{8}$/.test(asciiQuery) || /^01\d{9}$/.test(asciiQuery) || /^\d{10,14}$/.test(asciiQuery)) {
+  if (
+    /^(\+?20|0020)?01[0125]\d{8}$/.test(asciiQuery) ||
+    /^01\d{9}$/.test(asciiQuery) ||
+    /^\d{10,14}$/.test(asciiQuery)
+  ) {
     try {
       phoneNormalized = normalizePhone(asciiQuery);
     } catch {}
@@ -149,7 +166,11 @@ accountRouter.post('/claim', async (req, res) => {
     .select('+phone')
     .lean();
   if (!result) {
-    throw new ApiError(409, 'ALREADY_LINKED', 'هذا الموعد مرتبط بحساب مريض آخر. تواصلي مع إدارة المركز.');
+    throw new ApiError(
+      409,
+      'ALREADY_LINKED',
+      'هذا الموعد مرتبط بحساب مريض آخر. تواصلي مع إدارة المركز.',
+    );
   }
   res.json(publicAppointment(result));
 });
@@ -232,7 +253,8 @@ accountRouter.post('/test-push', async (req, res) => {
     return res.status(400).json({
       ok: false,
       sent: 0,
-      error: 'لم نتمكن من الوصول لهاتفك، تأكدي من الضغط على "تفعيل الإشعارات" في المتصفح والموافقة على إذن التنبيهات أولاً.',
+      error:
+        'لم نتمكن من الوصول لهاتفك، تأكدي من الضغط على "تفعيل الإشعارات" في المتصفح والموافقة على إذن التنبيهات أولاً.',
     });
   }
   res.json({ ok: true, sent: result.sent, result });

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PatientLastVisit, PatientVisitEligibility } from '@future/shared';
 import {
   AlertCircle,
@@ -35,8 +35,16 @@ export interface ManualBookingPatient {
   lastVisit?: PatientLastVisit;
 }
 
+export interface ManualBookingDoneInfo {
+  name: string;
+  date: string;
+  time?: string;
+  queueOnly?: boolean;
+  arrivedNow?: boolean;
+}
+
 interface ManualBookingProps {
-  onDone: () => void;
+  onDone: (info?: ManualBookingDoneInfo) => void;
   onCancel?: () => void;
   initialPatient?: ManualBookingPatient | null;
 }
@@ -47,6 +55,14 @@ function formatInputPhone(raw: string): string {
     return '0' + trimmed.slice(3);
   }
   return trimmed;
+}
+
+function isLookupReadyPhone(raw: string): boolean {
+  const cleaned = raw.trim().replace(/[\s-]/g, '');
+  if (cleaned.startsWith('+20')) return cleaned.length >= 13;
+  if (cleaned.startsWith('0020')) return cleaned.length >= 14;
+  if (cleaned.startsWith('01')) return cleaned.length >= 11;
+  return cleaned.length >= 10;
 }
 
 function currentCairoTime(): string {
@@ -71,18 +87,20 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
   const [date, setDate] = useState<string>(today());
   const [time, setTime] = useState<string>('');
   const [name, setName] = useState<string>(initialPatient?.name || '');
-  const [phone, setPhone] = useState<string>(initialPatient ? formatInputPhone(initialPatient.phone) : '');
-  const [age, setAge] = useState<string>(
-    initialPatient?.age ? String(initialPatient.age) : '',
+  const [phone, setPhone] = useState<string>(
+    initialPatient ? formatInputPhone(initialPatient.phone) : '',
   );
+  const [age, setAge] = useState<string>(initialPatient?.age ? String(initialPatient.age) : '');
   const [arrivedNow, setArrivedNow] = useState<boolean>(false);
   const [bypassDailyCapacity, setBypassDailyCapacity] = useState<boolean>(false);
   const [allowOverlap, setAllowOverlap] = useState<boolean>(false);
   const [longVisit, setLongVisit] = useState<boolean>(false);
+  const [queueOnly, setQueueOnly] = useState<boolean>(false);
   const [historyExpanded, setHistoryExpanded] = useState<boolean>(false);
   const [consent, setConsent] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
+  const [debouncedPhone, setDebouncedPhone] = useState<string>(phone.trim());
 
   const isExistingPatient = Boolean(initialPatient);
   const queryClient = useQueryClient();
@@ -90,21 +108,37 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
   const todayStr = useMemo(() => today(), []);
   const userManuallySelectedService = useRef(false);
 
+  // Debounce phone input so typing never fires mid-entry requests or flickers layout
+  useEffect(() => {
+    const trimmed = phone.trim();
+    if (!trimmed) {
+      setDebouncedPhone('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedPhone(trimmed);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [phone]);
+
   // Reset history accordion to collapsed whenever patient selection changes
   useEffect(() => {
     setHistoryExpanded(false);
-  }, [phone, initialPatient?.userId]);
+  }, [debouncedPhone, initialPatient?.userId]);
+
+  const phoneLookupEnabled = Boolean(isLookupReadyPhone(debouncedPhone) || initialPatient?.userId);
 
   // Check Patient Visit Eligibility (30-day consultation rule relative to selected date)
   const eligibilityQuery = useQuery<PatientVisitEligibility>({
-    queryKey: ['admin', 'visit-eligibility', phone.trim(), initialPatient?.userId, date],
+    queryKey: ['admin', 'visit-eligibility', debouncedPhone, initialPatient?.userId, date],
     queryFn: () =>
       adminApi.checkVisitEligibility({
-        phone: phone.trim(),
+        phone: debouncedPhone,
         userId: initialPatient?.userId || undefined,
         date,
       }),
-    enabled: Boolean(phone.trim().length >= 9 || initialPatient?.userId),
+    enabled: phoneLookupEnabled,
+    placeholderData: phoneLookupEnabled ? keepPreviousData : undefined,
     staleTime: 0,
   });
   const eligibility = eligibilityQuery.data;
@@ -154,6 +188,10 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     () => availabilityQuery.data?.slots.filter((s) => s.reason !== 'blocked') || [],
     [availabilityQuery.data],
   );
+  const extraTurnSlot = useMemo(
+    () => allSlots.find((s) => s.isExtraTurn && s.available),
+    [allSlots],
+  );
   const dailyCapacity = availabilityQuery.data?.dailyCapacity;
   const planningInfo = availabilityQuery.data?.planning;
 
@@ -166,18 +204,31 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     return list.find((s) => s.endTime && s.time <= time && time < s.endTime);
   }, [availabilityQuery.data, time, turnMode]);
   const hasTimeConflict = Boolean(
-    time &&
+    !queueOnly &&
+      time &&
       selectedSlotMeta &&
+      !selectedSlotMeta.isExtraTurn &&
       (selectedSlotMeta.reason === 'booked' || selectedSlotMeta.reason === 'blocked'),
   );
 
   useEffect(() => {
     setAllowOverlap(false);
-  }, [date, time, serviceId]);
+  }, [date, serviceId]);
+
+  useEffect(() => {
+    setBypassDailyCapacity(Boolean(dailyCapacity?.isFull));
+  }, [dailyCapacity?.isFull, date]);
+
+  useEffect(() => {
+    if (!dailyCapacity?.isFull || !extraTurnSlot) return;
+    if (time || queueOnly) return;
+    setQueueOnly(true);
+    setTime(extraTurnSlot.time);
+  }, [dailyCapacity?.isFull, extraTurnSlot, time, queueOnly]);
 
   const selectedService = useMemo(
     () => services.find((s) => s.id === serviceId) || services[0],
-    [services, serviceId]
+    [services, serviceId],
   );
 
   // Quick Days
@@ -187,7 +238,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
       { label: 'غداً', val: addDays(todayStr, 1) },
       { label: 'بعد غد', val: addDays(todayStr, 2) },
     ],
-    [todayStr]
+    [todayStr],
   );
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -200,13 +251,13 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
       setError('يرجى كتابة رقم الهاتف للتواصل والواتساب');
       return;
     }
-    if (!time) {
-      setError('يرجى اختيار وقت متاح للجلسة');
+    if (!time && !queueOnly) {
+      setError('يرجى اختيار وقت أو تفعيل الإضافة على طابور اليوم');
       return;
     }
-    if (serviceId === 'followup' && (!eligibility || !eligibility.isConsultationValid)) {
+    if (serviceId === 'followup' && eligibility && !eligibility.isConsultationValid) {
       setError(
-        'لا يمكن حجز «إعادة كشف» بعد مرور أكثر من 30 يوماً على آخر موعد أو بدون زيارة سابقة. يرجى اختيار «كشف واستشارة بالعيادة».',
+        'لا يمكن حجز «إعادة كشف» بعد مرور أكثر من 30 يوماً على آخر موعد. يرجى اختيار «كشف واستشارة بالعيادة».',
       );
       return;
     }
@@ -220,18 +271,22 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     setBusy(true);
     setError('');
 
+    const effectiveTime = time || extraTurnSlot?.time || '21:00';
     const body = {
       serviceId,
       date,
-      time,
+      time: effectiveTime,
       name: name.trim(),
       phone: phone.trim(),
       consent: true,
-      ...(allowOverlap ? { allowOverlap: true } : {}),
-      ...(turnMode && longVisit ? { longVisit: true } : {}),
+      ...(queueOnly ? { queueOnly: true, bypassDailyCapacity: true } : {}),
+      ...(!queueOnly && allowOverlap ? { allowOverlap: true } : {}),
+      ...(!queueOnly && turnMode && longVisit ? { longVisit: true } : {}),
       ...(age.trim() && !isNaN(Number(age)) ? { age: Number(age) } : {}),
       ...(date === todayStr && arrivedNow ? { arrivedNow: true } : {}),
-      ...(bypassDailyCapacity ? { bypassDailyCapacity: true } : {}),
+      ...(bypassDailyCapacity || queueOnly || dailyCapacity?.isFull
+        ? { bypassDailyCapacity: true }
+        : {}),
       ...(initialPatient?.userId ? { userId: initialPatient.userId } : {}),
     };
 
@@ -243,7 +298,13 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     try {
       await adminApi.manual(body, key.current.id);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'visit-eligibility'] });
-      onDone();
+      onDone({
+        name: name.trim(),
+        date,
+        time: queueOnly ? undefined : effectiveTime,
+        queueOnly,
+        arrivedNow: date === todayStr && arrivedNow,
+      });
     } catch (err) {
       setError((err as Error).message || 'حدث خطأ أثناء إضافة الموعد');
     } finally {
@@ -262,9 +323,9 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           {isExistingPatient ? (
             <>
               حجز موعد جديد سريع للمريض <strong>{initialPatient?.name}</strong>
-              {initialPatient?.fileNumber ? ` (ملف #${initialPatient.fileNumber})` : ''}؛ اختر
-              نوع الخدمة (كشف جديد أو إعادة أو متابعة) واليوم والتوقيت، وسيُدرج الحجز تلقائياً
-              بحالة <strong>«مؤكد»</strong> في جدول المواعيد.
+              {initialPatient?.fileNumber ? ` (ملف #${initialPatient.fileNumber})` : ''}؛ اختر نوع
+              الخدمة (كشف جديد أو إعادة أو متابعة) واليوم والتوقيت، وسيُدرج الحجز تلقائياً بحالة{' '}
+              <strong>«مؤكد»</strong> في جدول المواعيد.
             </>
           ) : (
             <>
@@ -302,7 +363,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           <label className="mb-field-label">
             <span>الاسم ثلاثي / بالكامل *</span>
             <div className="mb-input-wrap">
-              <User size={16} className="mb-input-icon mr-70" />
+              <User size={16} className="mb-input-icon " />
               <input
                 type="text"
                 required
@@ -347,7 +408,9 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                 disabled={busy}
               />
             </div>
-            <span className="mb-field-helper">لتحديد الاحتياج الغذائي وحسابات معدل الحرق وجلسات التفتيت.</span>
+            <span className="mb-field-helper">
+              لتحديد الاحتياج الغذائي وحسابات معدل الحرق وجلسات التفتيت.
+            </span>
           </label>
         </div>
       </div>
@@ -367,8 +430,8 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
               eligibility.isConsultationValid
                 ? 'valid'
                 : eligibility.hasPreviousVisit
-                ? 'expired'
-                : 'new'
+                  ? 'expired'
+                  : 'new'
             }`}
           >
             <div className="ceb-icon-wrap">
@@ -403,14 +466,18 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
               <p className="ceb-notice">{eligibility.notice}</p>
               {!eligibility.isConsultationValid && eligibility.hasPreviousVisit && (
                 <div className="ceb-action-note">
-                  تم قفل خيار «إعادة الكشف» وتوجيه الحجز تلقائياً إلى <strong>«كشف واستشارة بالعيادة (200 ج.م)»</strong> لتخطي مهلة الـ 30 يوماً وفقاً لسياسة العيادة.
+                  تم قفل خيار «إعادة الكشف» وتوجيه الحجز تلقائياً إلى{' '}
+                  <strong>«كشف واستشارة بالعيادة (200 ج.م)»</strong> لتخطي مهلة الـ 30 يوماً وفقاً
+                  لسياسة العيادة.
                 </div>
               )}
               {eligibility.isConsultationValid && (
                 <div className="ceb-action-note">
-                  {eligibility.isUpcomingPrimary
-                    ? `موعد الكشف الأساسي محجوز بتاريخ ${eligibility.lastDate} — يمكن حجز «إعادة كشف واستشارة متابعة» ابتداءً من ذلك التاريخ ولمدة 30 يوماً.`
-                    : `مؤهل لحجز «إعادة كشف واستشارة متابعة (70 ج.م)» (متبقي ${eligibility.daysRemaining} يوم في صلاحية الاستشارة).`}
+                  {!eligibility.hasPreviousVisit
+                    ? 'خيار «إعادة كشف واستشارة متابعة (70 ج.م)» مفتوح لعدم وجود زيارة سابقة مسجلة بالنظام — وبمجرد تسجيل موعد تبدأ مهلة الـ 30 يوماً وتُغلق الإعادة تلقائياً بعد انتهائها.'
+                    : eligibility.isUpcomingPrimary
+                      ? `موعد الكشف الأساسي محجوز بتاريخ ${eligibility.lastDate} — يمكن حجز «إعادة كشف واستشارة متابعة» ابتداءً من ذلك التاريخ ولمدة 30 يوماً.`
+                      : `مؤهل لحجز «إعادة كشف واستشارة متابعة (70 ج.م)» (متبقي ${eligibility.daysRemaining} يوم في صلاحية الاستشارة).`}
                 </div>
               )}
               {eligibility.history && eligibility.history.length > 0 && (
@@ -448,7 +515,14 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                             <div className="mb-phd-card-bottom">
                               <span className="mb-phd-date">
                                 <CalendarDays size={11} />
-                                <span>{dateLabel(h.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                <span>
+                                  {dateLabel(h.date, {
+                                    weekday: 'short',
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </span>
                               </span>
                               <span className="mb-phd-time">
                                 <Clock size={11} />
@@ -503,11 +577,11 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           {services.map((s) => {
             const isSelected = s.id === serviceId;
             const isSpecialty = s.id === 'women';
-            const Icon = s.id === 'monthly' ? CalendarCheck : isSpecialty ? HeartPulse : Stethoscope;
+            const Icon =
+              s.id === 'monthly' ? CalendarCheck : isSpecialty ? HeartPulse : Stethoscope;
             const isFollowupBlocked =
-              s.id === 'followup' && (!eligibility || !eligibility.isConsultationValid);
-            const isFollowupExpired =
-              isFollowupBlocked && Boolean(eligibility?.hasPreviousVisit);
+              s.id === 'followup' && Boolean(eligibility && !eligibility.isConsultationValid);
+            const isFollowupExpired = isFollowupBlocked && Boolean(eligibility?.hasPreviousVisit);
 
             return (
               <div
@@ -596,6 +670,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
               onClick={() => {
                 setDate(qd.val);
                 setTime('');
+                setQueueOnly(false);
               }}
             >
               <span>{qd.label}</span>
@@ -616,6 +691,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
               if (newDate) {
                 setDate(newDate);
                 setTime('');
+                setQueueOnly(false);
               }
             }}
           />
@@ -633,15 +709,38 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {dailyCapacity && (
-                <span style={{ fontSize: '12px', color: dailyCapacity.isFull ? '#b45309' : '#1b532f', fontWeight: 700 }}>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    color: dailyCapacity.isFull ? '#065f46' : '#1b532f',
+                    fontWeight: 700,
+                  }}
+                >
                   {dailyCapacity.bookedCount} / {dailyCapacity.limit} حالة
                 </span>
               )}
+              <button
+                type="button"
+                className={`mb-now-chip ${queueOnly ? 'is-active' : ''}`}
+                onClick={() => {
+                  const next = !queueOnly;
+                  setQueueOnly(next);
+                  if (next) {
+                    setBypassDailyCapacity(true);
+                    if (!time) setTime(extraTurnSlot?.time || '21:00');
+                  }
+                }}
+                title="إضافة المريض على طابور اليوم دون التقيد بساعة محددة"
+              >
+                <Zap size={12} />
+                <span>طابور مرن (بدون ساعة)</span>
+              </button>
               {date === todayStr && (
                 <button
                   type="button"
-                  className={`mb-now-chip ${arrivedNow && time ? 'is-active' : ''}`}
+                  className={`mb-now-chip ${!queueOnly && arrivedNow && time ? 'is-active' : ''}`}
                   onClick={() => {
+                    setQueueOnly(false);
                     setTime(currentCairoTime());
                     setArrivedNow(true);
                   }}
@@ -654,16 +753,14 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           </div>
 
           {dailyCapacity?.isFull && (
-            <label className="mb-capacity-bypass-banner">
-              <input
-                type="checkbox"
-                checked={bypassDailyCapacity}
-                onChange={(e) => setBypassDailyCapacity(e.target.checked)}
-              />
+            <div className="mb-capacity-bypass-banner is-active" role="status">
               <span>
-                اكتمل الحد اليومي المحدد ({dailyCapacity.limit} حالة). فعّل هذا الخيار لإضافة حالة إضافية استثنائية.
+                اكتمل حد الموقع للجمهور ({dailyCapacity.limit} حالة). الإضافة اليدوية مفتوحة بدون
+                قيود — يمكنك تسجيل الحالة التالية (#
+                {extraTurnSlot?.turnNumber || dailyCapacity.bookedCount + 1}) على طابور اليوم أو
+                اختيار أي وقت مخصص يدوياً.
               </span>
-            </label>
+            </div>
           )}
 
           {availabilityQuery.isPending ? (
@@ -672,39 +769,54 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
             <>
               <div className="mb-slots-grid">
                 {allSlots.map((s) => {
-                  const isChosen = time === s.time;
+                  const isExtra = Boolean(s.isExtraTurn);
+                  const isChosen = isExtra ? queueOnly : !queueOnly && time === s.time;
                   const count = s.bookedCount || 0;
                   const cap = s.capacity || 1;
-                  const isBooked = s.reason === 'booked';
-                  const isPast = s.reason === 'past';
+                  const isBooked = !isExtra && s.reason === 'booked';
+                  const isPast = !isExtra && s.reason === 'past';
                   return (
                     <button
                       type="button"
-                      key={s.time}
-                      className={`mb-slot-btn ${isChosen ? 'is-selected' : ''} ${isBooked ? 'is-booked-online' : ''} ${isPast ? 'is-past-slot' : ''}`}
+                      key={`${s.turnNumber || 'slot'}-${isExtra ? 'extra' : s.time}`}
+                      className={`mb-slot-btn ${isChosen ? 'is-selected' : ''} ${isExtra ? 'is-extra-turn' : ''} ${isBooked ? 'is-booked-online' : ''} ${isPast ? 'is-past-slot' : ''}`}
                       onClick={() => {
-                        setTime(s.time);
-                        if (isBooked) {
-                          setAllowOverlap(false);
+                        if (isExtra) {
+                          setQueueOnly(true);
+                          setBypassDailyCapacity(true);
+                          setTime(s.time);
+                        } else {
+                          setQueueOnly(false);
+                          setTime(s.time);
+                          if (isBooked) {
+                            setAllowOverlap(false);
+                          }
                         }
                       }}
                       aria-pressed={isChosen}
                       title={
-                        isBooked
-                          ? `محجوز بالفعل (${count}/${cap}) — لا يُحجز إلا بتأكيد تجاوز التعارض يدوياً`
-                          : isPast
-                            ? 'فات وقت هذا الموعد (متاح للتسجيل الإداري)'
-                            : count > 0
-                              ? `متاح للحجز (${count}/${cap})`
-                              : 'متاح'
+                        isExtra
+                          ? `إضافة دور #${s.turnNumber || ''} على طابور اليوم بدون تقيد بساعة محددة`
+                          : isBooked
+                            ? `محجوز بالفعل (${count}/${cap}) — لا يُحجز إلا بتأكيد تجاوز التعارض يدوياً`
+                            : isPast
+                              ? 'فات وقت هذا الموعد (متاح للتسجيل الإداري)'
+                              : count > 0
+                                ? `متاح للحجز (${count}/${cap})`
+                                : 'متاح'
                       }
                     >
                       <Clock size={12} />
                       <span>
-                        {s.turnNumber ? `${s.turnNumber}. ` : ''}
-                        {timeLabel(s.time)}
+                        {isExtra
+                          ? `دور #${s.turnNumber || dailyCapacity?.bookedCount ? s.turnNumber || (dailyCapacity?.bookedCount || 0) + 1 : ''}`
+                          : `${s.turnNumber ? `${s.turnNumber}. ` : ''}${timeLabel(s.time)}`}
                       </span>
-                      {isBooked ? (
+                      {isExtra ? (
+                        <span className={`mb-slot-tag is-extra ${isChosen ? 'is-selected' : ''}`}>
+                          + طابور مرن (بدون ساعة)
+                        </span>
+                      ) : isBooked ? (
                         <span className={`mb-slot-tag is-booked ${isChosen ? 'is-selected' : ''}`}>
                           محجوز ({count})
                         </span>
@@ -738,15 +850,27 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                   }}
                 >
                   <strong>
-                    ⚠️ تحذير تعارض موعد: التوقيت ({timeLabel(time)}) محجوز مسبقاً أو غير متاح ضمن الجدول الموحد.
+                    ⚠️ تحذير تعارض موعد: التوقيت ({timeLabel(time)}) محجوز مسبقاً أو غير متاح ضمن
+                    الجدول الموحد.
                   </strong>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700 }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={allowOverlap}
                       onChange={(e) => setAllowOverlap(e.target.checked)}
                     />
-                    <span>أؤكد تجاوز التعارض يدوياً وتسجيل هذا الموعد كحالة إضافية استثنائية في نفس التوقيت</span>
+                    <span>
+                      أؤكد تجاوز التعارض يدوياً وتسجيل هذا الموعد كحالة إضافية استثنائية في نفس
+                      التوقيت
+                    </span>
                   </label>
                 </div>
               )}
@@ -756,13 +880,19 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                   <span>أو تحديد وقت مخصص يدوياً:</span>
                   <input
                     type="time"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
+                    value={queueOnly ? '' : time}
+                    onChange={(e) => {
+                      setQueueOnly(false);
+                      setTime(e.target.value);
+                    }}
                     className="mb-custom-time-input"
                     dir="ltr"
                   />
                 </label>
-                <label className="mb-arrived-toggle" style={{ borderColor: '#fde68a', background: '#fffbeb', color: '#92400e' }}>
+                <label
+                  className="mb-arrived-toggle"
+                  style={{ borderColor: '#fde68a', background: '#fffbeb', color: '#92400e' }}
+                >
                   <input
                     type="checkbox"
                     checked={allowOverlap}
@@ -806,9 +936,20 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
             </span>
             <span className="mb-summary-bullet"> • </span>
             <span>
-              <strong>الميعاد:</strong> {dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' })}
+              <strong>الميعاد:</strong>{' '}
+              {dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' })}
             </span>
-            {time ? (
+            {queueOnly ? (
+              <>
+                <span className="mb-summary-bullet"> • </span>
+                <span>
+                  <strong>الترتيب:</strong>{' '}
+                  {extraTurnSlot?.turnNumber
+                    ? `دور #${extraTurnSlot.turnNumber} · طابور مرن (بدون ساعة محددة)`
+                    : 'طابور اليوم (بدون ساعة محددة)'}
+                </span>
+              </>
+            ) : time ? (
               <>
                 <span className="mb-summary-bullet"> • </span>
                 <span>
@@ -842,7 +983,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         <button
           type="button"
           className="mb-cancel-btn"
-          onClick={onCancel || onDone}
+          onClick={() => (onCancel ? onCancel() : onDone())}
           disabled={busy}
         >
           إلغاء النافذة
@@ -850,14 +991,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         <button
           type="submit"
           className="mb-submit-btn"
-          disabled={
-            busy ||
-            !time ||
-            !name.trim() ||
-            !phone.trim() ||
-            !consent ||
-            Boolean(dailyCapacity?.isFull && !bypassDailyCapacity)
-          }
+          disabled={busy || (!time && !queueOnly) || !name.trim() || !phone.trim() || !consent}
         >
           <CalendarCheck size={18} />
           <span>{busy ? 'جاري الحفظ والتسجيل...' : 'تأكيد وتسجيل الموعد في السيستم'}</span>

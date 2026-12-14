@@ -1,4 +1,4 @@
-import type { DeviceCourse } from '@future/shared';
+import { isDirectorRole, type DeviceCourse } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../../components/Auth';
 import { Loading } from '../../../components/ui';
 import { formatPrice } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
@@ -57,9 +58,11 @@ function formatDevicesBadge(count: number): string {
 }
 
 export function AdminDeviceSessions() {
+  const { user } = useAuth();
+  const isDirector = isDirectorRole(user?.role);
   const queryClient = useQueryClient();
 
-  const [timeRange, setTimeRange] = useState<TimeRange>('month');
+  const [timeRange, setTimeRange] = useState<TimeRange>(isDirector ? 'month' : 'today');
   const [searchTerm, setSearchTerm] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -108,9 +111,11 @@ export function AdminDeviceSessions() {
     refetchInterval: 15000,
   });
 
+  const effectiveTimeRange: TimeRange = isDirector ? timeRange : 'today';
+
   const analyticsQuery = useQuery({
-    queryKey: ['admin', 'device-analytics', timeRange],
-    queryFn: () => adminApi.deviceSessionsAnalytics(timeRange),
+    queryKey: ['admin', 'device-analytics', effectiveTimeRange],
+    queryFn: () => adminApi.deviceSessionsAnalytics(effectiveTimeRange),
     refetchInterval: 15000,
   });
 
@@ -129,11 +134,18 @@ export function AdminDeviceSessions() {
     return courses.filter((c) => {
       if (searchTerm.trim()) {
         const s = searchTerm.trim().toLowerCase();
+        const normalizedDigits = s.replace(/^ملف\s*#?/, '').replace(/^#/, '');
         const matchName = c.patientName.toLowerCase().includes(s);
         const matchPhone = c.patientPhone.includes(s);
+        const matchFile =
+          typeof c.patientFileNumber === 'number' &&
+          (String(c.patientFileNumber) === normalizedDigits ||
+            `ملف #${c.patientFileNumber}`.includes(s));
         const matchRef =
-          c.reference.toLowerCase().includes(s) || `#${c.reference}`.toLowerCase().includes(s);
-        if (!matchName && !matchPhone && !matchRef) return false;
+          c.reference.toLowerCase().includes(s) ||
+          `#${c.reference}`.toLowerCase().includes(s) ||
+          `كورس #${c.reference}`.toLowerCase().includes(s);
+        if (!matchName && !matchPhone && !matchFile && !matchRef) return false;
       }
       if (paymentFilter === 'has_debt' && c.remainingAmount <= 0) return false;
       if (paymentFilter === 'paid_in_full' && c.remainingAmount > 0) return false;
@@ -162,7 +174,9 @@ export function AdminDeviceSessions() {
   }, [courses, historyTargetCourse]);
 
   async function handleDeleteCourse(course: DeviceCourse) {
-    if (!window.confirm(`هل أنت متأكد من حذف كورس "${course.patientName}" (${course.packageTitle})؟`)) {
+    if (
+      !window.confirm(`هل أنت متأكد من حذف كورس "${course.patientName}" (${course.packageTitle})؟`)
+    ) {
       return;
     }
     try {
@@ -242,26 +256,30 @@ export function AdminDeviceSessions() {
 
       {/* Unified Single Clinical KPI Metrics Strip */}
       <section className="ds-metrics-strip" aria-label="ملخص إيرادات وجلسات التفتيت">
-        <div className="ds-metric-cell">
-          <span className="ds-metric-lbl">إيراد التفتيت المحصّل ({periodRevenueLabel})</span>
-          <strong className="ds-metric-num is-emerald">
-            {formatPrice(analytics?.totalCollectedRevenue || 0)}
-          </strong>
-          <span className="ds-metric-foot">
-            {analytics?.byMethod && analytics.byMethod.length > 0
-              ? analytics.byMethod
-                  .map((m) => `${METHOD_LABELS[m.method] || m.method} ${formatPrice(m.amount)}`)
-                  .join(' • ')
-              : 'مفصول بالكامل عن درج العيادة اليومي'}
-          </span>
-        </div>
+        {isDirector && (
+          <div className="ds-metric-cell">
+            <span className="ds-metric-lbl">إيراد التفتيت المحصّل ({periodRevenueLabel})</span>
+            <strong className="ds-metric-num is-emerald">
+              {formatPrice(analytics?.totalCollectedRevenue || 0)}
+            </strong>
+            <span className="ds-metric-foot">
+              {analytics?.byMethod && analytics.byMethod.length > 0
+                ? analytics.byMethod
+                    .map((m) => `${METHOD_LABELS[m.method] || m.method} ${formatPrice(m.amount)}`)
+                    .join(' • ')
+                : 'مفصول بالكامل عن درج العيادة اليومي'}
+            </span>
+          </div>
+        )}
 
         <div className="ds-metric-cell">
           <span className="ds-metric-lbl">متحصلات اليوم</span>
           <strong className="ds-metric-num">
             {formatPrice(analytics?.todayCollectedRevenue || 0)}
           </strong>
-          <span className="ds-metric-foot">من {analytics?.todaySessionsCount || 0} جلسات منفذة اليوم</span>
+          <span className="ds-metric-foot">
+            من {analytics?.todaySessionsCount || 0} جلسات منفذة اليوم
+          </span>
         </div>
 
         <div className="ds-metric-cell">
@@ -275,13 +293,19 @@ export function AdminDeviceSessions() {
         <div className="ds-metric-cell">
           <span className="ds-metric-lbl">الكورسات</span>
           <strong className="ds-metric-num">{analytics?.activeCoursesCount || 0} نشط</strong>
-          <span className="ds-metric-foot">+ {analytics?.completedCoursesCount || 0} مكتمل الجلسات</span>
+          <span className="ds-metric-foot">
+            + {analytics?.completedCoursesCount || 0} مكتمل الجلسات
+          </span>
         </div>
       </section>
 
       {/* Refined Full-Width Architectural Filter Strip + View Switcher */}
       <div className="ds-filter-bar">
-        <div className="ds-filter-tabs" role="tablist" aria-label="تصفية الكورسات حسب الحالة والسداد">
+        <div
+          className="ds-filter-tabs"
+          role="tablist"
+          aria-label="تصفية الكورسات حسب الحالة والسداد"
+        >
           <button
             type="button"
             role="tab"
@@ -374,7 +398,7 @@ export function AdminDeviceSessions() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ابحث باسم العميل، رقم الهاتف، أو الكود (#1)..."
+              placeholder="ابحث باسم العميل، رقم الملف، رقم الهاتف، أو رقم الكورس..."
             />
             {searchTerm && (
               <button
@@ -388,17 +412,19 @@ export function AdminDeviceSessions() {
             )}
           </div>
 
-          <div className="ds-dropdown-group">
-            <AdminFilterDropdown
-              value={timeRange}
-              onChange={(v) => setTimeRange((v as TimeRange) || 'month')}
-              options={TIME_RANGE_OPTIONS}
-              headerLabel="فترة الإيرادات"
-              icon={<Calendar size={14} />}
-              allowClear={false}
-              portal
-            />
-          </div>
+          {isDirector && (
+            <div className="ds-dropdown-group">
+              <AdminFilterDropdown
+                value={timeRange}
+                onChange={(v) => setTimeRange((v as TimeRange) || 'month')}
+                options={TIME_RANGE_OPTIONS}
+                headerLabel="فترة الإيرادات"
+                icon={<Calendar size={14} />}
+                allowClear={false}
+                portal
+              />
+            </div>
+          )}
         </div>
 
         {/* Visible Device Filter Boxes (Device count cleanly separated from subscriber counts) */}
@@ -437,7 +463,10 @@ export function AdminDeviceSessions() {
           <Flame size={38} color="#cbd5e1" style={{ margin: '0 auto 0.65rem' }} />
           <h3>لا توجد اشتراكات أو كورسات مطابقة</h3>
           <p>
-            {searchTerm || paymentFilter !== 'all' || statusFilter !== 'all' || packageFilter !== 'all'
+            {searchTerm ||
+            paymentFilter !== 'all' ||
+            statusFilter !== 'all' ||
+            packageFilter !== 'all'
               ? 'جرّبي تغيير كلمات البحث أو الفلاتر المختارة.'
               : 'ابدئي بفتح كورس جهاز جديد لمريض لتسجيل الجلسات وتحصيل الأقساط.'}
           </p>
@@ -512,4 +541,3 @@ export function AdminDeviceSessions() {
     </div>
   );
 }
-

@@ -12,15 +12,15 @@ async function main() {
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_square_1794729202917.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/concept_2_vitality_square.jpg',
       url: '/assets/concept_2_vitality_square.jpg',
-      pos: 'center center'
+      pos: 'center center',
     },
     {
       id: 'portrait_3_4',
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_portrait_1794729182734.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/concept_2_vitality_portrait.jpg',
       url: '/assets/concept_2_vitality_portrait.jpg',
-      pos: 'center 75%'
-    }
+      pos: 'center 75%',
+    },
   ];
 
   for (const item of testImages) {
@@ -31,19 +31,18 @@ async function main() {
   const originalAuth = fs.readFileSync(authPagePath, 'utf8');
 
   for (const item of testImages) {
-    const updatedAuth = originalAuth
-      .replace(/src="\/assets\/[^"]+"/g, `src="${item.url}"`);
+    const updatedAuth = originalAuth.replace(/src="\/assets\/[^"]+"/g, `src="${item.url}"`);
     fs.writeFileSync(authPagePath, updatedAuth, 'utf8');
 
     // Wait for Vite HMR
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1200));
 
     // Test across viewports
     const viewports = [
       { name: 'laptop_1366', w: 1366, h: 768 },
       { name: 'laptop_1280', w: 1280, h: 800 },
       { name: 'desktop_1440', w: 1440, h: 900 },
-      { name: 'mobile_375', w: 375, h: 812 }
+      { name: 'mobile_375', w: 375, h: 812 },
     ];
 
     for (const vp of viewports) {
@@ -57,7 +56,7 @@ async function main() {
           .access-visual .showcase-img {
             object-position: ${item.pos} !important;
           }
-        `
+        `,
       });
       await page.waitForTimeout(500);
 
@@ -73,7 +72,7 @@ async function main() {
   console.log('Testing finished!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

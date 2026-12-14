@@ -7,7 +7,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
-const rawImagePath = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
+const rawImagePath =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
 
 async function buildSafiaAssets() {
   const browser = await chromium.launch({
@@ -54,7 +55,9 @@ async function buildSafiaAssets() {
   </body>
   </html>`);
 
-  await page.waitForFunction(() => window.beforeData !== undefined && window.afterData !== undefined);
+  await page.waitForFunction(
+    () => window.beforeData !== undefined && window.afterData !== undefined,
+  );
   const { beforeData, afterData } = await page.evaluate(() => ({
     beforeData: window.beforeData,
     afterData: window.afterData,
@@ -286,7 +289,10 @@ async function buildSafiaAssets() {
   console.log('Saved Safia Cover:', coverPublicPath);
 
   // Copy to brain artifact directory for inspection
-  fs.copyFileSync(coverPublicPath, 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_safia_cover.png');
+  fs.copyFileSync(
+    coverPublicPath,
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_safia_cover.png',
+  );
 
   // =========================================================================
   // 3. Generate Modal Deep-Dive Study: transformation_safia.jpg (800 x 780)
@@ -470,7 +476,10 @@ async function buildSafiaAssets() {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
 
-  const studyPublicPath = path.resolve(__dirname, '../client/public/stories/transformation_safia.jpg');
+  const studyPublicPath = path.resolve(
+    __dirname,
+    '../client/public/stories/transformation_safia.jpg',
+  );
   const studyDistPath = path.resolve(__dirname, '../client/dist/stories/transformation_safia.jpg');
   await page.screenshot({ path: studyPublicPath, type: 'jpeg', quality: 92 });
   if (fs.existsSync(path.dirname(studyDistPath))) {
@@ -478,7 +487,10 @@ async function buildSafiaAssets() {
   }
   console.log('Saved Safia Study Image:', studyPublicPath);
 
-  fs.copyFileSync(studyPublicPath, 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_safia_study.jpg');
+  fs.copyFileSync(
+    studyPublicPath,
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_safia_study.jpg',
+  );
 
   await browser.close();
 }

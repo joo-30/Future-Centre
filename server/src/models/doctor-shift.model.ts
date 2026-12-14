@@ -16,6 +16,7 @@ export interface DoctorShiftRecord {
   date: string; // YYYY-MM-DD
   doctorName: string;
   doctorId?: mongoose.Types.ObjectId | null;
+  dayOpenedAt?: Date | null;
   startedAt?: Date | null;
   endedAt?: Date | null;
   isPaused: boolean;
@@ -49,6 +50,7 @@ const doctorShiftSchema = new Schema<DoctorShiftRecord>(
     date: { type: String, required: true, unique: true, index: true },
     doctorName: { type: String, default: 'د. رنا ياسر الشوري' },
     doctorId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    dayOpenedAt: { type: Date, default: null },
     startedAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },
     isPaused: { type: Boolean, default: false },

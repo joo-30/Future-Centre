@@ -242,7 +242,10 @@ export function AwaitingOutcomeQueue({
             const initial = getInitial(a.name);
 
             return (
-              <li key={a.reference} className={`awaiting-card-item ${isConfirming ? 'is-confirming' : ''}`}>
+              <li
+                key={a.reference}
+                className={`awaiting-card-item ${isConfirming ? 'is-confirming' : ''}`}
+              >
                 <div className="awaiting-card-grid">
                   {/* Col 1: Patient Identity */}
                   <div className="awaiting-patient-cell">
@@ -342,7 +345,9 @@ export function AwaitingOutcomeQueue({
                         <button
                           type="button"
                           className="btn-outcome-action is-present"
-                          onClick={() => setConfirming({ reference: a.reference, outcome: 'complete' })}
+                          onClick={() =>
+                            setConfirming({ reference: a.reference, outcome: 'complete' })
+                          }
                           title="تسجيل حضور المريض وإتمام الكشف"
                         >
                           <CheckCircle2 size={16} />
@@ -351,7 +356,9 @@ export function AwaitingOutcomeQueue({
                         <button
                           type="button"
                           className="btn-outcome-action is-noshow"
-                          onClick={() => setConfirming({ reference: a.reference, outcome: 'no_show' })}
+                          onClick={() =>
+                            setConfirming({ reference: a.reference, outcome: 'no_show' })
+                          }
                           title="تسجيل عدم الحضور واعتذار المريض"
                         >
                           <UserX size={15} />
@@ -397,7 +404,8 @@ export function AwaitingOutcomeQueue({
           </button>
           {total > appointments.length && expandedRows && (
             <p className="awaiting-footer-note">
-              يُعرض حالياً أقدم {appointments.length} من أصل {total} موعداً. ستظهر بقية المواعيد تلقائياً بعد البت في هذه المجموعة.
+              يُعرض حالياً أقدم {appointments.length} من أصل {total} موعداً. ستظهر بقية المواعيد
+              تلقائياً بعد البت في هذه المجموعة.
             </p>
           )}
         </footer>

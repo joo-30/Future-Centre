@@ -23,8 +23,11 @@ async function main() {
             if (rule.selectorText && rule.selectorText.includes('.console-sidebar')) {
               matched.push({
                 selector: rule.selectorText,
-                media: rule.parentRule && rule.parentRule.media ? rule.parentRule.media.mediaText : 'none',
-                cssText: rule.cssText
+                media:
+                  rule.parentRule && rule.parentRule.media
+                    ? rule.parentRule.media.mediaText
+                    : 'none',
+                cssText: rule.cssText,
               });
             }
           }
@@ -36,7 +39,7 @@ async function main() {
   });
 
   console.log('All rules matching .console-sidebar:');
-  debug.forEach(r => {
+  debug.forEach((r) => {
     console.log(`[Media: ${r.media}] ${r.cssText.slice(0, 150)}...`);
   });
 

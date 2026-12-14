@@ -1,0 +1,638 @@
+/* ==========================================================================
+   Contact Page — UI/UX Pro Max Bento Box Grid
+   Palette: Future Center (--forest #073f33, --lime #d6e899, warm ivory #f6f7f2)
+   ========================================================================== */
+
+.contact-bento-page {
+  padding-top: 26px;
+  padding-bottom: 72px;
+}
+
+/* Compact Editorial Intro Header */
+.contact-hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.contact-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--lime, #d6e899);
+  color: var(--forest, #073f33);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.contact-hero-head h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.3;
+  font-weight: 900;
+  color: var(--forest, #073f33);
+}
+
+.contact-hero-lead {
+  margin: 0;
+  max-width: 660px;
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--muted, #4b5d56);
+}
+
+/* Asymmetric 12-Col Bento Grid (RTL: First column = Right) */
+.contact-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* Shared Bento Card Surface */
+.contact-bento-card {
+  position: relative;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1px solid #dfe6df;
+  box-shadow: 0 6px 24px -10px rgba(7, 63, 51, 0.08);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.contact-bento-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -12px rgba(7, 63, 51, 0.14);
+}
+
+/* 1. Direct Contact Deep Forest Card (Right Span 5, Full Height) */
+.contact-bento-direct {
+  grid-column: span 5;
+  grid-row: span 2;
+  background: linear-gradient(155deg, #08483a 0%, #053228 100%);
+  border-color: #0b5747;
+  color: #ffffff;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+}
+
+.contact-bento-direct::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: -70px;
+  top: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(214, 232, 153, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.contact-direct-top {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+
+.contact-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ecfdf5;
+}
+
+.contact-status-pill .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.contact-status-pill.is-open .status-dot {
+  background: #4ade80;
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25);
+}
+
+.contact-status-pill.is-closed .status-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.2);
+}
+
+.contact-bento-direct h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.contact-direct-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #c8ded5;
+}
+
+/* Interactive Phone Rows */
+.contact-phone-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.contact-phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.contact-phone-row:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(214, 232, 153, 0.45);
+}
+
+.contact-phone-call-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+
+.contact-phone-call-link:focus-visible,
+.contact-copy-btn:focus-visible,
+.contact-wa-cta:focus-visible,
+.contact-maps-btn:focus-visible,
+.contact-booking-cta:focus-visible,
+.contact-track-link:focus-visible {
+  outline: 3px solid var(--lime, #d6e899);
+  outline-offset: 2px;
+}
+
+.contact-phone-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(214, 232, 153, 0.16);
+  color: var(--lime, #d6e899);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contact-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 74px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: #e6f4ee;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.contact-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.contact-copy-btn.is-copied {
+  background: var(--lime, #d6e899);
+  border-color: var(--lime, #d6e899);
+  color: var(--forest, #073f33);
+}
+
+.contact-direct-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+}
+
+.contact-wa-cta {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  background: var(--lime, #d6e899);
+  color: var(--forest, #073f33);
+  font-size: 16.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  border: 1px solid var(--lime, #d6e899);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 180ms ease,
+    filter 180ms ease;
+  cursor: pointer;
+}
+
+.contact-wa-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+
+.contact-direct-note {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #b7d2c7;
+}
+
+/* 2. Google Maps & Address Card (Top Left Span 7) */
+.contact-bento-map {
+  grid-column: span 7;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.contact-map-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.contact-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.contact-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--lime-soft, #eff4df);
+  color: var(--forest, #073f33);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contact-card-head h2,
+.contact-card-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0e241d;
+}
+
+.contact-address-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 600;
+  color: #1e352d;
+}
+
+.contact-landmark-hint {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #5b6d65;
+}
+
+.contact-maps-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: #f4f7f4;
+  border: 1px solid #d4dfd5;
+  color: var(--forest, #073f33);
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.contact-maps-btn:hover {
+  background: var(--lime-soft, #eff4df);
+  border-color: var(--forest, #073f33);
+  transform: translateY(-1px);
+}
+
+.contact-map-frame-wrap {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #dbe4db;
+  background: #eef3ee;
+  min-height: 220px;
+}
+
+.contact-map-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  border: 0;
+}
+
+/* 3. Working Hours Bento Card (Bottom Right of Left Zone - Span 3.5 -> use 4/3 or split subgrid) */
+.contact-bento-subrow {
+  grid-column: span 7;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.contact-bento-hours,
+.contact-bento-booking {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.contact-hours-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4f6159;
+}
+
+.contact-hours-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.contact-days-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contact-day-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #edf5ef;
+  border: 1px solid #cde2d3;
+  color: var(--forest, #073f33);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.contact-hours-time-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8faf8;
+  border: 1px solid #e3ebe3;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b6d65;
+}
+
+.contact-hours-time-box strong {
+  color: var(--forest, #073f33);
+  font-size: 15.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.contact-offdays-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: #60726a;
+}
+
+.contact-offdays-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f5ebeb;
+  color: #8f3b3b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 4. Online Booking Card */
+.contact-booking-copy {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #4f6159;
+}
+
+.contact-booking-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.contact-booking-cta {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 15px;
+  background: var(--forest, #073f33);
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+  cursor: pointer;
+}
+
+.contact-booking-cta:hover {
+  background: var(--forest-hover, #0b4f40);
+  transform: translateY(-1px);
+}
+
+.contact-track-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--forest, #073f33);
+  text-decoration: none;
+}
+
+.contact-track-link:hover {
+  text-decoration: underline;
+}
+
+.contact-demo-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Tablet Breakpoint */
+@media (max-width: 1060px) {
+  .contact-bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-bento-direct,
+  .contact-bento-map,
+  .contact-bento-subrow {
+    grid-column: span 1;
+    grid-row: span 1;
+  }
+}
+
+/* Mobile Breakpoint */
+@media (max-width: 720px) {
+  .contact-bento-page {
+    padding-top: 18px;
+    padding-bottom: 52px;
+  }
+
+  .contact-hero-head {
+    margin-bottom: 20px;
+  }
+
+  .contact-bento-grid {
+    gap: 16px;
+  }
+
+  .contact-bento-direct,
+  .contact-bento-map,
+  .contact-bento-hours,
+  .contact-bento-booking {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .contact-bento-map {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-map-frame-wrap,
+  .contact-map-iframe {
+    min-height: 200px;
+  }
+
+  .contact-maps-btn {
+    width: 100%;
+  }
+
+  .contact-bento-subrow {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .contact-phone-row {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .contact-phone-call-link {
+    font-size: clamp(14.5px, 3.8vw, 16.5px);
+    gap: 9px;
+  }
+
+  .contact-phone-icon-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .contact-copy-btn {
+    min-height: 44px;
+    height: 44px;
+    min-width: 72px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .contact-phone-row {
+    flex-wrap: wrap;
+  }
+
+  .contact-copy-btn {
+    width: 100%;
+  }
+}

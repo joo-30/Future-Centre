@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const outDir = 'C:\\Users\\makah\\.gemini\\antigravity\\brain\\e2976ba3-c954-4b1f-8cdb-775aa48d6049';
+const outDir =
+  'C:\\Users\\makah\\.gemini\\antigravity\\brain\\e2976ba3-c954-4b1f-8cdb-775aa48d6049';
 
 async function capture() {
   const browser = await chromium.launch({ executablePath: chromePath, headless: true });
@@ -25,7 +26,9 @@ async function capture() {
     if (await doctorProfile.isVisible()) {
       await doctorProfile.scrollIntoViewIfNeeded();
       await page.waitForTimeout(500);
-      await doctorProfile.screenshot({ path: path.join(outDir, 'verify_doctor_section_desktop.png') });
+      await doctorProfile.screenshot({
+        path: path.join(outDir, 'verify_doctor_section_desktop.png'),
+      });
       console.log('Saved verify_doctor_section_desktop.png');
     }
 
@@ -50,7 +53,9 @@ async function capture() {
     if (await doctorProfile.isVisible()) {
       await doctorProfile.scrollIntoViewIfNeeded();
       await page.waitForTimeout(500);
-      await doctorProfile.screenshot({ path: path.join(outDir, 'verify_doctor_section_mobile.png') });
+      await doctorProfile.screenshot({
+        path: path.join(outDir, 'verify_doctor_section_mobile.png'),
+      });
       console.log('Saved verify_doctor_section_mobile.png');
     }
 

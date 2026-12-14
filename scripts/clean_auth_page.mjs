@@ -11,7 +11,7 @@ code = code.replace(
             alt="مركز المستقبل للتغذية العلاجية"
             className="mob-showcase-img"
           />
-        </div>`
+        </div>`,
 );
 
 // Replace desktop aside with regex
@@ -23,7 +23,7 @@ code = code.replace(
           alt="مركز المستقبل للتغذية العلاجية"
           className="showcase-img"
         />
-      </aside>`
+      </aside>`,
 );
 
 fs.writeFileSync('client/src/features/auth/AuthPage.tsx', code, 'utf8');

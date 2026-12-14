@@ -145,10 +145,7 @@ export function AdminStories() {
     [stories],
   );
 
-  const reviews = useMemo(
-    () => stories.filter((s) => s.storyType === 'review'),
-    [stories],
-  );
+  const reviews = useMemo(() => stories.filter((s) => s.storyType === 'review'), [stories]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -175,7 +172,11 @@ export function AdminStories() {
   }, [stories, activeTypeTab, search, categoryFilter]);
 
   // Open modal for editing
-  const handleOpenEdit = (story: Partial<SuccessStory>, isCreating = false, defaultType?: 'transformation' | 'review') => {
+  const handleOpenEdit = (
+    story: Partial<SuccessStory>,
+    isCreating = false,
+    defaultType?: 'transformation' | 'review',
+  ) => {
     const resolvedType = defaultType || story.storyType || 'transformation';
     setIsNew(isCreating);
     setEditing(story);
@@ -187,7 +188,9 @@ export function AdminStories() {
     setBeforeWeight(story.beforeWeight ?? '');
     setAfterWeight(story.afterWeight ?? '');
     setWeightLostKg(story.weightLostKg ?? (resolvedType === 'transformation' ? 15 : 0));
-    setDurationText(story.durationText || (resolvedType === 'transformation' ? 'شهرين' : 'متابعة دورية'));
+    setDurationText(
+      story.durationText || (resolvedType === 'transformation' ? 'شهرين' : 'متابعة دورية'),
+    );
     setProgramTitle(
       story.programTitle ||
         (resolvedType === 'transformation'
@@ -196,7 +199,9 @@ export function AdminStories() {
     );
     setQuote(story.quote || '');
     setDetails(story.details || '');
-    setCoverImageUrl(story.imageUrl || (resolvedType === 'transformation' ? '/stories/results-cover.webp' : ''));
+    setCoverImageUrl(
+      story.imageUrl || (resolvedType === 'transformation' ? '/stories/results-cover.webp' : ''),
+    );
     setBeforeImageUrl(story.beforeImageUrl || '');
     setAfterImageUrl(story.afterImageUrl || '');
     setDetailsImageUrl(story.detailsImageUrl || '');
@@ -275,7 +280,9 @@ export function AdminStories() {
       await adminApi.saveStory({ id: s.id, published: !s.published });
       await client.invalidateQueries({ queryKey: ['admin', 'stories'] });
       await client.invalidateQueries({ queryKey: ['public', 'stories'] });
-      const msg = s.published ? 'تم تحويل الحالة إلى مسودة مخفية.' : 'تم نشر الحالة على الموقع العام بنجاح 🚀';
+      const msg = s.published
+        ? 'تم تحويل الحالة إلى مسودة مخفية.'
+        : 'تم نشر الحالة على الموقع العام بنجاح 🚀';
       setMessage(msg);
       showToast(msg, 'success');
     } catch (err) {
@@ -304,7 +311,10 @@ export function AdminStories() {
 
   const handleDelete = async (s: SuccessStory) => {
     const isTrans = s.storyType === 'transformation';
-    if (!window.confirm(`هل أنتِ متأكدة من حذف ${isTrans ? 'تجربة' : 'رسالة'} "${s.name}" نهائياً؟`)) return;
+    if (
+      !window.confirm(`هل أنتِ متأكدة من حذف ${isTrans ? 'تجربة' : 'رسالة'} "${s.name}" نهائياً؟`)
+    )
+      return;
     try {
       await adminApi.deleteStory(s.id);
       await client.invalidateQueries({ queryKey: ['admin', 'stories'] });
@@ -421,7 +431,11 @@ export function AdminStories() {
       return;
     }
 
-    if (storyType === 'transformation' && Boolean(beforeImageUrl) !== Boolean(afterImageUrl) && !detailsImageUrl) {
+    if (
+      storyType === 'transformation' &&
+      Boolean(beforeImageUrl) !== Boolean(afterImageUrl) &&
+      !detailsImageUrl
+    ) {
       const msg = 'يرجى اختيار الصورتين (قبل وبعد) معاً أو رفع صورة المقارنة المجمعة.';
       setError(msg);
       showToast(msg, 'error');
@@ -462,7 +476,9 @@ export function AdminStories() {
           ? 'رسالة شكر وتقدير من عملاء المركز.'
           : `تجربة سريرية ناجحة ونزول ${weightLostKg || 15} كجم مع دكتورة رنا.`),
       details: details.trim() || null,
-      imageUrl: coverImageUrl.trim() || (storyType === 'transformation' ? '/stories/results-cover.webp' : null),
+      imageUrl:
+        coverImageUrl.trim() ||
+        (storyType === 'transformation' ? '/stories/results-cover.webp' : null),
       beforeImageUrl: beforeImageUrl.trim() || null,
       afterImageUrl: afterImageUrl.trim() || null,
       detailsImageUrl: detailsImageUrl.trim() || null,
@@ -537,7 +553,11 @@ export function AdminStories() {
                 flexShrink: 0,
               }}
             >
-              {toast.type === 'success' ? <Check size={16} color="#fff" /> : <AlertTriangle size={16} color="#fff" />}
+              {toast.type === 'success' ? (
+                <Check size={16} color="#fff" />
+              ) : (
+                <AlertTriangle size={16} color="#fff" />
+              )}
             </span>
             <span>{toast.message}</span>
           </div>
@@ -577,18 +597,11 @@ export function AdminStories() {
         description='إدارة وتوثيق نتائج المركز: تجارب وصور قبل وبعد ورسائل العملاء الموثقة التي تظهر في قسم "نتائج حقيقية صنعت فرقاً في حياة أصحابها".'
       >
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <Button
-            onClick={() => handleOpenAdd('transformation')}
-            icon={false}
-          >
+          <Button onClick={() => handleOpenAdd('transformation')} icon={false}>
             <Flame size={17} />
             <span>+ إضافة تجربة قبل وبعد</span>
           </Button>
-          <Button
-            kind="outline"
-            onClick={() => handleOpenAdd('review')}
-            icon={false}
-          >
+          <Button kind="outline" onClick={() => handleOpenAdd('review')} icon={false}>
             <MessageCircle size={17} />
             <span>+ إضافة رسالة عميل</span>
           </Button>
@@ -728,7 +741,10 @@ export function AdminStories() {
           </p>
         </div>
       ) : (
-        <div className="admin-request-list" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div
+          className="admin-request-list"
+          style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
           {filteredStories.map((s) => {
             const isTrans = s.storyType === 'transformation';
             return (
@@ -743,11 +759,22 @@ export function AdminStories() {
                       {isTrans ? <Flame size={20} /> : <MessageCircle size={20} />}
                     </span>
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <h3
+                          style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}
+                        >
                           {getCleanPatientName(s)}
                         </h3>
-                        {s.age != null && <span className="user-type-tag is-user">{s.age} سنة</span>}
+                        {s.age != null && (
+                          <span className="user-type-tag is-user">{s.age} سنة</span>
+                        )}
                         <span className={`story-type-tag ${isTrans ? 'is-trans' : 'is-rev'}`}>
                           {isTrans ? 'تجارب وصور قبل وبعد' : 'رسالة عميل موثقة'}
                         </span>
@@ -770,12 +797,27 @@ export function AdminStories() {
                           </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          marginTop: '4px',
+                        }}
+                      >
                         <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
                           🏷️ {s.category}
                         </span>
                         {s.programTitle && (
-                          <span style={{ fontSize: '11.5px', color: '#047857', background: '#ecfdf5', padding: '1px 8px', borderRadius: '6px' }}>
+                          <span
+                            style={{
+                              fontSize: '11.5px',
+                              color: '#047857',
+                              background: '#ecfdf5',
+                              padding: '1px 8px',
+                              borderRadius: '6px',
+                            }}
+                          >
                             {s.programTitle}
                           </span>
                         )}
@@ -856,7 +898,14 @@ export function AdminStories() {
                       )}
                     </div>
 
-                    <h4 style={{ margin: '4px 0 2px', fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
+                    <h4
+                      style={{
+                        margin: '4px 0 2px',
+                        fontSize: '14.5px',
+                        fontWeight: 800,
+                        color: '#0f172a',
+                      }}
+                    >
                       {s.title}
                     </h4>
                     <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.6', color: '#475569' }}>
@@ -871,8 +920,12 @@ export function AdminStories() {
                         ['/stories/transformation_safia.jpg', 'safia'],
                       ]);
                       const matchedLegacy = legacyPhotoSets.get(s.detailsImageUrl ?? '');
-                      const beforePic = s.beforeImageUrl || (matchedLegacy ? `/stories/compare-${matchedLegacy}-before.webp` : '');
-                      const afterPic = s.afterImageUrl || (matchedLegacy ? `/stories/compare-${matchedLegacy}-after.webp` : '');
+                      const beforePic =
+                        s.beforeImageUrl ||
+                        (matchedLegacy ? `/stories/compare-${matchedLegacy}-before.webp` : '');
+                      const afterPic =
+                        s.afterImageUrl ||
+                        (matchedLegacy ? `/stories/compare-${matchedLegacy}-after.webp` : '');
                       const hasPhotos = Boolean(beforePic || afterPic);
 
                       if (!hasPhotos) {
@@ -892,7 +945,8 @@ export function AdminStories() {
                             }}
                           >
                             <span style={{ fontSize: '12px', color: '#b45309', fontWeight: 600 }}>
-                              ⚠️ لم يتم رفع صور المقارنة (قبل وبعد) بعد — ستظهر نافذة الحالة فارغة بالموقع للمراجعين.
+                              ⚠️ لم يتم رفع صور المقارنة (قبل وبعد) بعد — ستظهر نافذة الحالة فارغة
+                              بالموقع للمراجعين.
                             </span>
                             <button
                               type="button"
@@ -939,14 +993,31 @@ export function AdminStories() {
                               <span className="story-comp-img-label">بعد</span>
                             </div>
                           )}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: '4px', flexWrap: 'wrap', gap: '8px' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              width: '100%',
+                              marginTop: '4px',
+                              flexWrap: 'wrap',
+                              gap: '8px',
+                            }}
+                          >
                             <span style={{ fontSize: '11.5px', color: '#64748b' }}>
                               📸 اضغطي على الصور لفتح نافذة مقارنة قبل وبعد المعتمدة بالواجهة
                             </span>
                             <button
                               type="button"
                               className="btn is-outline"
-                              style={{ fontSize: '11.5px', padding: '3px 10px', height: 'auto', borderRadius: '6px', color: '#047857', borderColor: '#a7f3d0' }}
+                              style={{
+                                fontSize: '11.5px',
+                                padding: '3px 10px',
+                                height: 'auto',
+                                borderRadius: '6px',
+                                color: '#047857',
+                                borderColor: '#a7f3d0',
+                              }}
                               onClick={() => setSelectedPreviewCase(s)}
                             >
                               🔍 معاينة قبل وبعد
@@ -961,7 +1032,14 @@ export function AdminStories() {
                     {/* Review Quote Box */}
                     <div className="story-review-quote-box">
                       <Quote size={16} color="#0284c7" style={{ marginBottom: '4px' }} />
-                      <p style={{ margin: 0, fontSize: '13.5px', lineHeight: '1.7', color: '#1e293b' }}>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: '13.5px',
+                          lineHeight: '1.7',
+                          color: '#1e293b',
+                        }}
+                      >
                         "{s.quote}"
                       </p>
                     </div>
@@ -977,7 +1055,9 @@ export function AdminStories() {
                           title="اضغطي للتكبير"
                         />
                         <div>
-                          <strong style={{ fontSize: '12.5px', color: '#0f172a', display: 'block' }}>
+                          <strong
+                            style={{ fontSize: '12.5px', color: '#0f172a', display: 'block' }}
+                          >
                             صورة الرسالة الموثقة (WhatsApp / Facebook)
                           </strong>
                           <span style={{ fontSize: '11.5px', color: '#64748b' }}>
@@ -1152,14 +1232,23 @@ export function AdminStories() {
                         placeholder="مثال: 32 (اتركيه فارغاً إن لم ترغبي)"
                         className="story-form-input"
                       />
-                      <span style={{ fontSize: '11px', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          color: '#64748b',
+                          marginTop: '3px',
+                          display: 'block',
+                        }}
+                      >
                         حقل اختياري — اتركيه فارغاً ولن يظهر سن على الكارت بالواجهة.
                       </span>
                     </label>
                   </div>
 
                   <label className="story-form-field" style={{ marginTop: '12px' }}>
-                    <span className="story-form-label">عنوان قصة النجاح (اختياري - يتم إنشاؤه تلقائياً)</span>
+                    <span className="story-form-label">
+                      عنوان قصة النجاح (اختياري - يتم إنشاؤه تلقائياً)
+                    </span>
                     <input
                       type="text"
                       value={title}
@@ -1176,7 +1265,9 @@ export function AdminStories() {
                     <span className="story-form-section-badge">2</span>
                     <div>
                       <h4 className="story-form-section-title">التصنيف السريري</h4>
-                      <p className="story-form-section-sub">اختاري القسم الطبي الدقيق لتصنيف الحالة على الموقع</p>
+                      <p className="story-form-section-sub">
+                        اختاري القسم الطبي الدقيق لتصنيف الحالة على الموقع
+                      </p>
                     </div>
                   </div>
 
@@ -1217,8 +1308,12 @@ export function AdminStories() {
                   <div className="story-form-section-head">
                     <span className="story-form-section-badge">3</span>
                     <div>
-                      <h4 className="story-form-section-title">المؤشرات السريرية والأوزان (حساب تلقائي)</h4>
-                      <p className="story-form-section-sub">أدخلي الوزن قبل وبعد وسيتم احتساب فارق النزول تلقائياً</p>
+                      <h4 className="story-form-section-title">
+                        المؤشرات السريرية والأوزان (حساب تلقائي)
+                      </h4>
+                      <p className="story-form-section-sub">
+                        أدخلي الوزن قبل وبعد وسيتم احتساب فارق النزول تلقائياً
+                      </p>
                     </div>
                   </div>
 
@@ -1298,19 +1393,62 @@ export function AdminStories() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: '14px',
+                    }}
+                  >
                     {/* Before Image */}
-                    <div style={{ padding: '14px', border: '1.5px solid #e2e8f0', borderRadius: '14px', background: '#f8fafc' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '8px' }}>
+                    <div
+                      style={{
+                        padding: '14px',
+                        border: '1.5px solid #e2e8f0',
+                        borderRadius: '14px',
+                        background: '#f8fafc',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          color: '#334155',
+                          display: 'block',
+                          marginBottom: '8px',
+                        }}
+                      >
                         صورة قبل (Before)
                       </span>
                       {beforeImageUrl ? (
-                        <div style={{ position: 'relative', height: '140px', borderRadius: '10px', overflow: 'hidden', marginBottom: '8px' }}>
-                          <img src={beforeImageUrl} alt="قبل" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <div
+                          style={{
+                            position: 'relative',
+                            height: '140px',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            marginBottom: '8px',
+                          }}
+                        >
+                          <img
+                            src={beforeImageUrl}
+                            alt="قبل"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
                           <button
                             type="button"
                             onClick={() => setBeforeImageUrl('')}
-                            style={{ position: 'absolute', top: '6px', left: '6px', background: 'rgba(220, 38, 38, 0.9)', color: '#fff', border: 0, borderRadius: '6px', padding: '4px', cursor: 'pointer' }}
+                            style={{
+                              position: 'absolute',
+                              top: '6px',
+                              left: '6px',
+                              background: 'rgba(220, 38, 38, 0.9)',
+                              color: '#fff',
+                              border: 0,
+                              borderRadius: '6px',
+                              padding: '4px',
+                              cursor: 'pointer',
+                            }}
                           >
                             <X size={14} />
                           </button>
@@ -1318,7 +1456,19 @@ export function AdminStories() {
                       ) : (
                         <div
                           onClick={() => triggerUpload('before')}
-                          style={{ height: '140px', border: '2px dashed #cbd5e1', borderRadius: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer', background: '#fff', marginBottom: '8px' }}
+                          style={{
+                            height: '140px',
+                            border: '2px dashed #cbd5e1',
+                            borderRadius: '10px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                            cursor: 'pointer',
+                            background: '#fff',
+                            marginBottom: '8px',
+                          }}
                         >
                           <Upload size={22} color="#64748b" />
                           <span style={{ fontSize: '12px', color: '#64748b' }}>
@@ -1338,7 +1488,14 @@ export function AdminStories() {
                         <span>{beforeImageUrl ? 'تغيير الصورة' : 'اختيار صورة قبل'}</span>
                       </Button>
                       <div style={{ marginTop: '8px' }}>
-                        <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '3px' }}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: '#64748b',
+                            display: 'block',
+                            marginBottom: '3px',
+                          }}
+                        >
                           أو إدخال رابط صورة قبل يدوياً:
                         </span>
                         <input
@@ -1353,17 +1510,54 @@ export function AdminStories() {
                     </div>
 
                     {/* After Image */}
-                    <div style={{ padding: '14px', border: '1.5px solid #e2e8f0', borderRadius: '14px', background: '#f8fafc' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '8px' }}>
+                    <div
+                      style={{
+                        padding: '14px',
+                        border: '1.5px solid #e2e8f0',
+                        borderRadius: '14px',
+                        background: '#f8fafc',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          color: '#334155',
+                          display: 'block',
+                          marginBottom: '8px',
+                        }}
+                      >
                         صورة بعد (After)
                       </span>
                       {afterImageUrl ? (
-                        <div style={{ position: 'relative', height: '140px', borderRadius: '10px', overflow: 'hidden', marginBottom: '8px' }}>
-                          <img src={afterImageUrl} alt="بعد" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <div
+                          style={{
+                            position: 'relative',
+                            height: '140px',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            marginBottom: '8px',
+                          }}
+                        >
+                          <img
+                            src={afterImageUrl}
+                            alt="بعد"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
                           <button
                             type="button"
                             onClick={() => setAfterImageUrl('')}
-                            style={{ position: 'absolute', top: '6px', left: '6px', background: 'rgba(220, 38, 38, 0.9)', color: '#fff', border: 0, borderRadius: '6px', padding: '4px', cursor: 'pointer' }}
+                            style={{
+                              position: 'absolute',
+                              top: '6px',
+                              left: '6px',
+                              background: 'rgba(220, 38, 38, 0.9)',
+                              color: '#fff',
+                              border: 0,
+                              borderRadius: '6px',
+                              padding: '4px',
+                              cursor: 'pointer',
+                            }}
                           >
                             <X size={14} />
                           </button>
@@ -1371,7 +1565,19 @@ export function AdminStories() {
                       ) : (
                         <div
                           onClick={() => triggerUpload('after')}
-                          style={{ height: '140px', border: '2px dashed #cbd5e1', borderRadius: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer', background: '#fff', marginBottom: '8px' }}
+                          style={{
+                            height: '140px',
+                            border: '2px dashed #cbd5e1',
+                            borderRadius: '10px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                            cursor: 'pointer',
+                            background: '#fff',
+                            marginBottom: '8px',
+                          }}
                         >
                           <Upload size={22} color="#64748b" />
                           <span style={{ fontSize: '12px', color: '#64748b' }}>
@@ -1391,7 +1597,14 @@ export function AdminStories() {
                         <span>{afterImageUrl ? 'تغيير الصورة' : 'اختيار صورة بعد'}</span>
                       </Button>
                       <div style={{ marginTop: '8px' }}>
-                        <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '3px' }}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: '#64748b',
+                            display: 'block',
+                            marginBottom: '3px',
+                          }}
+                        >
                           أو إدخال رابط صورة بعد يدوياً:
                         </span>
                         <input
@@ -1407,8 +1620,23 @@ export function AdminStories() {
                   </div>
 
                   {/* Optional Combined Comparison Image */}
-                  <div style={{ marginTop: '16px', padding: '12px 14px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div
+                    style={{
+                      marginTop: '16px',
+                      padding: '12px 14px',
+                      background: '#f8fafc',
+                      borderRadius: '12px',
+                      border: '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                      }}
+                    >
                       <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
                         أو صورة مقارنة سريرية مجمعة (صورة واحدة مدمجة تجمع قبل وبعد):
                       </span>
@@ -1416,18 +1644,44 @@ export function AdminStories() {
                         <button
                           type="button"
                           onClick={() => setDetailsImageUrl('')}
-                          style={{ fontSize: '11.5px', color: '#dc2626', background: 'none', border: 0, cursor: 'pointer', fontWeight: 700 }}
+                          style={{
+                            fontSize: '11.5px',
+                            color: '#dc2626',
+                            background: 'none',
+                            border: 0,
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                          }}
                         >
                           إزالة الصورة المجمعة
                         </button>
                       )}
                     </div>
                     {detailsImageUrl && (
-                      <div style={{ position: 'relative', maxHeight: '160px', borderRadius: '8px', overflow: 'hidden', marginBottom: '8px' }}>
-                        <img src={detailsImageUrl} alt="المقارنة السريرية المجمعة" style={{ width: '100%', maxHeight: '160px', objectFit: 'cover' }} />
+                      <div
+                        style={{
+                          position: 'relative',
+                          maxHeight: '160px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          marginBottom: '8px',
+                        }}
+                      >
+                        <img
+                          src={detailsImageUrl}
+                          alt="المقارنة السريرية المجمعة"
+                          style={{ width: '100%', maxHeight: '160px', objectFit: 'cover' }}
+                        />
                       </div>
                     )}
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '8px',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                      }}
+                    >
                       <Button
                         type="button"
                         kind="outline"
@@ -1437,7 +1691,9 @@ export function AdminStories() {
                         disabled={uploadingField === 'details'}
                       >
                         <Upload size={13} />
-                        <span>{detailsImageUrl ? 'تغيير الصورة المجمعة' : 'رفع صورة مجمعة من جهازك'}</span>
+                        <span>
+                          {detailsImageUrl ? 'تغيير الصورة المجمعة' : 'رفع صورة مجمعة من جهازك'}
+                        </span>
                       </Button>
                       <input
                         type="text"
@@ -1445,13 +1701,20 @@ export function AdminStories() {
                         onChange={(e) => setDetailsImageUrl(e.target.value)}
                         placeholder="أو إدخال رابطها: /stories/transformation_107kg.jpg"
                         className="story-form-input"
-                        style={{ fontSize: '11.5px', flex: 1, minWidth: '200px', padding: '6px 10px' }}
+                        style={{
+                          fontSize: '11.5px',
+                          flex: 1,
+                          minWidth: '200px',
+                          padding: '6px 10px',
+                        }}
                       />
                     </div>
                   </div>
 
                   <div style={{ marginTop: '12px', fontSize: '12px', color: '#64748b' }}>
-                    💡 <strong>غلاف الكارت بالواجهة:</strong> يتم استخدام غلاف البراند الموحد تلقائياً ({coverImageUrl || '/stories/results-cover.webp'})، لضمان مظهر متناسق وفاخر.
+                    💡 <strong>غلاف الكارت بالواجهة:</strong> يتم استخدام غلاف البراند الموحد
+                    تلقائياً ({coverImageUrl || '/stories/results-cover.webp'})، لضمان مظهر متناسق
+                    وفاخر.
                   </div>
                 </div>
 
@@ -1461,7 +1724,9 @@ export function AdminStories() {
                     <span className="story-form-section-badge">5</span>
                     <div>
                       <h4 className="story-form-section-title">شهادة وتجربة المريض</h4>
-                      <p className="story-form-section-sub">كلمات المريض وتفاصيل التحول الحقيقي في صحته</p>
+                      <p className="story-form-section-sub">
+                        كلمات المريض وتفاصيل التحول الحقيقي في صحته
+                      </p>
                     </div>
                   </div>
 
@@ -1538,7 +1803,9 @@ export function AdminStories() {
                     <span className="story-form-section-badge">2</span>
                     <div>
                       <h4 className="story-form-section-title">نص الرسالة أو الرأي المقتبس *</h4>
-                      <p className="story-form-section-sub">اكتبي النص الذي قالته المراجعة ليظهر في بطاقة الشهادة</p>
+                      <p className="story-form-section-sub">
+                        اكتبي النص الذي قالته المراجعة ليظهر في بطاقة الشهادة
+                      </p>
                     </div>
                   </div>
 
@@ -1559,21 +1826,53 @@ export function AdminStories() {
                   <div className="story-form-section-head">
                     <span className="story-form-section-badge">3</span>
                     <div>
-                      <h4 className="story-form-section-title">صورة الرسالة الموثقة (WhatsApp / Facebook)</h4>
+                      <h4 className="story-form-section-title">
+                        صورة الرسالة الموثقة (WhatsApp / Facebook)
+                      </h4>
                       <p className="story-form-section-sub">
                         ارفعي سكرين شوت المحادثة الموثقة لتظهر للمراجعين عند النقر على كارت الرسالة
                       </p>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '16px',
+                      alignItems: 'flex-start',
+                      flexWrap: 'wrap',
+                    }}
+                  >
                     {coverImageUrl ? (
-                      <div style={{ position: 'relative', width: '160px', height: '160px', borderRadius: '12px', overflow: 'hidden', border: '1.5px solid #0284c7' }}>
-                        <img src={coverImageUrl} alt="سكرين شوت الرسالة" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '160px',
+                          height: '160px',
+                          borderRadius: '12px',
+                          overflow: 'hidden',
+                          border: '1.5px solid #0284c7',
+                        }}
+                      >
+                        <img
+                          src={coverImageUrl}
+                          alt="سكرين شوت الرسالة"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
                         <button
                           type="button"
                           onClick={() => setCoverImageUrl('')}
-                          style={{ position: 'absolute', top: '6px', left: '6px', background: 'rgba(220, 38, 38, 0.9)', color: '#fff', border: 0, borderRadius: '6px', padding: '4px', cursor: 'pointer' }}
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            left: '6px',
+                            background: 'rgba(220, 38, 38, 0.9)',
+                            color: '#fff',
+                            border: 0,
+                            borderRadius: '6px',
+                            padding: '4px',
+                            cursor: 'pointer',
+                          }}
                         >
                           <X size={14} />
                         </button>
@@ -1581,10 +1880,30 @@ export function AdminStories() {
                     ) : (
                       <div
                         onClick={() => triggerUpload('cover')}
-                        style={{ width: '160px', height: '160px', border: '2px dashed #bae6fd', background: '#f0f9ff', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                        style={{
+                          width: '160px',
+                          height: '160px',
+                          border: '2px dashed #bae6fd',
+                          background: '#f0f9ff',
+                          borderRadius: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                        }}
                       >
                         <Upload size={24} color="#0284c7" />
-                        <span style={{ fontSize: '11.5px', color: '#0284c7', fontWeight: 700, textAlign: 'center', padding: '0 8px' }}>
+                        <span
+                          style={{
+                            fontSize: '11.5px',
+                            color: '#0284c7',
+                            fontWeight: 700,
+                            textAlign: 'center',
+                            padding: '0 8px',
+                          }}
+                        >
                           {uploadingField === 'cover' ? 'جاري الرفع...' : 'رفع سكرين شوت الرسالة'}
                         </span>
                       </div>
@@ -1603,7 +1922,14 @@ export function AdminStories() {
                       </Button>
 
                       <div style={{ marginTop: '10px' }}>
-                        <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '4px' }}>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            color: '#64748b',
+                            display: 'block',
+                            marginBottom: '4px',
+                          }}
+                        >
                           أو إدخال رابط الصورة يدوياً:
                         </span>
                         <input
@@ -1631,7 +1957,9 @@ export function AdminStories() {
 
                   <div className="story-form-row-2">
                     <label className="story-form-field">
-                      <span className="story-form-label">مقدار النزول المذكور بالكيلوجرام (اختياري)</span>
+                      <span className="story-form-label">
+                        مقدار النزول المذكور بالكيلوجرام (اختياري)
+                      </span>
                       <input
                         type="number"
                         step="0.5"
@@ -1728,213 +2056,235 @@ export function AdminStories() {
       </Modal>
 
       {/* Before & After Comparison Modal matching Public Website UI */}
-      {selectedPreviewCase && (() => {
-        const legacyPhotoSets = new Map([
-          ['/stories/transformation_107kg.jpg', 'nada'],
-          ['/stories/transformation_sameh.jpg', 'sameh'],
-          ['/stories/transformation_safia.jpg', 'safia'],
-        ]);
-        const matchedLegacy = legacyPhotoSets.get(selectedPreviewCase.detailsImageUrl ?? '');
-        const beforePic = selectedPreviewCase.beforeImageUrl || (matchedLegacy ? `/stories/compare-${matchedLegacy}-before.webp` : '');
-        const afterPic = selectedPreviewCase.afterImageUrl || (matchedLegacy ? `/stories/compare-${matchedLegacy}-after.webp` : '');
-        const cleanName = getCleanPatientName(selectedPreviewCase);
+      {selectedPreviewCase &&
+        (() => {
+          const legacyPhotoSets = new Map([
+            ['/stories/transformation_107kg.jpg', 'nada'],
+            ['/stories/transformation_sameh.jpg', 'sameh'],
+            ['/stories/transformation_safia.jpg', 'safia'],
+          ]);
+          const matchedLegacy = legacyPhotoSets.get(selectedPreviewCase.detailsImageUrl ?? '');
+          const beforePic =
+            selectedPreviewCase.beforeImageUrl ||
+            (matchedLegacy ? `/stories/compare-${matchedLegacy}-before.webp` : '');
+          const afterPic =
+            selectedPreviewCase.afterImageUrl ||
+            (matchedLegacy ? `/stories/compare-${matchedLegacy}-after.webp` : '');
+          const cleanName = getCleanPatientName(selectedPreviewCase);
 
-        return (
-          <div
-            className="admin-case-dialog-backdrop"
-            onClick={() => setSelectedPreviewCase(null)}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(5, 46, 22, 0.78)',
-              backdropFilter: 'blur(8px)',
-              zIndex: 99999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px',
-              direction: 'rtl',
-            }}
-          >
+          return (
             <div
-              className="case-modal-dialog"
-              onClick={(e) => e.stopPropagation()}
+              className="admin-case-dialog-backdrop"
+              onClick={() => setSelectedPreviewCase(null)}
               style={{
-                background: '#fff',
-                borderRadius: '24px',
-                maxWidth: '860px',
-                width: '100%',
-                maxHeight: '92vh',
-                overflowY: 'auto',
-                boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
-                border: '1px solid #e2e8f0',
-                padding: '24px',
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(5, 46, 22, 0.78)',
+                backdropFilter: 'blur(8px)',
+                zIndex: 99999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '16px',
+                direction: 'rtl',
               }}
             >
-              <header
+              <div
+                className="case-modal-dialog"
+                onClick={(e) => e.stopPropagation()}
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  paddingBottom: '16px',
-                  borderBottom: '1.5px solid #f1f5f9',
-                  marginBottom: '20px',
+                  background: '#fff',
+                  borderRadius: '24px',
+                  maxWidth: '860px',
+                  width: '100%',
+                  maxHeight: '92vh',
+                  overflowY: 'auto',
+                  boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
+                  border: '1px solid #e2e8f0',
+                  padding: '24px',
                 }}
               >
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '21px', fontWeight: 800, color: '#0f172a' }}>
-                    {cleanName}
-                  </h3>
-                  {selectedPreviewCase.age != null && (
-                    <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#64748b', fontWeight: 600 }}>
-                      {selectedPreviewCase.age} سنة
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPreviewCase(null)}
+                <header
                   style={{
-                    background: '#f1f5f9',
-                    border: 0,
-                    borderRadius: '50%',
-                    width: '38px',
-                    height: '38px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: '#475569',
-                    transition: 'all 0.2s',
-                  }}
-                  aria-label="إغلاق"
-                >
-                  <X size={20} />
-                </button>
-              </header>
-
-              <div className="cmd-body">
-                {beforePic && afterPic ? (
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                      gap: '20px',
-                    }}
-                  >
-                    <figure style={{ margin: 0, position: 'relative' }}>
-                      <figcaption
-                        style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          background: 'rgba(15, 23, 42, 0.88)',
-                          color: '#fff',
-                          fontSize: '13px',
-                          fontWeight: 800,
-                          padding: '4px 14px',
-                          borderRadius: '8px',
-                          zIndex: 2,
-                          backdropFilter: 'blur(4px)',
-                        }}
-                      >
-                        قبل
-                      </figcaption>
-                      <img
-                        src={beforePic}
-                        alt={'قبل — ' + cleanName}
-                        style={{
-                          width: '100%',
-                          maxHeight: '520px',
-                          objectFit: 'contain',
-                          borderRadius: '16px',
-                          background: '#f8fafc',
-                          border: '1.5px solid #e2e8f0',
-                        }}
-                      />
-                    </figure>
-                    <figure style={{ margin: 0, position: 'relative' }}>
-                      <figcaption
-                        style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          background: '#047857',
-                          color: '#fff',
-                          fontSize: '13px',
-                          fontWeight: 800,
-                          padding: '4px 14px',
-                          borderRadius: '8px',
-                          zIndex: 2,
-                          backdropFilter: 'blur(4px)',
-                          boxShadow: '0 2px 8px rgba(4,120,87,0.3)',
-                        }}
-                      >
-                        بعد
-                      </figcaption>
-                      <img
-                        src={afterPic}
-                        alt={'بعد — ' + cleanName}
-                        style={{
-                          width: '100%',
-                          maxHeight: '520px',
-                          objectFit: 'contain',
-                          borderRadius: '16px',
-                          background: '#f8fafc',
-                          border: '1.5px solid #e2e8f0',
-                        }}
-                      />
-                    </figure>
-                  </div>
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
-                    <p style={{ fontSize: '15px', fontWeight: 600 }}>صور قبل وبعد غير متاحة حالياً لهذه الحالة.</p>
-                  </div>
-                )}
-
-                {/* Summary bar */}
-                <div
-                  style={{
-                    marginTop: '22px',
-                    padding: '14px 18px',
-                    background: '#f8fafc',
-                    borderRadius: '14px',
-                    border: '1px solid #e2e8f0',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '12px',
+                    paddingBottom: '16px',
+                    borderBottom: '1.5px solid #f1f5f9',
+                    marginBottom: '20px',
                   }}
                 >
                   <div>
-                    <strong style={{ fontSize: '14.5px', color: '#047857', display: 'block' }}>
-                      نزول {selectedPreviewCase.weightLostKg} كجم خلال {selectedPreviewCase.durationText}
-                    </strong>
-                    {selectedPreviewCase.beforeWeight && selectedPreviewCase.afterWeight && (
-                      <span style={{ fontSize: '12.5px', color: '#64748b' }}>
-                        الوزن السابق: {selectedPreviewCase.beforeWeight} كجم ➔ الوزن الحالي: {selectedPreviewCase.afterWeight} كجم
-                      </span>
+                    <h3 style={{ margin: 0, fontSize: '21px', fontWeight: 800, color: '#0f172a' }}>
+                      {cleanName}
+                    </h3>
+                    {selectedPreviewCase.age != null && (
+                      <p
+                        style={{
+                          margin: '4px 0 0',
+                          fontSize: '14px',
+                          color: '#64748b',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {selectedPreviewCase.age} سنة
+                      </p>
                     )}
                   </div>
                   <button
                     type="button"
-                    className="btn is-outline"
-                    style={{ fontSize: '12px', padding: '6px 14px', borderRadius: '8px', color: '#047857', borderColor: '#a7f3d0' }}
-                    onClick={() => {
-                      const c = selectedPreviewCase;
-                      setSelectedPreviewCase(null);
-                      handleOpenEdit(c, false, 'transformation');
+                    onClick={() => setSelectedPreviewCase(null)}
+                    style={{
+                      background: '#f1f5f9',
+                      border: 0,
+                      borderRadius: '50%',
+                      width: '38px',
+                      height: '38px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: '#475569',
+                      transition: 'all 0.2s',
+                    }}
+                    aria-label="إغلاق"
+                  >
+                    <X size={20} />
+                  </button>
+                </header>
+
+                <div className="cmd-body">
+                  {beforePic && afterPic ? (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                        gap: '20px',
+                      }}
+                    >
+                      <figure style={{ margin: 0, position: 'relative' }}>
+                        <figcaption
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            background: 'rgba(15, 23, 42, 0.88)',
+                            color: '#fff',
+                            fontSize: '13px',
+                            fontWeight: 800,
+                            padding: '4px 14px',
+                            borderRadius: '8px',
+                            zIndex: 2,
+                            backdropFilter: 'blur(4px)',
+                          }}
+                        >
+                          قبل
+                        </figcaption>
+                        <img
+                          src={beforePic}
+                          alt={'قبل — ' + cleanName}
+                          style={{
+                            width: '100%',
+                            maxHeight: '520px',
+                            objectFit: 'contain',
+                            borderRadius: '16px',
+                            background: '#f8fafc',
+                            border: '1.5px solid #e2e8f0',
+                          }}
+                        />
+                      </figure>
+                      <figure style={{ margin: 0, position: 'relative' }}>
+                        <figcaption
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            background: '#047857',
+                            color: '#fff',
+                            fontSize: '13px',
+                            fontWeight: 800,
+                            padding: '4px 14px',
+                            borderRadius: '8px',
+                            zIndex: 2,
+                            backdropFilter: 'blur(4px)',
+                            boxShadow: '0 2px 8px rgba(4,120,87,0.3)',
+                          }}
+                        >
+                          بعد
+                        </figcaption>
+                        <img
+                          src={afterPic}
+                          alt={'بعد — ' + cleanName}
+                          style={{
+                            width: '100%',
+                            maxHeight: '520px',
+                            objectFit: 'contain',
+                            borderRadius: '16px',
+                            background: '#f8fafc',
+                            border: '1.5px solid #e2e8f0',
+                          }}
+                        />
+                      </figure>
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
+                      <p style={{ fontSize: '15px', fontWeight: 600 }}>
+                        صور قبل وبعد غير متاحة حالياً لهذه الحالة.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Summary bar */}
+                  <div
+                    style={{
+                      marginTop: '22px',
+                      padding: '14px 18px',
+                      background: '#f8fafc',
+                      borderRadius: '14px',
+                      border: '1px solid #e2e8f0',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '12px',
                     }}
                   >
-                    <Pencil size={13} /> تعديل بيانات وصور الحالة
-                  </button>
+                    <div>
+                      <strong style={{ fontSize: '14.5px', color: '#047857', display: 'block' }}>
+                        نزول {selectedPreviewCase.weightLostKg} كجم خلال{' '}
+                        {selectedPreviewCase.durationText}
+                      </strong>
+                      {selectedPreviewCase.beforeWeight && selectedPreviewCase.afterWeight && (
+                        <span style={{ fontSize: '12.5px', color: '#64748b' }}>
+                          الوزن السابق: {selectedPreviewCase.beforeWeight} كجم ➔ الوزن الحالي:{' '}
+                          {selectedPreviewCase.afterWeight} كجم
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn is-outline"
+                      style={{
+                        fontSize: '12px',
+                        padding: '6px 14px',
+                        borderRadius: '8px',
+                        color: '#047857',
+                        borderColor: '#a7f3d0',
+                      }}
+                      onClick={() => {
+                        const c = selectedPreviewCase;
+                        setSelectedPreviewCase(null);
+                        handleOpenEdit(c, false, 'transformation');
+                      }}
+                    >
+                      <Pencil size={13} /> تعديل بيانات وصور الحالة
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
       {/* Full Resolution Image Lightbox Modal */}
       {previewImage && (

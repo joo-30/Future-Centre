@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DatePicker } from '../forms/DatePicker';
 import { addDays, api, timeLabel, today } from '../../lib/api';
 import { accountApi, adminApi } from '../../lib/portal-api';
-import { Loading } from '../ui';
+import { BookingSlotsSkeleton } from '../Skeleton';
 
 export function SlotPicker({
   serviceId,
@@ -46,7 +46,7 @@ export function SlotPicker({
         />
       </label>
       {availabilityQuery.isPending ? (
-        <Loading />
+        <BookingSlotsSkeleton count={6} />
       ) : availabilityQuery.error ? (
         <p className="form-error" role="alert">
           {availabilityQuery.error.message}

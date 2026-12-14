@@ -38,7 +38,9 @@ export function calculateRelativeArabic(diffDays: number): string {
 }
 
 export function cairoTodayIso(): string {
-  return DateTime.now().setZone('Africa/Cairo').toISODate() || new Date().toISOString().slice(0, 10);
+  return (
+    DateTime.now().setZone('Africa/Cairo').toISODate() || new Date().toISOString().slice(0, 10)
+  );
 }
 
 export function diffIsoDays(laterDateIso: string, earlierDateIso: string): number {
@@ -84,23 +86,23 @@ export function evaluateConsultationEligibility(
 ): EvaluatedEligibility {
   const latestAny = historyNewestFirst[0] ?? null;
   if (!latestAny) {
+    // Allow follow-up booking when no prior visit is recorded yet (e.g. existing clinic
+    // patients transitioning onto the system); once a visit is recorded, the 30-day lock applies.
     return {
       hasPreviousVisit: false,
       latestAny: null,
       latestPrimary: null,
-      isConsultationValid: false,
+      isConsultationValid: true,
       isUpcomingPrimary: false,
-      daysRemaining: 0,
+      daysRemaining: FOLLOWUP_WINDOW_DAYS,
       daysAgo: 0,
       suggestedServiceId: 'nutrition',
-      humanLabel: 'حجز لأول مرة بالعيادة',
+      humanLabel: 'متاح الكشف والإعادة (تبدأ الـ 30 يوماً بعد الزيارة)',
     };
   }
 
   // Prefer the latest appointment on or before referenceDateIso; fallback to upcoming appointment
-  const latestAnchor =
-    historyNewestFirst.find((v) => v.date <= referenceDateIso) ||
-    latestAny;
+  const latestAnchor = historyNewestFirst.find((v) => v.date <= referenceDateIso) || latestAny;
 
   const diffFromLatest = diffIsoDays(referenceDateIso, latestAnchor.date);
   const isUpcomingPrimary = diffFromLatest < 0;
@@ -171,11 +173,9 @@ export async function assertFollowupAllowed(
       : null;
 
   if (!latestVisit) {
-    throw new ApiError(
-      400,
-      'FOLLOWUP_EXPIRED',
-      'لا يمكن حجز «إعادة كشف» بدون زيارة سابقة مسجلة بالعيادة. يرجى اختيار «كشف واستشارة بالعيادة».',
-    );
+    // Open follow-up for patients with no recorded visits yet (legacy clinic onboarding);
+    // once any visit is logged, the strict 30-day window enforces conversion back to primary exam.
+    return;
   }
 
   const diffDays = diffIsoDays(params.date, latestVisit.date);

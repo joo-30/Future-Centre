@@ -1,11 +1,4 @@
-import {
-  Camera,
-  Check,
-  ChevronDown,
-  Phone,
-  User,
-  X,
-} from 'lucide-react';
+import { Camera, Check, ChevronDown, Phone, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UserPublic } from '@future/shared';
 import { rankByRelevance } from '@future/shared';
@@ -34,7 +27,7 @@ export function PatientSearchSelect({
 
   const selectedPatient = useMemo(
     () => patients.find((p) => p.id === selectedId),
-    [patients, selectedId]
+    [patients, selectedId],
   );
 
   const filteredPatients = useMemo(() => {
@@ -90,12 +83,12 @@ export function PatientSearchSelect({
             }}
           >
             <div className="pss-selected-preview">
-              <span className="pss-avatar-circle">
-                {selectedPatient.name.slice(0, 1)}
-              </span>
+              <span className="pss-avatar-circle">{selectedPatient.name.slice(0, 1)}</span>
               <div className="pss-meta">
                 <div className="pss-meta-top">
-                  <strong className="pss-name" title={selectedPatient.name}>{selectedPatient.name}</strong>
+                  <strong className="pss-name" title={selectedPatient.name}>
+                    {selectedPatient.name}
+                  </strong>
                   {selectedPatient.fileNumber && (
                     <span className="pss-file-badge">ملف #{selectedPatient.fileNumber}</span>
                   )}

@@ -29,6 +29,8 @@ interface BookingQrPassProps {
   price?: number;
   /** Turn-based scheduling: the patient's turn; the time then reads as approximate. */
   turnNumber?: number | null;
+  /** True for unscheduled dashboard flex-queue entries. */
+  isQueueOnly?: boolean;
 }
 
 export function BookingQrPass({
@@ -43,13 +45,18 @@ export function BookingQrPass({
   qrToken,
   price,
   turnNumber,
+  isQueueOnly = false,
 }: BookingQrPassProps) {
   const confirmedTurn = status === 'confirmed' && turnNumber ? turnNumber : null;
-  const timeText = confirmedTurn
-    ? `دور ${confirmedTurn} · حوالي ${timeLabel(time)}`
-    : turnNumber
-      ? `حوالي ${timeLabel(time)}`
-      : timeLabel(time);
+  const timeText = isQueueOnly
+    ? confirmedTurn
+      ? `دور ${confirmedTurn} · حسب طابور اليوم`
+      : 'حسب طابور اليوم (بدون ساعة محددة)'
+    : confirmedTurn
+      ? `دور ${confirmedTurn} · حوالي ${timeLabel(time)}`
+      : turnNumber
+        ? `حوالي ${timeLabel(time)}`
+        : timeLabel(time);
   const [qrUrl, setQrUrl] = useState<string>('');
   const [generating, setGenerating] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -170,7 +177,11 @@ export function BookingQrPass({
       // Doctor Subtitle
       ctx.fillStyle = '#c8e6c9';
       ctx.font = '600 16px "Segoe UI", Tahoma, Arial, sans-serif';
-      ctx.fillText('دكتورة د. رنا ياسر الشوري · أخصائي التغذية العلاجية ونحت القوام', width / 2, cardY + 86);
+      ctx.fillText(
+        'دكتورة د. رنا ياسر الشوري · أخصائي التغذية العلاجية ونحت القوام',
+        width / 2,
+        cardY + 86,
+      );
 
       // Pass Badge
       ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
@@ -275,12 +286,16 @@ export function BookingQrPass({
       ctx.fillText(
         '✓ أظهري هذه التذكرة لسكرتيرة العيادة عند الوصول لتأكيد حضورك ومطابقة الحجز',
         width / 2,
-        cardY + cardH - 55
+        cardY + cardH - 55,
       );
 
       ctx.fillStyle = '#7a9683';
       ctx.font = '500 12px "Segoe UI", Tahoma, Arial, sans-serif';
-      ctx.fillText('مركز المستقبل للتغذية والتخسيس · كفر الزيات، شارع الجيش', width / 2, cardY + cardH - 30);
+      ctx.fillText(
+        'مركز المستقبل للتغذية والتخسيس · كفر الزيات، شارع الجيش',
+        width / 2,
+        cardY + cardH - 30,
+      );
 
       // 9. Export to blob & trigger download
       canvas.toBlob((blob) => {
@@ -567,13 +582,16 @@ export function BookingQrPass({
             </div>
             <div className="bqp-pending-heading">طلب الحجز قيد المراجعة لدى العيادة</div>
             <p className="bqp-pending-sub">
-              طلبكِ محفوظ وجارٍ تدقيقه من إدارة المركز لتأكيد الموعد النهائي معكِ هاتفياً أو عبر واتساب قبل الحضور.
+              طلبكِ محفوظ وجارٍ تدقيقه من إدارة المركز لتأكيد الموعد النهائي معكِ هاتفياً أو عبر
+              واتساب قبل الحضور.
             </p>
             <div className="bqp-pending-code-card">
               <span className="bqp-pending-code-title">كود الحجز المرجعي للاستفسار:</span>
               <div className="bqp-pending-code-pill">
                 <Ticket size={16} className="bqp-code-icon" />
-                <strong className="bqp-code-num" dir="ltr">#{reference}</strong>
+                <strong className="bqp-code-num" dir="ltr">
+                  #{reference}
+                </strong>
                 <button
                   type="button"
                   className="bqp-copy-code-btn"
@@ -587,7 +605,9 @@ export function BookingQrPass({
             </div>
             <div className="bqp-pending-activation-notice">
               <ShieldCheck size={14} className="bqp-shield-icon" />
-              <span>تفعيل باركود الحضور الذكي (QR Pass) يتم تلقائياً فور اعتماد الموعد من الإدارة</span>
+              <span>
+                تفعيل باركود الحضور الذكي (QR Pass) يتم تلقائياً فور اعتماد الموعد من الإدارة
+              </span>
             </div>
           </div>
         ) : (
@@ -628,7 +648,9 @@ export function BookingQrPass({
             >
               <Ticket size={13} className="bqp-code-icon" />
               <span className="bqp-code-label">كود الحجز:</span>
-              <span className="bqp-code-num" dir="ltr">#{reference}</span>
+              <span className="bqp-code-num" dir="ltr">
+                #{reference}
+              </span>
             </div>
           </div>
         )}
@@ -666,7 +688,7 @@ export function BookingQrPass({
             <div className="bqp-detail-row">
               <span className="bqp-label">الحضور:</span>
               <span className="bqp-val">
-                قبل موعدك بـ {TURN_ARRIVE_EARLY_MINUTES} دقائق، والدخول بالدور
+                قبل موعدك بـ {TURN_ARRIVE_EARLY_MINUTES} دقيقة، والدخول بالدور
               </span>
             </div>
           ) : null}
@@ -684,7 +706,9 @@ export function BookingQrPass({
           {phoneMasked && (
             <div className="bqp-detail-row">
               <span className="bqp-label">الهاتف:</span>
-              <bdi dir="ltr" className="bqp-val">{phoneMasked}</bdi>
+              <bdi dir="ltr" className="bqp-val">
+                {phoneMasked}
+              </bdi>
             </div>
           )}
 
@@ -797,7 +821,9 @@ export function BookingQrPass({
               )}
               <div className="bqp-zoom-code-display">
                 <span className="bqp-zoom-code-label">رقم الحجز الرقمي</span>
-                <strong className="bqp-zoom-code-value" dir="ltr">#{reference}</strong>
+                <strong className="bqp-zoom-code-value" dir="ltr">
+                  #{reference}
+                </strong>
               </div>
             </div>
 
@@ -808,7 +834,9 @@ export function BookingQrPass({
               </div>
               <div className="bqp-zoom-summary-item">
                 <span className="bqp-zoom-item-label">الموعد:</span>
-                <strong className="bqp-zoom-item-val">{dateLabel(date)} · {timeText}</strong>
+                <strong className="bqp-zoom-item-val">
+                  {dateLabel(date)} · {timeText}
+                </strong>
               </div>
               <div className="bqp-zoom-summary-item">
                 <span className="bqp-zoom-item-label">الخدمة:</span>
@@ -837,7 +865,6 @@ export function BookingQrPass({
           </div>
         </div>
       )}
-
     </div>
   );
 }

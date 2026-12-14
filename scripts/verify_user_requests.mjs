@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function verifyAll() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -22,7 +23,9 @@ async function verifyAll() {
   await adminPage.waitForTimeout(800);
   const progActions = adminPage.locator('.prog-actions-row').first();
   if (await progActions.isVisible()) {
-    await progActions.screenshot({ path: path.join(ARTIFACT_DIR, 'verify_prog_actions_fixed.png') });
+    await progActions.screenshot({
+      path: path.join(ARTIFACT_DIR, 'verify_prog_actions_fixed.png'),
+    });
   }
   await adminPage.screenshot({ path: path.join(ARTIFACT_DIR, 'verify_admin_programs_page.png') });
   await adminPage.close();
@@ -38,21 +41,27 @@ async function verifyAll() {
     await progSection.scrollIntoViewIfNeeded();
     await homePage.waitForTimeout(500);
     // 2a. Collapsed default state
-    await homePage.screenshot({ path: path.join(ARTIFACT_DIR, 'verify_homepage_program_collapsed.png') });
+    await homePage.screenshot({
+      path: path.join(ARTIFACT_DIR, 'verify_homepage_program_collapsed.png'),
+    });
 
     // 2b. Click toggle to expand
     const toggleBtn = homePage.locator('.pfp-toggle-details-btn');
     if (await toggleBtn.isVisible()) {
       await toggleBtn.click();
       await homePage.waitForTimeout(400);
-      await homePage.screenshot({ path: path.join(ARTIFACT_DIR, 'verify_homepage_program_expanded.png') });
+      await homePage.screenshot({
+        path: path.join(ARTIFACT_DIR, 'verify_homepage_program_expanded.png'),
+      });
     }
   }
 
   // 2c. Mobile view of the simplified card
   await homePage.setViewportSize({ width: 390, height: 844 });
   await homePage.waitForTimeout(400);
-  await homePage.screenshot({ path: path.join(ARTIFACT_DIR, 'verify_homepage_program_mobile.png') });
+  await homePage.screenshot({
+    path: path.join(ARTIFACT_DIR, 'verify_homepage_program_mobile.png'),
+  });
 
   await homePage.close();
   await browser.close();

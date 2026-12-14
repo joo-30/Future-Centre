@@ -10,13 +10,13 @@ async function main() {
     {
       id: 'centered_portrait',
       src: '/assets/concept_2_vitality_centered_portrait.jpg',
-      pos: 'center 75%'
+      pos: 'center 75%',
     },
     {
       id: 'centered_square',
       src: '/assets/concept_2_vitality_centered_square.jpg',
-      pos: 'center 60%'
-    }
+      pos: 'center 60%',
+    },
   ];
 
   const authPagePath = 'E:/Future Center/Future-Center/client/src/features/auth/AuthPage.tsx';
@@ -26,13 +26,13 @@ async function main() {
     const updated = originalAuth.replace(/src="\/assets\/[^"]+"/g, `src="${tc.src}"`);
     fs.writeFileSync(authPagePath, updated, 'utf8');
 
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1200));
 
     const viewports = [
       { name: 'laptop_1366', w: 1366, h: 768 },
       { name: 'laptop_1280', w: 1280, h: 800 },
       { name: 'desktop_1440', w: 1440, h: 900 },
-      { name: 'mobile_375', w: 375, h: 812 }
+      { name: 'mobile_375', w: 375, h: 812 },
     ];
 
     for (const vp of viewports) {
@@ -51,7 +51,7 @@ async function main() {
           .mobile-reception-img {
             object-position: ${tc.pos} !important;
           }
-        `
+        `,
       });
       await page.waitForTimeout(500);
 
@@ -67,7 +67,7 @@ async function main() {
   console.log('All final verifications generated!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

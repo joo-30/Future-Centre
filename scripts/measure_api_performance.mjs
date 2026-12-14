@@ -73,8 +73,8 @@ async function main() {
   results.push(
     await measureEndpoint(
       'GET /api/availability',
-      `${BASE_URL}/api/availability?serviceId=nutrition&date=${dateStr}`
-    )
+      `${BASE_URL}/api/availability?serviceId=nutrition&date=${dateStr}`,
+    ),
   );
 
   // 4. Appointments lookup with phone and ref
@@ -86,7 +86,7 @@ async function main() {
         Origin: 'http://127.0.0.1:5176',
       },
       body: JSON.stringify({ phone: '01012345678', reference: 'FC-99999' }),
-    })
+    }),
   );
 
   console.table(results);

@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({

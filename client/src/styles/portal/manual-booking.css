@@ -5,9 +5,10 @@
 
 /* 1. Modal Dialog Outer Shell */
 dialog.modal.manual-booking-dialog {
-  width: min(720px, calc(100% - 24px)) !important;
+  width: min(720px, calc(100vw - 24px)) !important;
   max-width: 720px !important;
-  max-height: 92vh !important;
+  max-height: 92dvh !important;
+  margin: auto !important;
   border-radius: 20px !important;
   border: 1.5px solid #d2e3cd !important;
   box-shadow: 0 25px 80px rgba(10, 35, 20, 0.3) !important;
@@ -19,8 +20,18 @@ dialog.modal.manual-booking-dialog {
   direction: rtl !important;
 }
 
+/* Compensate for .clinic-console.zoom-110 (Tailwind zoom: 110%) so the dialog
+   never exceeds the viewport height or width on 1366x768 / 1280x720 laptops */
+.clinic-console.zoom-110 dialog.modal.manual-booking-dialog,
+.clinic-console[data-admin-zoom='110'] dialog.modal.manual-booking-dialog {
+  width: min(654px, calc((100vw - 24px) / 1.1)) !important;
+  max-width: 654px !important;
+  max-height: calc(92dvh / 1.1) !important;
+}
+
 dialog.modal.manual-booking-dialog .modal-head {
-  padding: 18px 26px 16px !important;
+  flex-shrink: 0 !important;
+  padding: 16px 26px 14px !important;
   margin: 0 !important;
   background: #fbfdf9 !important;
   border-bottom: 1.5px solid #e5ede0 !important;
@@ -36,16 +47,29 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   color: #0c2918 !important;
   font-family: Alex, 'Alexandria', sans-serif !important;
   letter-spacing: -0.015em !important;
+  line-height: 1.4 !important;
+}
+
+dialog.modal.manual-booking-dialog .modal-body-wrapper {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 
 /* 2. Scrollable Form Container */
 .manual-booking-form {
-  padding: 22px 26px 26px !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 20px 26px 0 !important;
   overflow-y: auto !important;
-  max-height: calc(92vh - 75px) !important;
+  overflow-anchor: none !important;
+  scrollbar-gutter: stable !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 22px !important;
+  gap: 20px !important;
   background: #ffffff !important;
   scrollbar-width: thin !important;
   scrollbar-color: #cbd5e1 transparent !important;
@@ -230,7 +254,9 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
 .mb-service-card.is-selected {
   border-color: #194f2c !important;
   background: #edf6eb !important;
-  box-shadow: 0 0 0 1px #194f2c, 0 6px 18px rgba(25, 79, 44, 0.14) !important;
+  box-shadow:
+    0 0 0 1px #194f2c,
+    0 6px 18px rgba(25, 79, 44, 0.14) !important;
 }
 
 .mb-service-card.is-disabled {
@@ -454,15 +480,21 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   cursor: pointer !important;
 }
 
-/* 10. Actions Bar */
+/* 10. Actions Bar (pinned at bottom of modal viewport on desktop) */
 .mb-actions-bar {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 6 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
   gap: 12px !important;
-  margin-top: 6px !important;
-  padding-top: 16px !important;
+  margin: 2px -26px 0 !important;
+  padding: 14px 26px 18px !important;
+  background: #ffffff !important;
   border-top: 1px solid #e3ede0 !important;
+  box-shadow: 0 -6px 18px rgba(12, 41, 24, 0.05) !important;
+  flex-shrink: 0 !important;
 }
 
 .mb-submit-btn {
@@ -518,7 +550,20 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
 @media (max-width: 640px) {
   dialog.modal.manual-booking-dialog {
     width: calc(100vw - 16px) !important;
-    max-height: 94vh !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: 92dvh !important;
+    padding: 0 !important;
+  }
+
+  .clinic-console.zoom-110 dialog.modal.manual-booking-dialog,
+  .clinic-console[data-admin-zoom='110'] dialog.modal.manual-booking-dialog {
+    width: calc((100vw - 16px) / 1.1) !important;
+    max-width: calc((100vw - 16px) / 1.1) !important;
+    max-height: calc(92dvh / 1.1) !important;
+  }
+
+  dialog.modal.manual-booking-dialog .modal-head {
+    padding: 14px 16px 12px !important;
   }
 
   .manual-booking-form {
@@ -536,6 +581,10 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   }
 
   .mb-actions-bar {
+    position: static !important;
+    margin: 4px 0 0 !important;
+    padding: 14px 0 0 !important;
+    box-shadow: none !important;
     flex-direction: column-reverse !important;
     width: 100% !important;
     gap: 10px !important;
@@ -544,6 +593,8 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   .mb-submit-btn,
   .mb-cancel-btn {
     width: 100% !important;
+    padding: 10px 18px !important;
+    line-height: 1.4 !important;
   }
 }
 
@@ -592,11 +643,22 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   color: #64748b !important;
 }
 
+.mb-slot-btn.is-extra-turn:not(.is-selected) {
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+
 .mb-slot-tag {
   font-size: 10px !important;
   font-weight: 800 !important;
   padding: 1px 5px !important;
   border-radius: 5px !important;
+}
+
+.mb-slot-tag.is-extra {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
 }
 
 .mb-slot-tag.is-booked {
@@ -696,4 +758,10 @@ dialog.modal.manual-booking-dialog .modal-head h2 {
   font-size: 12.5px !important;
   font-weight: 700 !important;
   cursor: pointer !important;
+}
+
+.mb-capacity-bypass-banner.is-active {
+  background: #ecfdf5 !important;
+  border-color: #86efac !important;
+  color: #065f46 !important;
 }

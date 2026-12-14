@@ -10,7 +10,7 @@ async function main() {
   const user = await User.findOneAndUpdate(
     { phone: '+201285523418' },
     { $set: { passwordHash: pw, role: 'admin' } },
-    { new: true }
+    { new: true },
   );
   console.log('Updated user:', user?.name, user?.phone);
   await mongoose.disconnect();

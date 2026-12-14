@@ -1,22 +1,86 @@
 /* ==========================================================================
-   Program Interest Modal — Quiet Luxury Minimalist Edition
-   Future Center Clinic — Dr. Rana El-Shoury
+   Program Interest Modal — Architectural Split Edition
+   Future Center Clinic — Dr. Rana Yasser El-Shoury
    ========================================================================== */
 
-/* Modern Dialog Frame Override */
+/* Centered Dialog Frame */
 dialog.modal.program-interest-dialog {
+  margin: auto !important;
   padding: 0 !important;
-  border: 1px solid #c9ded2 !important;
-  border-radius: 20px !important;
-  background: #ffffff !important;
-  width: min(94vw, 530px) !important;
-  max-width: 530px !important;
-  box-shadow: 0 25px 60px -12px rgba(16, 56, 42, 0.28) !important;
+  border: 1px solid rgba(16, 56, 42, 0.14) !important;
+  border-radius: 26px !important;
+  background: #fffefa !important;
+  width: min(94vw, 820px) !important;
+  max-width: 820px !important;
+  max-height: 92dvh !important;
+  box-shadow: 0 30px 80px -20px rgba(7, 33, 24, 0.36) !important;
   overflow: hidden !important;
   direction: rtl !important;
+  font-family:
+    'Tajawal',
+    'Alexandria',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif !important;
 }
 
-dialog.modal.program-interest-dialog .modal-head {
+dialog.modal.program-interest-dialog.is-success {
+  width: min(94vw, 500px) !important;
+  max-width: 500px !important;
+}
+
+dialog.modal.program-interest-dialog::backdrop {
+  background: rgba(7, 33, 24, 0.56) !important;
+  backdrop-filter: blur(5px) !important;
+}
+
+/* Split Modal Header: visually hide redundant title bar on form view, keep crisp close button */
+dialog.modal.program-interest-dialog.is-split .modal-head {
+  position: relative !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+dialog.modal.program-interest-dialog.is-split .modal-head h2 {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+}
+
+dialog.modal.program-interest-dialog.is-split .modal-head .icon-button {
+  position: absolute !important;
+  top: 18px !important;
+  inset-inline-end: 18px !important;
+  z-index: 10 !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #f3f1ea !important;
+  border: 1px solid #e2dfd5 !important;
+  color: #163d33 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease !important;
+}
+
+dialog.modal.program-interest-dialog.is-split .modal-head .icon-button:hover {
+  background: #e7e3d8 !important;
+  transform: scale(1.05) !important;
+}
+
+/* Success Modal Header */
+dialog.modal.program-interest-dialog.is-success .modal-head {
   padding: 18px 24px !important;
   margin: 0 !important;
   background: #10382a !important;
@@ -26,16 +90,15 @@ dialog.modal.program-interest-dialog .modal-head {
   justify-content: space-between !important;
 }
 
-dialog.modal.program-interest-dialog .modal-head h2 {
+dialog.modal.program-interest-dialog.is-success .modal-head h2 {
   margin: 0 !important;
-  font-size: 19px !important;
-  font-weight: 800 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
   color: #ffffff !important;
-  font-family: Alex, 'Alexandria', sans-serif !important;
-  letter-spacing: -0.015em !important;
+  font-family: 'Alexandria', 'Tajawal', sans-serif !important;
 }
 
-dialog.modal.program-interest-dialog .modal-head .icon-button {
+dialog.modal.program-interest-dialog.is-success .modal-head .icon-button {
   color: #ffffff !important;
   background: rgba(255, 255, 255, 0.14) !important;
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
@@ -46,191 +109,237 @@ dialog.modal.program-interest-dialog .modal-head .icon-button {
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  transition: all 0.2s ease !important;
   padding: 0 !important;
 }
 
-dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
-  background: rgba(255, 255, 255, 0.25) !important;
-  transform: scale(1.05) !important;
-}
-
-/* Modern Dialog Shell */
+/* Shell */
 .interest-modal-wrap {
   direction: rtl;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: #17372a;
-  font-family: Cairo, 'Alexandria', sans-serif;
-  padding: 22px 24px 24px;
-  max-height: calc(88vh - 72px);
+  color: #163d33;
+  font-family:
+    'Tajawal',
+    'Alexandria',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  max-height: 92dvh;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
-/* 1. Deluxe Clinical Program Showcase Card */
-.interest-hero-card {
+.is-success .interest-modal-wrap {
+  padding: 22px 24px 26px;
+}
+
+/* ==========================================================================
+   1. Architectural Split Grid
+   ========================================================================== */
+.interest-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+  min-height: 460px;
+}
+
+/* Right Panel: Deep Emerald Showcase */
+.interest-split-aside {
   position: relative;
-  background: #f7faf8;
-  border: 1.5px solid #d4e5da;
-  border-radius: 16px;
-  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 2px 6px rgba(16, 56, 42, 0.04);
-}
-
-.interest-hero-top {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 20px;
+  padding: 30px 28px;
+  color: #fcf7e9;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(214, 232, 153, 0.13), transparent 52%),
+    radial-gradient(circle at 85% 88%, rgba(179, 149, 89, 0.08), transparent 45%),
+    linear-gradient(155deg, #10382a 0%, #0b2d21 56%, #072118 100%);
+  overflow: hidden;
 }
 
-.interest-hero-title-wrap {
+.interest-aside-top {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .interest-hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 6px;
-  background: #e4eedf;
-  border: 1px solid #cbdfc4;
-  color: #10382a;
-  font-size: 11px;
-  font-weight: 750;
-  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(214, 232, 153, 0.12);
+  border: 1px solid rgba(214, 232, 153, 0.28);
+  color: #e3eda4;
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
-.interest-hero-title {
+.interest-split-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  color: #10382a;
-  line-height: 1.35;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #ffffff;
 }
 
-/* Price Badge */
-.interest-hero-price-badge {
+.interest-split-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #b9cfc1;
+  font-weight: 400;
+}
+
+/* Price Callout Bar */
+.interest-split-price-bar {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: #10382a;
-  color: #ffffff;
-  padding: 6px 14px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(16, 56, 42, 0.15);
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+  border-block: 1px solid rgba(255, 255, 255, 0.11);
 }
 
 .interest-price-row {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 5px;
 }
 
 .interest-price-val {
-  font-size: 21px;
-  font-weight: 850;
-  color: #e4eea7;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  color: #d6e899;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .interest-price-currency {
+  font-size: 14px;
+  font-weight: 700;
+  color: #d6e899;
+}
+
+.interest-price-note {
   font-size: 12.5px;
-  font-weight: 750;
-  color: #e4eea7;
+  font-weight: 500;
+  color: #cfe0d5;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
-.interest-price-period {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #c4d9cd;
-  margin-top: 2px;
-}
-
-/* Feature Specs Row */
+/* 3 Mini Glass Tiles */
 .interest-specs-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
-.interest-spec-pill {
-  background: #ffffff;
-  border: 1.5px solid #d2e4d8;
-  border-radius: 9px;
-  padding: 8px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 750;
-  color: #10382a;
-  box-shadow: 0 1px 3px rgba(16, 56, 42, 0.04);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  box-sizing: border-box;
-  transition: all 0.2s ease;
-}
-
-.interest-spec-pill:hover {
-  border-color: #a8ceb8;
-  background: #fafdff;
-}
-
-.interest-spec-pill svg {
-  color: #17543d;
-  flex-shrink: 0;
-}
-
-/* Value Highlights */
-.interest-perks-list {
+.interest-spec-tile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed #d5e5db;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.interest-spec-tile svg {
+  color: #d6e899;
+  margin-bottom: 2px;
+}
+
+.interest-spec-tile strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.interest-spec-tile span {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #a9c3b4;
+}
+
+/* Perks List */
+.interest-perks-list {
+  list-style: none;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
 .interest-perk-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  font-size: 12.5px;
-  color: #2d4f3e;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: 13.5px;
+  color: #dce8de;
+  font-weight: 400;
+  line-height: 1.55;
 }
 
 .perk-check-icon {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #e0eedd;
-  color: #10382a;
+  background: rgba(214, 232, 153, 0.16);
+  color: #d6e899;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
-/* 2. Form Inputs Section */
-.interest-form {
+/* ==========================================================================
+   2. Left Panel: Clean Ivory Booking Form
+   ========================================================================== */
+.interest-split-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 30px 32px 26px;
+  background: #fffefa;
+}
+
+.interest-form-header {
+  padding-inline-end: 42px;
+}
+
+.interest-form-heading {
+  margin: 0;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: #103629;
+  line-height: 1.35;
+}
+
+.interest-form-sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: #617469;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.interest-fields-stack {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -243,9 +352,9 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 }
 
 .interest-label-text {
-  font-size: 13.5px;
-  font-weight: 750;
-  color: #1c3328;
+  font-size: 14px;
+  font-weight: 700;
+  color: #163d33;
 }
 
 .interest-input-wrap {
@@ -270,33 +379,37 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 .interest-modern-input {
   width: 100% !important;
   height: 48px !important;
+  min-height: 48px !important;
   padding-right: 42px !important;
   padding-left: 38px !important;
-  background: #ffffff !important;
-  border: 1.5px solid #e2ded5 !important;
+  background: #f7f8f4 !important;
+  border: 1.5px solid #dbe2d6 !important;
   border-radius: 12px !important;
-  font-size: 14.5px !important;
-  font-weight: 600 !important;
-  color: #17372a !important;
+  font-family: 'Tajawal', sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  color: #163d33 !important;
   outline: none !important;
-  transition: all 0.2s ease !important;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease !important;
   box-sizing: border-box !important;
 }
 
 .interest-modern-input::placeholder {
-  color: #9aa8a0 !important;
+  color: #93a399 !important;
   font-weight: 400 !important;
 }
 
 .interest-modern-input:focus {
   background: #ffffff !important;
-  border-color: #10382a !important;
-  box-shadow: 0 0 0 3px rgba(16, 56, 42, 0.08) !important;
+  border-color: #073f33 !important;
+  box-shadow: 0 0 0 3px rgba(7, 63, 51, 0.08) !important;
 }
 
-.interest-modern-input:focus ~ .interest-input-icon,
 .interest-input-wrap:focus-within .interest-input-icon {
-  color: #10382a !important;
+  color: #073f33 !important;
 }
 
 .interest-modern-input.is-tel {
@@ -316,170 +429,160 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: #ede9e1;
+  background: #e7e4dc;
   border: none;
-  color: #6a7c71;
+  color: #5b6e63;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
   z-index: 2;
 }
 
 .interest-field-clear:hover {
-  background: #ded9cf;
-  color: #10382a;
+  background: #dad6cb;
+  color: #073f33;
 }
 
 .interest-field-error {
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   color: #dc2626;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
-/* 3. Interactive Custom Checkbox Card */
+/* Consent Row */
 .interest-consent-box {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 12px 14px;
-  background: #faf8f5;
-  border: 1.5px solid #e8e3d8;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #f5f7f2;
+  border: 1.5px solid #e1e7db;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
   user-select: none;
 }
 
 .interest-consent-box:hover {
-  background: #f5f1ea;
-  border-color: #dcd5c8;
+  background: #eff3ea;
 }
 
 .interest-consent-box.is-checked {
-  background: #f2f6f3;
-  border-color: #b8cfc1;
+  background: #f1f6f1;
+  border-color: #b7cfc0;
 }
 
 .interest-checkbox-indicator {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  border: 1.5px solid #a8baaf;
+  border: 1.5px solid #9ab0a2;
   background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   color: transparent;
   flex-shrink: 0;
-  margin-top: 2px;
   transition: all 0.15s ease;
 }
 
 .interest-consent-box.is-checked .interest-checkbox-indicator {
-  background: #10382a;
-  border-color: #10382a;
+  background: #073f33;
+  border-color: #073f33;
   color: #ffffff;
 }
 
-.interest-consent-content {
+.interest-consent-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #21493c;
+  line-height: 1.45;
+}
+
+/* Submit & Footer */
+.interest-form-footer {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
 }
 
-.interest-consent-title {
-  font-size: 13px;
-  font-weight: 750;
-  color: #17372a;
-  line-height: 1.4;
-}
-
-.interest-consent-sub {
-  font-size: 11.5px;
-  color: #627568;
-  font-weight: 500;
-}
-
-/* 4. Luxury Submit Button — Identical to Signature Monthly Card CTA */
 .interest-submit-btn {
   width: 100%;
   min-height: 50px;
-  border-radius: 12px;
-  background: #e4eea7 !important;
-  color: #10382a !important;
-  border: 1.5px solid #d4e292 !important;
-  font-size: 17px !important;
-  font-weight: 800 !important;
-  font-family: Alex, 'Alexandria', Cairo, sans-serif !important;
-  letter-spacing: -0.01em !important;
+  border-radius: 999px;
+  background: #073f33 !important;
+  color: #fcf7e9 !important;
+  border: 1px solid #073f33 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  font-family: 'Tajawal', 'Alexandria', sans-serif !important;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(16, 56, 42, 0.12);
-  transition: all 0.2s ease;
+  box-shadow: 0 8px 20px -6px rgba(7, 63, 51, 0.38);
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .interest-submit-btn svg {
-  color: #10382a !important;
+  color: #d6e899 !important;
   transition: transform 0.2s ease;
   flex-shrink: 0;
 }
 
 .interest-submit-btn:hover:not(:disabled) {
-  background: #edf5be !important;
-  border-color: #c9db80 !important;
+  background: #0b4f40 !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(16, 56, 42, 0.18);
+  box-shadow: 0 12px 24px -8px rgba(7, 63, 51, 0.45);
 }
 
 .interest-submit-btn:hover:not(:disabled) svg {
   transform: translateX(-4px);
 }
 
-.interest-submit-btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-
 .interest-submit-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
-/* 5. Trust Footnote */
 .interest-trust-badge {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #6a7d71;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64786c;
   text-align: center;
-  padding: 2px 4px;
 }
 
 .interest-trust-badge svg {
-  color: #1b4d3e;
+  color: #059669;
   flex-shrink: 0;
 }
 
-/* 6. Success State (Clean Post-Submit Confirmation) */
+/* ==========================================================================
+   3. Success State
+   ========================================================================== */
 .interest-success-pro {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 16px;
-  padding: 12px 4px 4px;
+  padding: 6px 4px 4px;
   direction: rtl;
 }
 
@@ -503,16 +606,17 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 
 .interest-success-title {
   margin: 0;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
   font-size: 19px;
-  font-weight: 850;
+  font-weight: 700;
   color: #10382a;
 }
 
 .interest-success-desc {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: #526759;
-  line-height: 1.55;
+  line-height: 1.6;
   max-width: 420px;
 }
 
@@ -530,15 +634,15 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 }
 
 .interest-ref-label {
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: #5e7465;
 }
 
 .interest-ref-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 17px;
-  font-weight: 850;
+  font-weight: 800;
   color: #10382a;
   letter-spacing: 0.5px;
   direction: ltr;
@@ -553,7 +657,7 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
   background: #ffffff;
   border: 1px solid #d5cfc4;
   color: #17372a;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -567,12 +671,12 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 .interest-whatsapp-cta {
   width: 100%;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 999px;
   background: #25d366;
   color: #ffffff;
   border: none;
-  font-size: 14.5px;
-  font-weight: 750;
+  font-size: 15px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -603,8 +707,8 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
 }
 
 .interest-steps-title {
-  font-size: 12px;
-  font-weight: 750;
+  font-size: 13px;
+  font-weight: 700;
   color: #10382a;
 }
 
@@ -612,9 +716,9 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: #526759;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .interest-step-num {
@@ -629,51 +733,76 @@ dialog.modal.program-interest-dialog .modal-head .icon-button:hover {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
-/* Modal Responsiveness */
-@media (max-width: 480px) {
+/* ==========================================================================
+   4. Responsive Stacking (<= 760px)
+   ========================================================================== */
+@media (max-width: 760px) {
   dialog.modal.program-interest-dialog {
-    width: 96vw !important;
-    border-radius: 16px !important;
+    width: min(95vw, 480px) !important;
+    max-width: 480px !important;
+    border-radius: 20px !important;
   }
 
-  dialog.modal.program-interest-dialog .modal-head {
-    padding: 15px 18px !important;
+  dialog.modal.program-interest-dialog.is-split .modal-head .icon-button {
+    top: 14px !important;
+    inset-inline-end: 14px !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
   }
 
-  dialog.modal.program-interest-dialog .modal-head h2 {
-    font-size: 17px !important;
+  dialog.modal.program-interest-dialog.is-split .modal-head .icon-button:hover {
+    background: rgba(255, 255, 255, 0.24) !important;
   }
 
-  .interest-modal-wrap {
-    padding: 16px 16px 20px !important;
+  .interest-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .interest-split-aside {
+    padding: 20px 20px 18px;
     gap: 14px;
   }
 
-  .interest-hero-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .interest-hero-price-badge {
-    align-self: flex-start;
-    width: 100%;
-    box-sizing: border-box;
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 8px 14px;
-  }
-
-  .interest-specs-row {
-    grid-template-columns: minmax(0, 1fr);
+  .interest-aside-top {
+    padding-inline-end: 40px;
     gap: 6px;
   }
 
-  .interest-spec-pill {
-    padding: 8px 10px;
-    justify-content: flex-start;
+  .interest-split-title {
+    font-size: 18px;
+  }
+
+  .interest-split-subtitle {
+    display: none;
+  }
+
+  .interest-split-price-bar {
+    padding-block: 10px;
+  }
+
+  .interest-price-val {
+    font-size: 25px;
+  }
+
+  .interest-perks-list {
+    display: none;
+  }
+
+  .interest-split-form {
+    padding: 20px 20px 22px;
+    gap: 14px;
+  }
+
+  .interest-form-header {
+    padding-inline-end: 0;
+  }
+
+  .interest-form-heading {
+    font-size: 17px;
   }
 }

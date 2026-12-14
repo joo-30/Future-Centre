@@ -5,7 +5,6 @@
   --font-sans: Plex, Arial, sans-serif;
 }
 html {
-  scroll-behavior: smooth;
   overflow-x: clip;
   max-width: 100vw;
 }
@@ -129,7 +128,9 @@ input[aria-invalid='true'] {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-100%);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 .skip-link:focus {
   top: 15px;
@@ -177,8 +178,19 @@ input[aria-invalid='true'] {
 /* ==========================================================================
    SITE TYPOGRAPHY & LUXURY HERO UPGRADE (Full-Width Desktop + Zero Padding)
    ========================================================================== */
-body, button, input, select, textarea {
-  font-family: 'Tajawal', 'Alexandria', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+body,
+button,
+input,
+select,
+textarea {
+  font-family:
+    'Tajawal',
+    'Alexandria',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif !important;
 }
 
 .hero-section {
@@ -1192,7 +1204,9 @@ body, button, input, select, textarea {
   border: 1.5px solid #2d7345;
   border-radius: 18px;
   padding: 14px 18px;
-  box-shadow: 0 16px 40px rgba(18, 50, 30, 0.28), 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 16px 40px rgba(18, 50, 30, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1320,18 +1334,19 @@ dialog.modal.modal-reschedule,
   }
 }
 
-/* Subtle, velvety micro-interactions for interactive cards and buttons */
+/* Subtle, velvety micro-interactions for interactive cards */
 .clinic-service,
 .journal-feature-card,
 .journal-item-card,
 .article-list-card,
 .program-detail-card,
 .account-code-lookup-card {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
+  transition:
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clinic-service:hover,
 .program-detail-card:hover {
-  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -18px rgba(7, 63, 51, 0.24);
 }

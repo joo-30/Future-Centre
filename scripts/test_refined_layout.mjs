@@ -12,22 +12,22 @@ async function main() {
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_square_1794729202917.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/test_opt_square.jpg',
       url: '/assets/test_opt_square.jpg',
-      pos: 'center center'
+      pos: 'center center',
     },
     {
       id: 'portrait_v2',
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_portrait_v2_1794729220904.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/test_opt_portrait_v2.jpg',
       url: '/assets/test_opt_portrait_v2.jpg',
-      pos: 'center bottom'
+      pos: 'center bottom',
     },
     {
       id: 'portrait_v1',
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_portrait_1794729182734.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/test_opt_portrait_v1.jpg',
       url: '/assets/test_opt_portrait_v1.jpg',
-      pos: 'center 80%'
-    }
+      pos: 'center 80%',
+    },
   ];
 
   for (const c of candidates) {
@@ -41,7 +41,7 @@ async function main() {
     const updated = originalAuth.replace(/src="\/assets\/[^"]+"/g, `src="${c.url}"`);
     fs.writeFileSync(authPagePath, updated, 'utf8');
 
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1200));
 
     // Test on 1366x768 (Laptop)
     const page = await browser.newPage();
@@ -57,7 +57,7 @@ async function main() {
         .access-visual .showcase-img {
           object-position: ${c.pos} !important;
         }
-      `
+      `,
     });
     await page.waitForTimeout(500);
 
@@ -71,7 +71,7 @@ async function main() {
   console.log('Done testing all refined options!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

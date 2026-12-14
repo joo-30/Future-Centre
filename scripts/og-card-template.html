@@ -1,325 +1,266 @@
-<!DOCTYPE html>
-<html lang="ar">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    @font-face {
-      font-family: 'Alexandria';
-      src: url('http://127.0.0.1:5176/assets/Alexandria.ttf') format('truetype');
-      font-weight: 400 800;
-    }
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    html, body {
-      width: 1200px;
-      height: 630px;
-      overflow: hidden;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: 'Alexandria', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #03211a 0%, #063e32 55%, #0f5c4b 100%);
-      color: #ffffff;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 38px 52px;
-    }
+<!doctype html>
+<html dir="rtl" lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'Alexandria';
+        src: url('../client/public/assets/Alexandria.ttf') format('truetype');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans Arabic';
+        src: url('../client/public/assets/Plex-Regular.ttf') format('truetype');
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans Arabic';
+        src: url('../client/public/assets/Plex-Medium.ttf') format('truetype');
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans Arabic';
+        src: url('../client/public/assets/Plex-SemiBold.ttf') format('truetype');
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans Arabic';
+        src: url('../client/public/assets/Plex-Bold.ttf') format('truetype');
+        font-weight: 700;
+      }
 
-    /* Ambient background decorations */
-    .bg-circle-1 {
-      position: absolute;
-      top: -120px;
-      right: -80px;
-      width: 500px;
-      height: 500px;
-      background: radial-gradient(circle, rgba(46, 125, 50, 0.25) 0%, rgba(6, 62, 50, 0) 70%);
-      border-radius: 50%;
-      pointer-events: none;
-    }
-    .bg-circle-2 {
-      position: absolute;
-      bottom: -150px;
-      left: 150px;
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, rgba(201, 162, 39, 0.12) 0%, rgba(6, 62, 50, 0) 70%);
-      border-radius: 50%;
-      pointer-events: none;
-    }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
 
-    /* Top Brand Bar */
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-direction: row-reverse;
-      position: relative;
-      z-index: 2;
-      width: 100%;
-    }
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      direction: rtl;
-    }
-    .brand-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 6px;
-    }
-    .brand-title {
-      font-size: 28px;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.5px;
-    }
-    .brand-sub {
-      font-size: 14px;
-      font-weight: 500;
-      color: #9fe2bf;
-    }
-    .location-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 20px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #e2f4ea;
-      direction: rtl;
-    }
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #061a11;
+        font-family: 'IBM Plex Sans Arabic', 'Alexandria', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
 
-    /* Main Content Flex (Row Reverse: Right=Text, Left=Doctor) */
-    .main-flex {
-      display: flex;
-      flex-direction: row-reverse;
-      align-items: center;
-      justify-content: space-between;
-      gap: 36px;
-      position: relative;
-      z-index: 2;
-      width: 100%;
-    }
+      .canvas {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          radial-gradient(
+            ellipse 520px 380px at 78% 48%,
+            rgba(18, 68, 45, 0.28) 0%,
+            transparent 72%
+          ),
+          radial-gradient(
+            ellipse 680px 420px at 18% 22%,
+            rgba(196, 170, 98, 0.12) 0%,
+            transparent 70%
+          ),
+          linear-gradient(180deg, #051810 0%, #071e14 60%, #0c2619 84%, #05150e 100%);
+      }
 
-    /* Text Column (Right) */
-    .text-column {
-      flex: 1;
-      direction: rtl;
-      text-align: right;
-    }
-    .tagline-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px;
-      background: rgba(201, 162, 39, 0.2);
-      border: 1px solid rgba(201, 162, 39, 0.45);
-      border-radius: 999px;
-      color: #f7d774;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .main-headline {
-      font-size: 42px;
-      font-weight: 800;
-      line-height: 1.28;
-      color: #ffffff;
-      margin-bottom: 14px;
-      text-shadow: 0 2px 12px rgba(0,0,0,0.35);
-    }
-    .main-headline span {
-      color: #5ce39a;
-    }
-    .doctor-lead {
-      font-size: 17.5px;
-      line-height: 1.55;
-      color: #d1ebd8;
-      font-weight: 500;
-      margin-bottom: 20px;
-    }
-    .features-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      width: 100%;
-    }
-    .feature-chip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #eaf8ef;
-    }
-    .feature-chip .dot {
-      width: 8px;
-      height: 8px;
-      background: #50e396;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
+      /* Subtle emerald backlight behind the glass leaf */
+      .leaf-glow {
+        position: absolute;
+        left: 110px;
+        top: 110px;
+        width: 420px;
+        height: 420px;
+        background: radial-gradient(
+          circle,
+          rgba(32, 138, 86, 0.2) 0%,
+          rgba(16, 86, 52, 0.08) 48%,
+          transparent 72%
+        );
+        pointer-events: none;
+      }
 
-    /* Doctor Portrait Column (Left) */
-    .doctor-column {
-      width: 320px;
-      flex-shrink: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .doctor-frame {
-      width: 300px;
-      height: 355px;
-      border-radius: 26px;
-      overflow: hidden;
-      border: 3px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(125, 232, 176, 0.25);
-      position: relative;
-      background: #063e32;
-    }
-    .doctor-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 10%;
-      display: block;
-    }
-    .doctor-floating-badge {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      background: rgba(6, 62, 50, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 14px;
-      padding: 10px 14px;
-      text-align: center;
-      backdrop-filter: blur(12px);
-      direction: rtl;
-    }
-    .doctor-floating-badge strong {
-      display: block;
-      font-size: 16px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .doctor-floating-badge small {
-      display: block;
-      font-size: 12px;
-      color: #a4e5be;
-      margin-top: 2px;
-    }
+      /* Clean studio 3D sculpture layer on left half, feathered seamlessly */
+      .sculpture-layer {
+        position: absolute;
+        left: -8px;
+        top: 10px;
+        width: 1090px;
+        height: 608px;
+        background-image: url('./og-card-bg.jpg');
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        filter: contrast(1.06) brightness(1.03) saturate(1.06);
+        -webkit-mask-image:
+          linear-gradient(to right, black 0%, black 55%, transparent 86%),
+          linear-gradient(to bottom, transparent 0%, black 9%, black 91%, transparent 100%);
+        -webkit-mask-composite: source-in;
+        mask-image:
+          linear-gradient(to right, black 0%, black 55%, transparent 86%),
+          linear-gradient(to bottom, transparent 0%, black 9%, black 91%, transparent 100%);
+        mask-composite: intersect;
+        pointer-events: none;
+      }
 
-    /* Bottom Bar */
-    .bottom-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-direction: row-reverse;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      padding-top: 16px;
-      position: relative;
-      z-index: 2;
-      width: 100%;
-    }
-    .trust-badges {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 14px;
-      color: #b8ded0;
-      direction: rtl;
-    }
-    .trust-badges span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .url-tag {
-      font-size: 15.5px;
-      font-weight: 700;
-      color: #f7d774;
-      direction: ltr;
-      letter-spacing: 0.5px;
-    }
-  </style>
-</head>
-<body>
-  <div class="bg-circle-1"></div>
-  <div class="bg-circle-2"></div>
+      .sun-ambient {
+        position: absolute;
+        left: -20px;
+        top: -10px;
+        width: 580px;
+        height: 360px;
+        background: radial-gradient(
+          ellipse at 12% 12%,
+          rgba(218, 190, 114, 0.16) 0%,
+          rgba(218, 190, 114, 0.04) 45%,
+          transparent 72%
+        );
+        pointer-events: none;
+      }
 
-  <!-- Top Bar -->
-  <div class="top-bar">
-    <div class="brand-wrap">
-      <img src="http://127.0.0.1:5176/assets/brand-mark.png" class="brand-logo" alt="">
-      <div>
-        <div class="brand-title">مركز المستقبل للتغذية والتخسيس</div>
-        <div class="brand-sub">إشراف طبي متكامل · رعاية تبدأ بفهمك</div>
-      </div>
-    </div>
-    <div class="location-badge">
-      📍 كفر الزيات — شارع الجيش عند توكيل أورنج
-    </div>
-  </div>
+      /* Right-side minimal editorial stack */
+      .hero-copy {
+        position: absolute;
+        right: 84px;
+        top: 72px;
+        bottom: 72px;
+        width: 580px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        text-align: right;
+        z-index: 5;
+      }
 
-  <!-- Main Flex -->
-  <div class="main-flex">
-    <!-- Text Column (Right) -->
-    <div class="text-column">
-      <div class="tagline-pill">✦ عيادة متخصصة في التغذية الإكلينيكية وتنسيق القوام</div>
-      <h1 class="main-headline">
-        صحتك تبدأ <span>بفهمك..</span><br>
-        ورعايتك تبدأ بخطة على مقاس حياتك.
-      </h1>
-      <p class="doctor-lead">
-        إشراف طبي مع د. رنا ياسر الشوري — أخصائية التغذية العلاجية وعضو الجمعية المصرية لدراسة السمنة (EMASO).
-      </p>
-      <div class="features-grid">
-        <div class="feature-chip"><span class="dot"></span> برامج مقاومة الإنسولين وتكيس المبايض</div>
-        <div class="feature-chip"><span class="dot"></span> فحص دقيق بنظام أجهزة الـ InBody</div>
-        <div class="feature-chip"><span class="dot"></span> خطط غذائية مرنة بدون حرمان</div>
-        <div class="feature-chip"><span class="dot"></span> كشوفات واستشارات بمقر العيادة</div>
-      </div>
-    </div>
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 32px;
+      }
 
-    <!-- Doctor Column (Left) -->
-    <div class="doctor-column">
-      <div class="doctor-frame">
-        <img src="http://127.0.0.1:5176/assets/dr-rana.jpg" alt="د. رنا ياسر الشوري">
-        <div class="doctor-floating-badge">
-          <strong>د. رنا ياسر الشوري</strong>
-          <small>أخصائية التغذية العلاجية والسمنة</small>
+      .brand-mark {
+        width: 62px;
+        height: 62px;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.4));
+        flex-shrink: 0;
+      }
+
+      .brand-names {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .clinic-name {
+        font-family: 'Alexandria', sans-serif;
+        font-size: 31px;
+        font-weight: 700;
+        color: #faf8ee;
+        line-height: 1.15;
+      }
+
+      .clinic-sub {
+        font-family: 'IBM Plex Sans Arabic', sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        color: #bdd6c5;
+        line-height: 1.3;
+      }
+
+      .headline {
+        font-family: 'Alexandria', sans-serif;
+        font-size: 68px;
+        font-weight: 800;
+        line-height: 1.16;
+        color: #f6f4e6;
+        margin-bottom: 28px;
+        text-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+      }
+
+      .headline .line2 {
+        display: block;
+        color: #dced9b;
+      }
+
+      .accent-rule {
+        width: 76px;
+        height: 2.5px;
+        background: linear-gradient(to left, #dced9b 0%, rgba(220, 237, 155, 0.15) 100%);
+        border-radius: 2px;
+        margin-bottom: 22px;
+      }
+
+      .doctor-name {
+        font-family: 'Alexandria', sans-serif;
+        font-size: 29px;
+        font-weight: 700;
+        color: #faf8ee;
+        margin-bottom: 10px;
+      }
+
+      .meta-line {
+        font-family: 'IBM Plex Sans Arabic', sans-serif;
+        font-size: 19.5px;
+        font-weight: 500;
+        color: #c5dbcc;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .meta-line .sep {
+        color: #b7cc71;
+      }
+
+      .meta-line .domain {
+        font-family: 'Alexandria', sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: #dced9b;
+        direction: ltr;
+        unicode-bidi: isolate;
+        letter-spacing: 0.2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="canvas">
+      <div class="sun-ambient"></div>
+      <div class="leaf-glow"></div>
+      <div class="sculpture-layer"></div>
+
+      <div class="hero-copy">
+        <div class="brand-lockup">
+          <img
+            class="brand-mark"
+            src="../client/public/assets/brand-mark.png"
+            alt="مركز المستقبل"
+          />
+          <div class="brand-names">
+            <div class="clinic-name">مركز المستقبل</div>
+            <div class="clinic-sub">للتغذية والتخسيس</div>
+          </div>
+        </div>
+
+        <h1 class="headline">
+          تغذية علاجية
+          <span class="line2">تناسب حياتك</span>
+        </h1>
+
+        <div class="accent-rule"></div>
+
+        <div class="doctor-name">د. رنا ياسر الشوري</div>
+        <div class="meta-line">
+          <span>كفر الزيات</span>
+          <span class="sep">•</span>
+          <span class="domain">futuercenterclinic.com</span>
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Bottom Bar -->
-  <div class="bottom-bar">
-    <div class="trust-badges">
-      <span>✓ خطط مرنة ومستدامة</span>
-      <span>✓ متابعة دقيقة بجهاز InBody المعتمد</span>
-      <span>✓ روشتات وتوجيه طبي متخصص</span>
-    </div>
-    <div class="url-tag">futurecenter-clinic.com</div>
-  </div>
-</body>
+  </body>
 </html>

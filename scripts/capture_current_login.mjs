@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -19,7 +20,7 @@ async function main() {
     viewport: { width: 375, height: 812 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
   });
   await mobilePage.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
   await mobilePage.waitForTimeout(600);

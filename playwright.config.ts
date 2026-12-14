@@ -28,7 +28,7 @@ export default defineConfig({
   workers: 1,
   timeout: 75000,
   use: {
-    baseURL: 'http://127.0.0.1:5176',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5176',
     headless: true,
     launchOptions: { executablePath: browserPath() },
     trace: 'retain-on-failure',

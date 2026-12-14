@@ -1,0 +1,641 @@
+/* ==========================================================================
+   Programs Page — Architectural Sanctuary (1 Spotlight + 3 Equal Linen Cards)
+   Images melt into the card surfaces via directional gradient masks (matching Home),
+   descriptions read crisply, and all lower card footers lock onto aligned single lines.
+   ========================================================================== */
+
+.programs-sanctuary-page {
+  padding-top: 26px;
+  padding-bottom: 76px;
+}
+
+/* Header Block */
+.programs-sanctuary-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.programs-sanctuary-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #edf3df;
+  border: 1px solid #d7e2c1;
+  color: #103629;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.programs-sanctuary-head h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.28;
+  font-weight: 900;
+  color: #103629;
+}
+
+.programs-sanctuary-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: #52674e;
+}
+
+.programs-sanctuary-meta svg {
+  color: #103629;
+  flex-shrink: 0;
+}
+
+.programs-demo-banner {
+  margin: 0 0 18px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #f8f4ec;
+  border: 1px solid #d8dec8;
+  color: #52674e;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* 1. Featured Spotlight Card (Full Width Deep Emerald + Melted Sculpture Art) */
+.programs-spotlight-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 26px;
+  background: linear-gradient(125deg, #10382a 0%, #0b2d21 56%, #072118 100%);
+  border: 1px solid #164937;
+  color: #fcf7e9;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -20px rgba(16, 54, 41, 0.45);
+  margin-bottom: 24px;
+}
+
+/* Ambient inner-edge glow so artwork and emerald surface feel one */
+.programs-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    to right,
+    rgba(7, 33, 24, 0) 32%,
+    rgba(11, 45, 33, 0.72) 56%,
+    rgba(16, 56, 42, 0.96) 72%
+  );
+  pointer-events: none;
+}
+
+.programs-spotlight-art {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 50%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: left center;
+  mask-image: linear-gradient(to right, #000 52%, rgba(0, 0, 0, 0.68) 76%, transparent 98%);
+  pointer-events: none;
+}
+
+.programs-spotlight-copy {
+  position: relative;
+  z-index: 1;
+  padding: 34px 36px;
+  max-inline-size: 62%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+
+.programs-spotlight-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #e4eea7;
+  color: #103629;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.programs-spotlight-copy h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.3vw, 31px);
+  line-height: 1.3;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.programs-spotlight-desc {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: #dce9df;
+  max-width: 56ch;
+}
+
+.programs-spotlight-includes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.programs-spotlight-includes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f3f7ee;
+}
+
+.programs-spotlight-includes svg {
+  color: #e4eea7;
+  flex-shrink: 0;
+}
+
+.programs-spotlight-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.programs-spotlight-price-block {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.programs-spotlight-price {
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.programs-spotlight-price small {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e4eea7;
+  margin-inline-start: 4px;
+}
+
+.programs-spotlight-period {
+  font-size: 14px;
+  font-weight: 600;
+  color: #d0e1d5;
+}
+
+.programs-spotlight-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.programs-spotlight-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #e4eea7;
+  border: 1px solid #e4eea7;
+  color: #103629;
+  font-size: 15.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+
+.programs-spotlight-cta:hover {
+  background: #eff5c6;
+  transform: translateY(-1px);
+}
+
+.programs-spotlight-details {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #dce9de;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+.programs-spotlight-details:hover {
+  color: #ffffff;
+}
+
+/* 2. Three Equal Architectural Linen Cards Row */
+.programs-trio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.programs-trio-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 22px 20px;
+  border-radius: 24px;
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  overflow: hidden;
+  box-shadow: 0 10px 26px -18px rgba(16, 54, 41, 0.25);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.programs-trio-card:hover {
+  transform: translateY(-2px);
+  border-color: #9db18e;
+  box-shadow: 0 16px 32px -18px rgba(16, 54, 41, 0.3);
+}
+
+/* Soft inner veil guarantees readability even where feathered art meets the typography */
+.programs-trio-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(
+      to right,
+      rgba(248, 244, 236, 0) 24%,
+      rgba(248, 244, 236, 0.72) 52%,
+      rgba(248, 244, 236, 0.96) 72%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(248, 244, 236, 0) 36%,
+      rgba(248, 244, 236, 0.88) 64%,
+      rgba(248, 244, 236, 1) 78%
+    );
+  pointer-events: none;
+}
+
+.programs-trio-art {
+  position: absolute;
+  z-index: 0;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 52%;
+  block-size: 62%;
+  object-fit: cover;
+  object-position: left top;
+  mask-image:
+    linear-gradient(to right, #000 28%, rgba(0, 0, 0, 0.5) 56%, transparent 88%),
+    linear-gradient(to bottom, #000 54%, rgba(0, 0, 0, 0.5) 82%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  opacity: 0.94;
+  pointer-events: none;
+}
+
+.programs-trio-art.is-women {
+  object-position: left center;
+}
+
+.programs-trio-top,
+.programs-trio-bottom {
+  position: relative;
+  z-index: 1;
+}
+
+.programs-trio-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.programs-trio-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  /* Keeps title & headline lead cleanly clear of the top-end visual centerpiece */
+  max-inline-size: 64%;
+}
+
+.programs-trio-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #dbe4ca;
+  color: #2f4528;
+}
+
+.programs-trio-badge.is-followup {
+  background: #d5e9e2;
+  color: #164839;
+}
+
+.programs-trio-badge.is-women {
+  background: #f6e4ea;
+  color: #7d2547;
+}
+
+.programs-trio-intro h3 {
+  margin: 0;
+  font-size: 20.5px;
+  line-height: 1.35;
+  font-weight: 900;
+  color: #103629;
+}
+
+.programs-trio-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: #1e4234;
+}
+
+.programs-trio-includes {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 14px;
+  width: 100%;
+  list-style: none;
+  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.72);
+  border: 1px solid rgba(203, 211, 189, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.programs-trio-includes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  font-weight: 600;
+  color: #16382b;
+}
+
+.programs-trio-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #e5edd5;
+  color: #10382a;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Aligned Bottom Bar Across All 3 Cards */
+.programs-trio-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #d7decb;
+}
+
+.programs-trio-price-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 7px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-height: 28px;
+  font-size: 14px;
+  color: #425a46;
+  font-weight: 700;
+}
+
+.programs-trio-price {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 23px;
+  line-height: 1;
+  font-weight: 900;
+  color: #103629;
+  white-space: nowrap;
+}
+
+.programs-trio-price small {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-inline-start: 3px;
+}
+
+.programs-trio-duration {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.programs-trio-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.programs-trio-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #10382a;
+  border: 1px solid #10382a;
+  color: #ffffff;
+  font-family: 'Tajawal', 'Alexandria', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.programs-trio-cta:hover {
+  background: #1e503d;
+  transform: translateY(-1px);
+}
+
+.programs-trio-cta.is-outline {
+  background: transparent;
+  color: #10382a;
+  border-color: #63785e;
+}
+
+.programs-trio-cta.is-outline:hover {
+  background: #e9eddc;
+}
+
+.programs-trio-details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 8px;
+  flex: 0 0 auto;
+  font-family: 'Tajawal', 'Alexandria', sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #164032;
+  text-decoration: underline;
+  text-decoration-color: rgba(22, 64, 50, 0.45);
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+.programs-trio-details:hover {
+  color: #073f33;
+  text-decoration-color: #073f33;
+  text-decoration-thickness: 2px;
+}
+
+.programs-spotlight-cta:focus-visible,
+.programs-spotlight-details:focus-visible,
+.programs-trio-cta:focus-visible,
+.programs-trio-details:focus-visible {
+  outline: 2.5px solid #10382a;
+  outline-offset: 2px;
+}
+
+.programs-spotlight-card :is(.programs-spotlight-cta, .programs-spotlight-details):focus-visible {
+  outline-color: #e4eea7;
+}
+
+/* Mid-size Laptop / Tablet Breakpoint */
+@media (max-width: 1120px) {
+  .programs-spotlight-copy {
+    max-inline-size: 68%;
+  }
+
+  .programs-trio-intro {
+    max-inline-size: 70%;
+  }
+}
+
+@media (max-width: 960px) {
+  .programs-spotlight-card::after {
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 33, 24, 0) 24%,
+      rgba(11, 45, 33, 0.78) 46%,
+      rgba(16, 56, 42, 0.98) 60%
+    );
+  }
+
+  .programs-spotlight-art {
+    inline-size: 100%;
+    block-size: 250px;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    object-position: center center;
+    mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+  }
+
+  .programs-spotlight-copy {
+    max-inline-size: 100%;
+    padding: 190px 24px 26px;
+  }
+
+  .programs-trio-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .programs-trio-art {
+    inline-size: 48%;
+    block-size: 72%;
+  }
+
+  .programs-trio-intro {
+    max-inline-size: 62%;
+  }
+}
+
+@media (max-width: 600px) {
+  .programs-sanctuary-page {
+    padding-top: 18px;
+    padding-bottom: 54px;
+  }
+
+  .programs-spotlight-copy {
+    padding: 180px 20px 22px;
+  }
+
+  .programs-trio-card {
+    padding: 20px 18px 18px;
+  }
+
+  .programs-trio-art {
+    inline-size: 54%;
+    block-size: 50%;
+  }
+
+  .programs-trio-intro {
+    max-inline-size: 62%;
+  }
+
+  .programs-spotlight-actions,
+  .programs-spotlight-cta {
+    width: 100%;
+  }
+
+  .programs-spotlight-details {
+    width: 100%;
+    justify-content: center;
+  }
+}

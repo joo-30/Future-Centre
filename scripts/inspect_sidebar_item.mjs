@@ -7,7 +7,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto('http://127.0.0.1:5176/login');
   const btn = page.locator('.quick-login-panel button:has-text("Admin")');
-  if (await btn.count() > 0) await btn.click();
+  if ((await btn.count()) > 0) await btn.click();
   await page.waitForTimeout(800);
   await page.goto('http://127.0.0.1:5176/admin');
   await page.waitForTimeout(800);

@@ -165,7 +165,8 @@ export function AdminPrograms() {
           {services.map((s, idx) => {
             const includes = Array.isArray(s.includes) ? s.includes : [];
             const serviceId = s.id || s.slug || `prog-${idx}`;
-            const iconKey = (s.icon && s.icon in ICON_MAP) ? (s.icon as keyof typeof ICON_MAP) : 'leaf';
+            const iconKey =
+              s.icon && s.icon in ICON_MAP ? (s.icon as keyof typeof ICON_MAP) : 'leaf';
             const IconComp = ICON_MAP[iconKey] || Leaf;
             const isActive = s.active !== false;
             const title = s.title || 'برنامج علاجي بدون عنوان';
@@ -268,7 +269,9 @@ export function AdminPrograms() {
                     type="button"
                     className={`prog-action-btn ${s.featured ? 'unstar' : 'star'}`}
                     onClick={() => toggleFeatured(s)}
-                    title={s.featured ? 'إلغاء التمييز كباقة رئيسية' : 'تمييز كباقة رئيسية موصى بها'}
+                    title={
+                      s.featured ? 'إلغاء التمييز كباقة رئيسية' : 'تمييز كباقة رئيسية موصى بها'
+                    }
                   >
                     <Award size={14} />
                     <span>{s.featured ? 'باقة رئيسية' : 'تمييز رئيسية'}</span>
@@ -344,8 +347,8 @@ export function AdminPrograms() {
             <h3>هل أنتِ متأكدة من حذف هذا البرنامج؟</h3>
             <p className="art-delete-target-title">«{deleteTarget.title}»</p>
             <p className="art-delete-warning">
-              سيتم إزالة هذا البرنامج من الموقع العام وباقات الحجز. الحجوزات السابقة المسجلة على
-              هذا البرنامج لن تتأثر.
+              سيتم إزالة هذا البرنامج من الموقع العام وباقات الحجز. الحجوزات السابقة المسجلة على هذا
+              البرنامج لن تتأثر.
             </p>
 
             <div className="art-delete-actions">

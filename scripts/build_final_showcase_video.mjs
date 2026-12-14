@@ -3,10 +3,13 @@ import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const RAW_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/raw';
-const OVERLAYS_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/overlays';
-const WORK_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/work';
+const OVERLAYS_DIR =
+  'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/overlays';
+const WORK_DIR =
+  'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/work';
 const AUDIO_DIR = 'E:/Project Work/videos media🔥❤️/sound UI UX';
-const FINAL_OUTPUT = 'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Showcase_9x16_FullHD.mp4';
+const FINAL_OUTPUT =
+  'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Showcase_9x16_FullHD.mp4';
 
 if (!fs.existsSync(WORK_DIR)) {
   fs.mkdirSync(WORK_DIR, { recursive: true });
@@ -90,7 +93,7 @@ async function main() {
   // Concat all 7 scenes
   console.log('\nConcatenating all scenes...');
   const concatList = path.join(WORK_DIR, 'concat_list.txt');
-  const listContent = renderedScenes.map(f => `file '${f.replace(/\\/g, '/')}'`).join('\n');
+  const listContent = renderedScenes.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n');
   fs.writeFileSync(concatList, listContent, 'utf8');
 
   const mergedVideo = path.join(WORK_DIR, 'merged_visuals.mp4');

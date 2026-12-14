@@ -8,7 +8,69 @@ import { DeviceCourseModel } from '../../models/device-course.model.js';
 import { DoctorShift } from '../../models/doctor-shift.model.js';
 import { Expense } from '../../models/expense.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
+import { extractPhoneVariants } from '../../lib/consultation-eligibility.js';
 import { audit } from '../audit.service.js';
+import { getDailyZakatStatus, settleDailyZakat } from '../expenses/zakat.service.js';
+import { resolvePatientFileNumbers } from '../patients/patient-file.service.js';
+
+async function hydrateReportFileNumbers(
+  appointmentsList: EndOfDayReport['appointmentsList'],
+  sourceAppts?: Array<{ reference: string; userId?: unknown; phone?: string }>,
+): Promise<EndOfDayReport['appointmentsList']> {
+  const sourceByRef = new Map<string, { userId?: unknown; phone?: string }>();
+  for (const s of sourceAppts || []) {
+    sourceByRef.set(s.reference, s);
+  }
+
+  const lookupInput = appointmentsList.map((item) => {
+    const src = sourceByRef.get(item.reference);
+    return {
+      userId: src?.userId,
+      phone: item.phone || src?.phone || '',
+    };
+  });
+  const { byUserId, byPhone } = await resolvePatientFileNumbers(lookupInput);
+
+  return appointmentsList.map((item) => {
+    const src = sourceByRef.get(item.reference);
+    let fileNumber: number | null = item.fileNumber ?? null;
+    if (fileNumber === null && src?.userId) {
+      fileNumber = byUserId.get(String(src.userId)) ?? null;
+    }
+    if (fileNumber === null) {
+      for (const pv of extractPhoneVariants(item.phone || src?.phone || '')) {
+        const hit = byPhone.get(pv);
+        if (typeof hit === 'number') {
+          fileNumber = hit;
+          break;
+        }
+      }
+    }
+    return { ...item, fileNumber };
+  });
+}
+
+async function summarizeDayExpenses(dateStr: string) {
+  const dayExpenses = await Expense.find({ date: dateStr }).sort({ createdAt: -1 }).lean();
+  const dailyDrawerExpenses = dayExpenses
+    .filter((e) => e.fundingSource !== 'monthly_budget')
+    .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+  const monthlyBudgetExpenses = dayExpenses
+    .filter((e) => e.fundingSource === 'monthly_budget')
+    .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
+  const refundedAmount = dayExpenses
+    .filter((e) => (e.title || '').includes('استرداد') || (e.notes || '').includes('استرداد'))
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
+  const expensesList: NonNullable<EndOfDayReport['expensesList']> = dayExpenses.map((e) => ({
+    id: String(e._id),
+    title: e.title || '',
+    category: e.category || 'other',
+    fundingSource: e.fundingSource === 'monthly_budget' ? 'monthly_budget' : 'daily_drawer',
+    amount: typeof e.amount === 'number' ? e.amount : 0,
+    createdByName: e.createdByName || '',
+  }));
+  return { dailyDrawerExpenses, monthlyBudgetExpenses, refundedAmount, expensesList };
+}
 
 export async function generateEndOfDayReport(
   dateStr: string,
@@ -16,12 +78,38 @@ export async function generateEndOfDayReport(
 ): Promise<EndOfDayReport> {
   const clinic = await Clinic.findOne({ key: 'main' }).lean();
   const timezone = clinic?.timezone || 'Africa/Cairo';
+  const todayInTz = DateTime.now().setZone(timezone).toISODate()!;
+  const isPastDay = dateStr < todayInTz;
 
-  // Check if an archived finalized report already exists in DB
+  // Check if an archived finalized report already exists in DB, always hydrating live expenses link
   if (!forceRecalculate) {
     const existing = await DailyReport.findOne({ date: dateStr }).lean();
     if (existing && existing.status === 'final' && existing.reportData) {
-      return existing.reportData;
+      const archived = existing.reportData;
+      const [exp, zakat, hydratedAppts] = await Promise.all([
+        summarizeDayExpenses(dateStr),
+        getDailyZakatStatus(dateStr),
+        hydrateReportFileNumbers(archived.appointmentsList || []),
+      ]);
+      const netDailyDrawerRevenue = Math.max(
+        0,
+        (archived.metrics.clinicAppointmentsRevenue || 0) +
+          (archived.metrics.subscriptionsCollectedRevenue || 0) -
+          exp.dailyDrawerExpenses,
+      );
+      return {
+        ...archived,
+        metrics: {
+          ...archived.metrics,
+          refundedAmount: exp.refundedAmount,
+          dailyDrawerExpenses: exp.dailyDrawerExpenses,
+          monthlyBudgetExpenses: exp.monthlyBudgetExpenses,
+          netDailyDrawerRevenue,
+        },
+        appointmentsList: hydratedAppts,
+        expensesList: exp.expensesList,
+        zakat,
+      };
     }
   }
 
@@ -59,10 +147,8 @@ export async function generateEndOfDayReport(
   );
 
   // 5. Fetch expenses/refunds for this date
-  const dayExpenses = await Expense.find({ date: dateStr }).lean();
-  const refundedAmount = dayExpenses
-    .filter((e) => (e.title || '').includes('استرداد') || (e.notes || '').includes('استرداد'))
-    .reduce((sum, e) => sum + (e.amount || 0), 0);
+  const { dailyDrawerExpenses, monthlyBudgetExpenses, refundedAmount, expensesList } =
+    await summarizeDayExpenses(dateStr);
 
   // 6. Check patient history for new vs returning
 
@@ -103,7 +189,9 @@ export async function generateEndOfDayReport(
   const onlineConsultationsCompleted = completedAppts.filter((a) => a.channel === 'online').length;
 
   const noShowCount = dayAppts.filter((a) => a.status === 'no_show').length;
-  const cancelledCount = dayAppts.filter((a) => ['cancelled', 'rejected'].includes(a.status)).length;
+  const cancelledCount = dayAppts.filter((a) =>
+    ['cancelled', 'rejected'].includes(a.status),
+  ).length;
   const unresolvedAppts = dayAppts.filter((a) => ['pending', 'confirmed'].includes(a.status));
   const unresolvedCount = unresolvedAppts.length;
 
@@ -114,6 +202,10 @@ export async function generateEndOfDayReport(
   );
   const actualCollectedRevenue =
     clinicAppointmentsRevenue + deviceSessionsCollectedRevenue + subscriptionsCollectedRevenue;
+  const netDailyDrawerRevenue = Math.max(
+    0,
+    clinicAppointmentsRevenue + subscriptionsCollectedRevenue - dailyDrawerExpenses,
+  );
 
   // Outstanding amount (scheduled value of unresolved + active debt)
   const outstandingUncollectedAmount = unresolvedAppts.reduce(
@@ -126,15 +218,21 @@ export async function generateEndOfDayReport(
   let waitSamplesCount = 0;
 
   for (const a of completedAppts) {
-    const arrTime = a.arrivedAt || (a.onlineDetails?.patientJoinedAt ? new Date(a.onlineDetails.patientJoinedAt) : null);
+    const arrTime =
+      a.arrivedAt ||
+      (a.onlineDetails?.patientJoinedAt ? new Date(a.onlineDetails.patientJoinedAt) : null);
     const startTime = a.sessionStartedAt;
     if (arrTime && startTime) {
-      const wait = Math.max(0, Math.round((new Date(startTime).getTime() - new Date(arrTime).getTime()) / (1000 * 60)));
+      const wait = Math.max(
+        0,
+        Math.round((new Date(startTime).getTime() - new Date(arrTime).getTime()) / (1000 * 60)),
+      );
       totalWaitMinutes += wait;
       waitSamplesCount++;
     }
   }
-  const averageWaitMinutes = waitSamplesCount > 0 ? Math.round(totalWaitMinutes / waitSamplesCount) : 0;
+  const averageWaitMinutes =
+    waitSamplesCount > 0 ? Math.round(totalWaitMinutes / waitSamplesCount) : 0;
 
   const completedDurations = completedAppts
     .map((a) => a.actualDurationMinutes || a.onlineDetails?.netDurationMinutes || a.duration)
@@ -153,7 +251,11 @@ export async function generateEndOfDayReport(
   let doctorShiftTotalMinutes = 0;
   if (shift?.startedAt) {
     const startMs = new Date(shift.startedAt).getTime();
-    const endMs = shift.endedAt ? new Date(shift.endedAt).getTime() : Date.now();
+    const endMs = shift.endedAt
+      ? new Date(shift.endedAt).getTime()
+      : isPastDay
+        ? DateTime.fromISO(dateStr, { zone: timezone }).endOf('day').toMillis()
+        : Date.now();
     doctorShiftTotalMinutes = Math.max(0, Math.round((endMs - startMs) / (1000 * 60)));
   }
   const doctorShiftActiveMinutes = Math.max(0, doctorShiftTotalMinutes - doctorShiftPausedMinutes);
@@ -173,7 +275,8 @@ export async function generateEndOfDayReport(
     onlineCompletedCount > 0 ? Math.round(onlineDurationsSum / onlineCompletedCount) : 0;
 
   // 11. Determine report status: draft vs final
-  const isShiftClosed = Boolean(shift?.endedAt);
+  // Past days with zero unresolved appointments are considered closed even if the shift wasn't ended manually.
+  const isShiftClosed = Boolean(shift?.endedAt) || isPastDay;
   const status: DailyReportStatus = unresolvedCount === 0 && isShiftClosed ? 'final' : 'draft';
 
   const report: EndOfDayReport = {
@@ -183,7 +286,10 @@ export async function generateEndOfDayReport(
     clinicName: clinic?.name || 'مركز المستقبل للتغذية العلاجية والتخسيس',
     doctorName: shift?.doctorName || 'د. رنا ياسر الشوري',
     receptionistName: 'طاقم الاستقبال',
-    summaryNotes: unresolvedCount > 0 ? `يوجد ${unresolvedCount} مواعيد لم يتم حسمها بعد.` : 'تم حسم ومراجعة جميع مواعيد اليوم بنجاح.',
+    summaryNotes:
+      unresolvedCount > 0
+        ? `يوجد ${unresolvedCount} مواعيد لم يتم حسمها بعد.`
+        : 'تم حسم ومراجعة جميع مواعيد اليوم بنجاح.',
     metrics: {
       totalBookings,
       completedTotal,
@@ -198,6 +304,9 @@ export async function generateEndOfDayReport(
       subscriptionsCollectedRevenue,
       outstandingUncollectedAmount,
       refundedAmount,
+      dailyDrawerExpenses,
+      monthlyBudgetExpenses,
+      netDailyDrawerRevenue,
       newPatientsCount,
       returningPatientsCount,
       averageWaitMinutes,
@@ -211,24 +320,27 @@ export async function generateEndOfDayReport(
       onlineAverageDurationMinutes,
       onlineTotalInterruptedMinutes,
     },
-    appointmentsList: dayAppts.map((a) => ({
-      reference: a.reference,
-      patientName: a.name,
-      phone: a.phone || '',
-      channel: a.channel || 'clinic',
-      serviceTitle: a.serviceTitle,
-      status: a.status,
-      scheduledTime: a.time,
-      actualStartTime: a.sessionStartedAt ? new Date(a.sessionStartedAt).toISOString() : null,
-      actualEndTime: a.sessionEndedAt ? new Date(a.sessionEndedAt).toISOString() : null,
-      durationMinutes: a.actualDurationMinutes || a.onlineDetails?.netDurationMinutes || null,
-      price: a.price || 0,
-      paid: a.status === 'completed',
-      isNewPatient: !(
-        (a.userId && returningUserIds.has(String(a.userId))) ||
-        (a.phone && returningPhones.has(a.phone))
-      ),
-    })),
+    appointmentsList: await hydrateReportFileNumbers(
+      dayAppts.map((a) => ({
+        reference: a.reference,
+        patientName: a.name,
+        phone: a.phone || '',
+        channel: a.channel || 'clinic',
+        serviceTitle: a.serviceTitle,
+        status: a.status,
+        scheduledTime: a.time,
+        actualStartTime: a.sessionStartedAt ? new Date(a.sessionStartedAt).toISOString() : null,
+        actualEndTime: a.sessionEndedAt ? new Date(a.sessionEndedAt).toISOString() : null,
+        durationMinutes: a.actualDurationMinutes || a.onlineDetails?.netDurationMinutes || null,
+        price: a.price || 0,
+        paid: a.status === 'completed',
+        isNewPatient: !(
+          (a.userId && returningUserIds.has(String(a.userId))) ||
+          (a.phone && returningPhones.has(a.phone))
+        ),
+      })),
+      dayAppts,
+    ),
     unresolvedAppointments: unresolvedAppts.map((a) => ({
       reference: a.reference,
       patientName: a.name,
@@ -237,6 +349,8 @@ export async function generateEndOfDayReport(
       serviceTitle: a.serviceTitle,
       status: a.status,
     })),
+    expensesList,
+    zakat: await getDailyZakatStatus(dateStr),
   };
 
   return report;
@@ -246,7 +360,19 @@ export async function finalizeEndOfDayReport(
   dateStr: string,
   summaryNotes: string = '',
   actorId?: string | mongoose.Types.ObjectId,
+  options?: { settleZakat?: boolean; createdByName?: string },
 ): Promise<EndOfDayReport> {
+  if (options?.settleZakat) {
+    const zakatStatus = await getDailyZakatStatus(dateStr);
+    if (zakatStatus.enabled && zakatStatus.remainingAmount > 0 && zakatStatus.completedCases > 0) {
+      await settleDailyZakat({
+        date: dateStr,
+        actorId,
+        createdByName: options.createdByName,
+      });
+    }
+  }
+
   const report = await generateEndOfDayReport(dateStr, true);
   report.status = 'final';
   if (summaryNotes.trim()) {
@@ -268,7 +394,7 @@ export async function finalizeEndOfDayReport(
         reportData: report,
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
 
   await audit(actorId, 'daily_report.finalize', dateStr);

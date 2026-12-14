@@ -26,7 +26,8 @@ async function testAmbientPresentation() {
   });
 
   await page.waitForTimeout(600);
-  const shotPath = 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/test_ambient_uncropped_laptop.png';
+  const shotPath =
+    'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/test_ambient_uncropped_laptop.png';
   await page.screenshot({ path: shotPath });
   console.log('Saved ambient test:', shotPath);
 

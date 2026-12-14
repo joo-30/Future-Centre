@@ -15,7 +15,8 @@ async function main() {
   if (hero) await hero.screenshot({ path: `${artifactDir}/github_latest_hero_1440.png` });
 
   const services = await page.$('.clinic-services');
-  if (services) await services.screenshot({ path: `${artifactDir}/github_latest_services_1440.png` });
+  if (services)
+    await services.screenshot({ path: `${artifactDir}/github_latest_services_1440.png` });
 
   console.log('Captured GitHub latest version screenshots!');
   await browser.close();

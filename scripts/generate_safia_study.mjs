@@ -14,7 +14,9 @@ async function generateSafiaStudy() {
 
   const page = await browser.newPage({ viewport: { width: 720, height: 760 } });
 
-  const rawBeforeAfterPath = path.resolve(__dirname, '../client/public/stories/safeya_pure_body.jpg').replace(/\\/g, '/');
+  const rawBeforeAfterPath = path
+    .resolve(__dirname, '../client/public/stories/safeya_pure_body.jpg')
+    .replace(/\\/g, '/');
 
   const html = `<!DOCTYPE html>
   <html dir="rtl" lang="ar">

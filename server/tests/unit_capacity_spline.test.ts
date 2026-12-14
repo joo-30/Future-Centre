@@ -65,7 +65,7 @@ describe('Unit Tests: Domain Mathematics & Data Normalization', () => {
       { x: 10, y: 10 }, // flat
       { x: 20, y: 30 }, // rise
       { x: 30, y: 30 }, // flat peak
-      { x: 40, y: 5 },  // drop
+      { x: 40, y: 5 }, // drop
     ];
 
     const tangents = computeMonotoneSplineTangents(points);

@@ -8,7 +8,7 @@ const targetModal = `title={editing?.id ? 'إدارة الاشتراك' : 'تس�
 if (apContent.includes(targetModal) && !apContent.includes('modal-subscription')) {
   apContent = apContent.replace(
     targetModal,
-    `${targetModal}\n        className="modal-subscription"`
+    `${targetModal}\n        className="modal-subscription"`,
   );
   fs.writeFileSync(adminPatientsPath, apContent, 'utf8');
   console.log('Updated AdminPatients.tsx with modal-subscription class');

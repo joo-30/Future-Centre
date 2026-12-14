@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -12,7 +13,7 @@ async function main() {
   console.log('1. Logging in...');
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
   const phoneInput = page.locator('input[type="tel"]');
-  if (await phoneInput.count() > 0) {
+  if ((await phoneInput.count()) > 0) {
     await phoneInput.fill('01285523418');
     await page.fill('input[type="password"]', 'Admin@123456');
     await page.click('button[type="submit"]');

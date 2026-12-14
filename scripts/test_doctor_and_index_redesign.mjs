@@ -531,7 +531,9 @@ async function capture() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage();
   await page.setViewportSize({ width: 1440, height: 1600 });
-  await page.goto('http://127.0.0.1:5176/test_elevated_sections.html', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:5176/test_elevated_sections.html', {
+    waitUntil: 'networkidle',
+  });
   await page.waitForTimeout(1000);
 
   const shotPath = `${artifactDir}/elevated_sections_preview_1440.png`;

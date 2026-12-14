@@ -21,7 +21,7 @@ async function testPositions() {
         .access-visual .showcase-img {
           object-position: ${pos} !important;
         }
-      `
+      `,
     });
     await page.waitForTimeout(400);
 
@@ -35,9 +35,12 @@ async function testPositions() {
   // Also test with portrait version
   const authPagePath = 'E:/Future Center/Future-Center/client/src/features/auth/AuthPage.tsx';
   let authContent = fs.readFileSync(authPagePath, 'utf8');
-  authContent = authContent.replace(/src="\/assets\/[^"]+"/g, 'src="/assets/concept_2_vitality_centered_portrait.jpg"');
+  authContent = authContent.replace(
+    /src="\/assets\/[^"]+"/g,
+    'src="/assets/concept_2_vitality_centered_portrait.jpg"',
+  );
   fs.writeFileSync(authPagePath, authContent, 'utf8');
-  await new Promise(r => setTimeout(r, 1000));
+  await new Promise((r) => setTimeout(r, 1000));
 
   for (const pos of ['center bottom', 'center 90%', 'center 85%']) {
     const page = await browser.newPage();
@@ -52,7 +55,7 @@ async function testPositions() {
         .access-visual .showcase-img {
           object-position: ${pos} !important;
         }
-      `
+      `,
     });
     await page.waitForTimeout(400);
 

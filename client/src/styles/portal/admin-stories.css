@@ -211,7 +211,9 @@ dialog.modal.story-admin-modal,
 .story-category-card-pro.is-selected {
   background: #f0fdf4;
   border-color: #064e3b;
-  box-shadow: 0 0 0 2px #064e3b, 0 6px 16px rgba(6, 78, 59, 0.1);
+  box-shadow:
+    0 0 0 2px #064e3b,
+    0 6px 16px rgba(6, 78, 59, 0.1);
 }
 
 .scc-header {
@@ -293,7 +295,9 @@ dialog.modal.story-admin-modal,
 .story-type-pill.is-active {
   background: #ecfdf5;
   border-color: #059669;
-  box-shadow: 0 0 0 2px #059669, 0 4px 12px rgba(5, 150, 105, 0.08);
+  box-shadow:
+    0 0 0 2px #059669,
+    0 4px 12px rgba(5, 150, 105, 0.08);
 }
 
 .stp-icon {
@@ -875,7 +879,6 @@ dialog.modal.story-admin-modal,
   }
 }
 
-
 /* ==========================================================================
    10. Stories UI Rhythm Synchronization (Matching Public Web Interface)
    ========================================================================== */
@@ -902,7 +905,10 @@ dialog.modal.story-admin-modal,
   border: none;
   background: transparent;
   color: #475569;
-  font: 700 13.5px / 1.4 Alex, 'Alexandria', sans-serif;
+  font:
+    700 13.5px / 1.4 Alex,
+    'Alexandria',
+    sans-serif;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
@@ -1049,7 +1055,9 @@ dialog.modal.story-admin-modal,
   object-fit: cover;
   border: 1.5px solid #cbd5e1;
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
   flex-shrink: 0;
 }
 

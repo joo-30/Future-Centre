@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 const PUBLIC_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/client/public';
 
 function getBase64(filePath, mime) {
@@ -747,30 +748,44 @@ async function render() {
 
   // 1. Facebook Cover Light (1640 x 624 px @ Retina 2x = 3280 x 1248 px)
   {
-    const page = await browser.newPage({ viewport: { width: 1640, height: 624 }, deviceScaleFactor: 2 });
+    const page = await browser.newPage({
+      viewport: { width: 1640, height: 624 },
+      deviceScaleFactor: 2,
+    });
     await page.setContent(htmlCoverLight, { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'Future_Center_Facebook_Cover_Light.png') });
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, 'Future_Center_Facebook_Cover_Light.png'),
+    });
     await page.screenshot({ path: path.join(PUBLIC_DIR, 'assets/facebook_cover_light.png') });
-    await page.screenshot({ path: 'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Facebook_Cover_Light.png' });
+    await page.screenshot({
+      path: 'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Facebook_Cover_Light.png',
+    });
     console.log('Saved Future_Center_Facebook_Cover_Light.png');
   }
 
   // 2. Square Card Light (1080 x 1080 px @ Retina 2x = 2160 x 2160 px)
   {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 2 });
+    const page = await browser.newPage({
+      viewport: { width: 1080, height: 1080 },
+      deviceScaleFactor: 2,
+    });
     await page.setContent(htmlCardSquareLight, { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'Future_Center_Social_Card_Square_Light.png') });
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, 'Future_Center_Social_Card_Square_Light.png'),
+    });
     await page.screenshot({ path: path.join(PUBLIC_DIR, 'assets/social_card_square_light.png') });
-    await page.screenshot({ path: 'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Social_Card_Square_Light.png' });
+    await page.screenshot({
+      path: 'E:/Project Work/videos media🔥❤️/Future Center/Future_Center_Social_Card_Square_Light.png',
+    });
     console.log('Saved Future_Center_Social_Card_Square_Light.png');
   }
 
   await browser.close();
 }
 
-render().catch(err => {
+render().catch((err) => {
   console.error(err);
   process.exit(1);
 });

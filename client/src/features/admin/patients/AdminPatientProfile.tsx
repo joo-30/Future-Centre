@@ -22,6 +22,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type {
+  DeviceCourse,
   InBodyRecordPublic,
   PatientClinicalNote,
   PatientHistoryAppointment,
@@ -40,8 +41,12 @@ import {
   whatsappUrl,
 } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
-import { DietPrescriptionModal, type PrescriptionData } from '../prescription/DietPrescriptionModal';
+import {
+  DietPrescriptionModal,
+  type PrescriptionData,
+} from '../prescription/DietPrescriptionModal';
 import { InBodyEditor } from './InBodyEditor';
+import { PatientDeviceCoursesTab } from './PatientDeviceCoursesTab';
 
 export function AdminPatientProfile() {
   const { identifier: paramId } = useParams<{ identifier?: string }>();
@@ -56,7 +61,9 @@ export function AdminPatientProfile() {
     searchParams.get('identifier') ||
     '';
 
-  const [activeTab, setActiveTab] = useState<'metrics' | 'prescriptions' | 'appointments' | 'notes'>('metrics');
+  const [activeTab, setActiveTab] = useState<
+    'metrics' | 'prescriptions' | 'appointments' | 'devices' | 'notes'
+  >('metrics');
   const [newNote, setNewNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState('');
@@ -65,7 +72,9 @@ export function AdminPatientProfile() {
   // Modals state
   const [inbodyModal, setInbodyModal] = useState(false);
   const [prescriptionModal, setPrescriptionModal] = useState(false);
-  const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(undefined);
+  const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(
+    undefined,
+  );
 
   const historyQuery = useQuery({
     queryKey: ['admin', 'patient-history', identifier],
@@ -83,11 +92,7 @@ export function AdminPatientProfile() {
     setNoteError('');
     setNoteSuccess('');
     try {
-      await adminApi.addPatientNote(
-        identifier,
-        newNote.trim(),
-        data?.patient.name
-      );
+      await adminApi.addPatientNote(identifier, newNote.trim(), data?.patient.name);
       setNewNote('');
       setNoteSuccess('تم حفظ الملاحظة الطبية بنجاح.');
       await historyQuery.refetch();
@@ -125,11 +130,16 @@ export function AdminPatientProfile() {
       `تعذر تحميل ملف المريض (${identifier}). لم يتم العثور على أي سجل مطابق.`;
     return (
       <div className="admin-page-container">
-        <ErrorState
-          message={errorMsg}
-          onRetry={() => void historyQuery.refetch()}
-        />
-        <div style={{ marginTop: '16px', display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <ErrorState message={errorMsg} onRetry={() => void historyQuery.refetch()} />
+        <div
+          style={{
+            marginTop: '16px',
+            display: 'flex',
+            gap: '12px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
           {errorMsg.includes('معلق') && (
             <Button onClick={() => navigate('/admin')}>
               الانتقال لجدول المواعيد لاعتماد الطلب أولاً
@@ -149,6 +159,15 @@ export function AdminPatientProfile() {
   const prescriptions: PrescriptionPublic[] = data?.prescriptions || [];
   const appointments: PatientHistoryAppointment[] = data?.appointments || [];
   const notes: PatientClinicalNote[] = data?.clinicalNotes || [];
+  const deviceCourses: DeviceCourse[] = data?.deviceCourses || [];
+  const totalDeviceSessionsCompleted = deviceCourses.reduce(
+    (sum, c) => sum + (c.completedSessions || 0),
+    0,
+  );
+  const totalDeviceSessionsPlanned = deviceCourses.reduce(
+    (sum, c) => sum + (c.totalSessions || 0),
+    0,
+  );
 
   const bmiValue = metrics?.bmi ?? null;
   const bmiCategoryLabel =
@@ -219,11 +238,7 @@ export function AdminPatientProfile() {
             حاسبة الـ BMI
           </Button>
 
-          <Button
-            kind="light"
-            icon={false}
-            onClick={() => setInbodyModal(true)}
-          >
+          <Button kind="light" icon={false} onClick={() => setInbodyModal(true)}>
             <Scale size={16} />
             تسجيل InBody
           </Button>
@@ -251,14 +266,15 @@ export function AdminPatientProfile() {
       {/* 2. Patient Hero Identity Card */}
       <section className="ppf-hero-card">
         <div className="ppf-hero-profile">
-          <div className="ppf-avatar-circle">
-            {patient?.name.slice(0, 1)}
-          </div>
+          <div className="ppf-avatar-circle">{patient?.name.slice(0, 1)}</div>
           <div className="ppf-identity-text">
             <div className="ppf-name-row">
               <h1 className="ppf-patient-name">{patient?.name}</h1>
               {typeof patient?.age === 'number' && patient.age > 0 && (
-                <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
+                <span
+                  className="file-tag-pill"
+                  style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}
+                >
                   {patient.age} سنة
                 </span>
               )}
@@ -282,7 +298,7 @@ export function AdminPatientProfile() {
                 <a
                   href={whatsappUrl(
                     patient.phone,
-                    `أهلاً بحضرتك ${patient.name.split(' ')[0]}، معك دكتورة د. رنا ياسر الشوري من مركز المستقبل للتغذية.`
+                    `أهلاً بحضرتك ${patient.name.split(' ')[0]}، معك دكتورة د. رنا ياسر الشوري من مركز المستقبل للتغذية.`,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -332,6 +348,15 @@ export function AdminPatientProfile() {
                 : 'لم يسجل قياس بعد'}
             </span>
           </div>
+          {deviceCourses.length > 0 && (
+            <div className="quick-stat-box">
+              <span className="qs-label">جلسات الأجهزة</span>
+              <strong className="qs-value">
+                {totalDeviceSessionsCompleted}/{totalDeviceSessionsPlanned}
+              </strong>
+              <span className="qs-date-meta">{deviceCourses[0].packageTitle}</span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -377,14 +402,8 @@ export function AdminPatientProfile() {
           </div>
           <div className="vital-texts">
             <span className="vital-title">معدل التغير الإجمالي</span>
-            <strong
-              className={`vital-number ${
-                isLoss ? 'loss-text' : isGain ? 'gain-text' : ''
-              }`}
-            >
-              {weightDelta !== null
-                ? `${weightDelta > 0 ? '+' : ''}${weightDelta} كجم`
-                : '—'}
+            <strong className={`vital-number ${isLoss ? 'loss-text' : isGain ? 'gain-text' : ''}`}>
+              {weightDelta !== null ? `${weightDelta > 0 ? '+' : ''}${weightDelta} كجم` : '—'}
             </strong>
           </div>
         </div>
@@ -449,6 +468,16 @@ export function AdminPatientProfile() {
 
         <button
           type="button"
+          className={`ppf-tab-item ${activeTab === 'devices' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('devices')}
+        >
+          <Flame size={16} />
+          <span>سجل جلسات الأجهزة</span>
+          <span className="tab-count-badge">{totalDeviceSessionsCompleted}</span>
+        </button>
+
+        <button
+          type="button"
           className={`ppf-tab-item ${activeTab === 'notes' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('notes')}
         >
@@ -483,13 +512,24 @@ export function AdminPatientProfile() {
                   <div className="phb-title-row">
                     <strong>آخر قياس InBody تم تسجيله للمريض:</strong>
                     <span className="phb-date-badge">
-                      {fullDateLabel(latestInbody.createdAt)} · ({relativeDateLabel(latestInbody.createdAt)})
+                      {fullDateLabel(latestInbody.createdAt)} · (
+                      {relativeDateLabel(latestInbody.createdAt)})
                     </span>
                   </div>
                   <p className="phb-summary-row">
                     الوزن المسجل: <b>{latestInbody.weight} كجم</b>
-                    {latestInbody.bodyFatPercent ? <> · نسبة الدهون: <b>{latestInbody.bodyFatPercent}%</b></> : null}
-                    {latestInbody.muscleMass ? <> · الكتلة العضلية: <b>{latestInbody.muscleMass} كجم</b></> : null}
+                    {latestInbody.bodyFatPercent ? (
+                      <>
+                        {' '}
+                        · نسبة الدهون: <b>{latestInbody.bodyFatPercent}%</b>
+                      </>
+                    ) : null}
+                    {latestInbody.muscleMass ? (
+                      <>
+                        {' '}
+                        · الكتلة العضلية: <b>{latestInbody.muscleMass} كجم</b>
+                      </>
+                    ) : null}
                   </p>
                 </div>
               </div>
@@ -522,7 +562,9 @@ export function AdminPatientProfile() {
                           <div className="table-date-cell">
                             <strong>{r.createdAt ? shortDateLabel(r.createdAt) : '—'}</strong>
                             {r.createdAt && (
-                              <span className="table-date-rel">({relativeDateLabel(r.createdAt)})</span>
+                              <span className="table-date-rel">
+                                ({relativeDateLabel(r.createdAt)})
+                              </span>
                             )}
                           </div>
                         </td>
@@ -577,14 +619,27 @@ export function AdminPatientProfile() {
                 <div className="phb-text-wrap">
                   <div className="phb-title-row">
                     <strong>آخر روشتة وبرنامج دايت صادر للمريض:</strong>
-                    <span className="phb-date-badge" style={{ background: '#fef3e2', color: '#92400e' }}>
+                    <span
+                      className="phb-date-badge"
+                      style={{ background: '#fef3e2', color: '#92400e' }}
+                    >
                       {fullDateLabel(latestRx.date)} · ({relativeDateLabel(latestRx.date)})
                     </span>
                   </div>
                   <p className="phb-summary-row">
                     الهدف: <b>{latestRx.goal || 'تثبيت وخسارة وزن'}</b>
-                    {latestRx.weight ? <> · الوزن المسجل: <b>{latestRx.weight} كجم</b></> : null}
-                    {latestRx.targetWeight ? <> · الوزن المستهدف: <b>{latestRx.targetWeight} كجم</b></> : null}
+                    {latestRx.weight ? (
+                      <>
+                        {' '}
+                        · الوزن المسجل: <b>{latestRx.weight} كجم</b>
+                      </>
+                    ) : null}
+                    {latestRx.targetWeight ? (
+                      <>
+                        {' '}
+                        · الوزن المستهدف: <b>{latestRx.targetWeight} كجم</b>
+                      </>
+                    ) : null}
                   </p>
                 </div>
               </div>
@@ -632,7 +687,9 @@ export function AdminPatientProfile() {
                     )}
 
                     <div className="rx-card-footer">
-                      <span className="water-tip">💧 الماء اليومي: {rx.waterIntake || '3'} لتر</span>
+                      <span className="water-tip">
+                        💧 الماء اليومي: {rx.waterIntake || '3'} لتر
+                      </span>
                       <Button
                         kind="light"
                         icon={false}
@@ -728,7 +785,20 @@ export function AdminPatientProfile() {
           </div>
         )}
 
-        {/* Tab 4: Clinical Notes Timeline */}
+        {/* Tab 4: Device & Sculpting Sessions Log */}
+        {activeTab === 'devices' && (
+          <div className="ppf-panel-section">
+            <div className="ppf-section-header">
+              <div>
+                <h3>سجل جلسات الأجهزة والتفتيت ونحت القوام</h3>
+                <p>متابعة كورسات الأجهزة، المناطق المستهدفة في كل جلسة، والمدفوعات المرتبطة.</p>
+              </div>
+            </div>
+            <PatientDeviceCoursesTab courses={deviceCourses} />
+          </div>
+        )}
+
+        {/* Tab 5: Clinical Notes Timeline */}
         {activeTab === 'notes' && (
           <div className="ppf-panel-section">
             <div className="ppf-section-header">

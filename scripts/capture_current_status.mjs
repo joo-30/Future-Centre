@@ -16,7 +16,8 @@ async function capture() {
 
   // Services
   const services = await page.$('.clinic-services');
-  if (services) await services.screenshot({ path: `${artifactDir}/current_live_services_1440.png` });
+  if (services)
+    await services.screenshot({ path: `${artifactDir}/current_live_services_1440.png` });
 
   // Doctor
   const doctor = await page.$('.clinic-doctor-profile');

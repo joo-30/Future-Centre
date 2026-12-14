@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -20,7 +21,9 @@ async function main() {
   // Capture Programs section
   const progSection = await page.$('.programs-section');
   if (progSection) {
-    await progSection.screenshot({ path: path.join(ARTIFACT_DIR, 'home_programs_section_audit.png') });
+    await progSection.screenshot({
+      path: path.join(ARTIFACT_DIR, 'home_programs_section_audit.png'),
+    });
     console.log('Saved home_programs_section_audit.png');
   }
 

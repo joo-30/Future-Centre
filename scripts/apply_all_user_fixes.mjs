@@ -9,7 +9,7 @@ let indexHtml = fs.readFileSync(indexPath, 'utf8');
 if (!indexHtml.includes('family=Tajawal')) {
   indexHtml = indexHtml.replace(
     /family=Alexandria:wght@300;400;500;600;700;800;900&family=Plus\+Jakarta\+Sans:wght@400;500;600;700;800/,
-    'family=Alexandria:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800;900'
+    'family=Alexandria:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800;900',
   );
   fs.writeFileSync(indexPath, indexHtml, 'utf8');
   console.log('✅ Updated index.html with Tajawal Google Font');
@@ -29,7 +29,7 @@ let homeTsx = fs.readFileSync(homeTsxPath, 'utf8');
 if (!homeTsx.includes('import { BmiCalculator }')) {
   homeTsx = homeTsx.replace(
     "import { CareGuideQuiz } from './components/CareGuideQuiz';",
-    "import { BmiCalculator } from './components/BmiCalculator';\nimport { CareGuideQuiz } from './components/CareGuideQuiz';"
+    "import { BmiCalculator } from './components/BmiCalculator';\nimport { CareGuideQuiz } from './components/CareGuideQuiz';",
   );
   console.log('✅ Imported BmiCalculator in Home.tsx');
 }
@@ -44,14 +44,14 @@ homeTsx = homeTsx.replace(
                   } else {
                     window.location.href = '#bmi-calculator';
                   }
-                }}`
+                }}`,
 );
 console.log('✅ Updated BMI calculation button click handler in Home.tsx');
 
 // Hide middle floating badge on mobile
 homeTsx = homeTsx.replace(
   'className="hds-float-badge hds-float-mid-right"',
-  'className="hds-float-badge hds-float-mid-right hds-hide-on-mobile"'
+  'className="hds-float-badge hds-float-mid-right hds-hide-on-mobile"',
 );
 
 // Render BmiCalculator right before CareGuideQuiz
@@ -61,7 +61,7 @@ if (!homeTsx.includes('<BmiCalculator />')) {
     `{/* حاسبة مؤشرات الجسم ومؤشر كتلة الجسم InBody */}
       <BmiCalculator />
 
-      {/* مرشد البداية التفاعلي مع د. رنا */}`
+      {/* مرشد البداية التفاعلي مع د. رنا */}`,
   );
   console.log('✅ Rendered <BmiCalculator /> in Home.tsx');
 }
@@ -73,7 +73,8 @@ const baseCssPath = path.resolve('client/src/styles/site/base.css');
 let baseCss = fs.readFileSync(baseCssPath, 'utf8');
 
 // Replace .hero-section and typography in base.css
-const heroSectionUpgradeRegex = /\/\* ==========================================================================\s*HERO SECTION LUXURY UPGRADE[\s\S]*?\.reassurance-pill svg\s*\{[\s\S]*?\}/;
+const heroSectionUpgradeRegex =
+  /\/\* ==========================================================================\s*HERO SECTION LUXURY UPGRADE[\s\S]*?\.reassurance-pill svg\s*\{[\s\S]*?\}/;
 
 const replacementBaseUpgrade = `/* ==========================================================================
    SITE TYPOGRAPHY & LUXURY HERO UPGRADE (Full-Width Desktop + Zero Padding)

@@ -6,17 +6,14 @@ let homeCode = fs.readFileSync(homePath, 'utf8');
 
 // Add ChevronDown to imports
 if (!homeCode.includes('ChevronDown')) {
-  homeCode = homeCode.replace(
-    "import {\n  Activity,",
-    "import {\n  Activity,\n  ChevronDown,"
-  );
+  homeCode = homeCode.replace('import {\n  Activity,', 'import {\n  Activity,\n  ChevronDown,');
 }
 
 // Add state
 if (!homeCode.includes('showMonthlyDetails')) {
   homeCode = homeCode.replace(
-    "const [interest, setInterest] = useState<Service | null>(null);",
-    "const [interest, setInterest] = useState<Service | null>(null);\n  const [showMonthlyDetails, setShowMonthlyDetails] = useState(false);"
+    'const [interest, setInterest] = useState<Service | null>(null);',
+    'const [interest, setInterest] = useState<Service | null>(null);\n  const [showMonthlyDetails, setShowMonthlyDetails] = useState(false);',
   );
 }
 
@@ -25,7 +22,7 @@ homeCode = homeCode.replace(
   `          {data.clinic.demoPrices && (
             <span className="pill small">أسعار توضيحية لحين الاعتماد</span>
           )}`,
-  ''
+  '',
 );
 
 // Replace the pfp-includes section with the expandable version

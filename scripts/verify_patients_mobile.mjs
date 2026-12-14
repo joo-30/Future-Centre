@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   console.log('🚀 Verifying Upgraded Patient Tabs & Cards on Small Mobile...');
@@ -11,7 +12,7 @@ async function main() {
     viewport: { width: 320, height: 750 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
   });
 
   await page.goto('http://127.0.0.1:5176/login');
@@ -24,16 +25,16 @@ async function main() {
   // Inspect the 5 tabs
   const tabInfo = await page.evaluate(() => {
     const strip = document.querySelector('.patient-console-tabs');
-    const tabs = Array.from(strip.querySelectorAll('button')).map(b => ({
+    const tabs = Array.from(strip.querySelectorAll('button')).map((b) => ({
       text: b.innerText.replace(/\n/g, ' ').trim(),
       width: b.offsetWidth,
       height: b.offsetHeight,
-      isActive: b.classList.contains('active')
+      isActive: b.classList.contains('active'),
     }));
     return {
       stripWidth: strip.offsetWidth,
       stripScrollWidth: strip.scrollWidth,
-      tabs
+      tabs,
     };
   });
   console.log('Tabs Info at 320px:', JSON.stringify(tabInfo, null, 2));
@@ -53,16 +54,22 @@ async function main() {
     if (!card) return null;
     const fullBtn = card.querySelector('.btn-patient-full-file');
     const subGrid = card.querySelector('.patient-actions-2x2-grid');
-    const subButtons = Array.from(subGrid ? subGrid.querySelectorAll('button') : []).map(b => ({
+    const subButtons = Array.from(subGrid ? subGrid.querySelectorAll('button') : []).map((b) => ({
       text: b.innerText.replace(/\n/g, ' ').trim(),
       width: b.offsetWidth,
-      height: b.offsetHeight
+      height: b.offsetHeight,
     }));
     return {
       cardWidth: card.offsetWidth,
       cardScrollWidth: card.scrollWidth,
-      fullBtn: fullBtn ? { width: fullBtn.offsetWidth, height: fullBtn.offsetHeight, text: fullBtn.innerText.trim() } : null,
-      subButtons
+      fullBtn: fullBtn
+        ? {
+            width: fullBtn.offsetWidth,
+            height: fullBtn.offsetHeight,
+            text: fullBtn.innerText.trim(),
+          }
+        : null,
+      subButtons,
     };
   });
   console.log('Patient Card Actions Info:', JSON.stringify(cardActions, null, 2));

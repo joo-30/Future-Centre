@@ -28,7 +28,7 @@ content = content.replace(
   --muted-light: #89a396;
   --canvas: #f8faf6;
   --cream: #f8faf6;
-  --cream-card: #ffffff;`
+  --cream-card: #ffffff;`,
 );
 
 // Replace html, body font
@@ -54,7 +54,7 @@ body {
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}`
+}`,
 );
 
 // Headings
@@ -72,7 +72,7 @@ h3 {
   font-family: 'Alexandria', Alex, sans-serif;
   line-height: 1.35;
   letter-spacing: -0.5px;
-}`
+}`,
 );
 
 fs.writeFileSync(filePath, content, 'utf8');

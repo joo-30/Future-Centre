@@ -12,7 +12,7 @@ async function main() {
     { name: 'tablet_portrait_768', w: 768, h: 1024 },
     { name: 'tablet_landscape_1024', w: 1024, h: 768 },
     { name: 'laptop_1366', w: 1366, h: 768 },
-    { name: 'desktop_1440', w: 1440, h: 900 }
+    { name: 'desktop_1440', w: 1440, h: 900 },
   ];
 
   for (const vp of viewports) {
@@ -31,7 +31,7 @@ async function main() {
   console.log('All Concept 1 screenshots saved successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -91,8 +91,10 @@ export function ProgramInterest({
     <Modal
       open={!!program}
       onClose={close}
-      title={result ? 'تم إرسال طلبكِ بنجاح' : program?.title ? `طلب ${program.title}` : 'طلب برنامج'}
-      className="program-interest-dialog"
+      title={
+        result ? 'تم إرسال طلبكِ بنجاح' : program?.title ? `طلب ${program.title}` : 'طلب برنامج'
+      }
+      className={`program-interest-dialog ${result ? 'is-success' : 'is-split'}`}
     >
       <div className="interest-modal-wrap">
         {result ? (
@@ -107,7 +109,8 @@ export function ProgramInterest({
             <div className="interest-success-headings">
               <h3 className="interest-success-title">وصلنا طلبكِ بنجاح!</h3>
               <p className="interest-success-desc">
-                سعداء بانضمامكِ لمركز المستقبل للتغذية العلاجية د. رنا الشوري. تم تسجيل بياناتكِ وسنتواصل معكِ لتحديد موعد البدء.
+                سعداء بانضمامكِ لمركز المستقبل للتغذية العلاجية د. رنا الشوري. تم تسجيل بياناتكِ
+                وسنتواصل معكِ لتحديد موعد البدء.
               </p>
             </div>
 
@@ -138,7 +141,7 @@ export function ProgramInterest({
               <a
                 href={whatsappUrl(
                   clinicPhone,
-                  `أهلاً د. رنا، قمت بتقديم طلب برنامج "${program?.title || 'التغذية'}" برقم مرجع ${result.reference}. أود تأكيد تفاصيل الموعد والبدء.`
+                  `أهلاً د. رنا، قمت بتقديم طلب برنامج "${program?.title || 'التغذية'}" برقم مرجع ${result.reference}. أود تأكيد تفاصيل الموعد والبدء.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -153,217 +156,228 @@ export function ProgramInterest({
               <strong className="interest-steps-title">ماذا يحدث الآن؟</strong>
               <div className="interest-step-row">
                 <span className="interest-step-num">1</span>
-                <span>ستقوم الدكتورة أو منسقة المركز بالاطلاع على طلبكِ وحجز الموعد الأنسب لجدولكِ.</span>
+                <span>
+                  ستقوم الدكتورة أو منسقة المركز بالاطلاع على طلبكِ وحجز الموعد الأنسب لجدولكِ.
+                </span>
               </div>
               <div className="interest-step-row">
                 <span className="interest-step-num">2</span>
-                <span>لا توجد أي رسوم إلكترونية مطلوبة الآن، الدفع يكون مباشرة بالعيادة عند الحضور.</span>
+                <span>
+                  لا توجد أي رسوم إلكترونية مطلوبة الآن، الدفع يكون مباشرة بالعيادة عند الحضور.
+                </span>
               </div>
             </div>
           </div>
         ) : (
           /* ==========================================================================
-             Interactive Booking Form with Program Showcase
+             Architectural Split Modal — Emerald Showcase + Clean Ivory Form
              ========================================================================== */
-          <form
-            className="interest-form"
-            onSubmit={handleSubmit(async (v) => {
-              setError('');
-              try {
-                const res = await api.interest({ ...v, programId: program!.id });
-                setResult(res);
-                void client.invalidateQueries({ queryKey: ['account'] });
-              } catch (e) {
-                setError((e as Error).message || 'تعذر إرسال الطلب، يرجى المحاولة لاحقاً.');
-              }
-            })}
-            noValidate
-          >
-            {/* 1. Deluxe Clinical Program Showcase Card */}
+          <div className="interest-split-grid">
+            {/* Right Panel: Deep Emerald Program Showcase */}
             {program && (
-              <div className="interest-hero-card">
-                <div className="interest-hero-top">
-                  <div className="interest-hero-title-wrap">
-                    <span className="interest-hero-badge">
-                      <span>{program.period || 'باقة شهرية متكاملة بالعيادة'}</span>
-                    </span>
-                    <h3 className="interest-hero-title">{program.title}</h3>
-                  </div>
-
-                  {program.price !== null && program.price !== undefined && (
-                    <div className="interest-hero-price-badge">
-                      <div className="interest-price-row">
-                        <span className="interest-price-val">{formatPrice(program.price)}</span>
-                        <span className="interest-price-currency">ج.م</span>
-                      </div>
-                      <span className="interest-price-period">قيمة الاشتراك</span>
-                    </div>
-                  )}
+              <aside className="interest-split-aside" aria-label="تفاصيل البرنامج">
+                <div className="interest-aside-top">
+                  <span className="interest-hero-badge">
+                    {program.period || 'باقة متابعة بالعيادة'}
+                  </span>
+                  <h3 className="interest-split-title">{program.title}</h3>
+                  <p className="interest-split-subtitle">
+                    متابعة متخصصة في التغذية العلاجية بإشراف د. رنا ياسر الشورى.
+                  </p>
                 </div>
 
-                {/* 3 Deluxe Feature Spec Pills */}
+                {program.price !== null && program.price !== undefined && (
+                  <div className="interest-split-price-bar">
+                    <div className="interest-price-row">
+                      <span className="interest-price-val">{formatPrice(program.price)}</span>
+                      <span className="interest-price-currency">ج.م</span>
+                    </div>
+                    <span className="interest-price-note">الدفع بالعيادة</span>
+                  </div>
+                )}
+
                 <div className="interest-specs-row">
-                  <div className="interest-spec-pill">
+                  <div className="interest-spec-tile">
                     <Layers size={15} />
-                    <span>{program.sessions ? `${program.sessions} جلسات متابعة` : 'جلسات متابعة'}</span>
+                    <strong>
+                      {program.sessions ? `${program.sessions} جلسات` : 'جلسات متابعة'}
+                    </strong>
+                    <span>متابعة</span>
                   </div>
 
-                  <div className="interest-spec-pill">
+                  <div className="interest-spec-tile">
                     <Clock size={15} />
-                    <span>{program.duration ? `صلاحية ${program.duration} يوماً` : 'صلاحية 30 يوماً'}</span>
+                    <strong>{program.duration ? `${program.duration} يوماً` : '30 يوماً'}</strong>
+                    <span>الصلاحية</span>
                   </div>
 
-                  <div className="interest-spec-pill">
+                  <div className="interest-spec-tile">
                     <Award size={15} />
+                    <strong>InBody</strong>
                     <span>فحص سريري</span>
                   </div>
                 </div>
 
-                {/* Clinical Benefit Bullets */}
-                <div className="interest-perks-list">
-                  <div className="interest-perk-item">
+                <ul className="interest-perks-list">
+                  <li className="interest-perk-item">
                     <span className="perk-check-icon">
                       <Check size={12} strokeWidth={2.8} />
                     </span>
-                    <span>خطة متابعة غذائية مفصلة تناسب أهدافكِ الصحية وتفاصيل يومكِ</span>
-                  </div>
-                  <div className="interest-perk-item">
+                    <span>خطة تغذية علاجية مفصلة تناسب أهدافكِ الصحية</span>
+                  </li>
+                  <li className="interest-perk-item">
                     <span className="perk-check-icon">
                       <Check size={12} strokeWidth={2.8} />
                     </span>
-                    <span>فحص قياسات أسبوعي ونحت محيط القوام بدون ترهلات</span>
+                    <span>قياسات أسبوعية ونحت محيط القوام بدون ترهلات</span>
+                  </li>
+                </ul>
+              </aside>
+            )}
+
+            {/* Left Panel: Clean Ivory Booking Form */}
+            <form
+              className="interest-split-form"
+              onSubmit={handleSubmit(async (v) => {
+                setError('');
+                try {
+                  const res = await api.interest({ ...v, programId: program!.id });
+                  setResult(res);
+                  void client.invalidateQueries({ queryKey: ['account'] });
+                } catch (e) {
+                  setError((e as Error).message || 'تعذر إرسال الطلب، يرجى المحاولة لاحقاً.');
+                }
+              })}
+              noValidate
+            >
+              <div className="interest-form-header">
+                <h3 className="interest-form-heading">تأكيد طلب الاشتراك</h3>
+                <p className="interest-form-sub">
+                  سجّلي بياناتكِ وسيتواصل معكِ الفريق لتحديد أول موعد.
+                </p>
+              </div>
+
+              <div className="interest-fields-stack">
+                {/* Full Name Input */}
+                <div className="interest-field-group">
+                  <label htmlFor="interest-name-field" className="interest-label-text">
+                    الاسم بالكامل
+                  </label>
+
+                  <div className="interest-input-wrap">
+                    <span className="interest-input-icon">
+                      <User size={17} />
+                    </span>
+                    <input
+                      id="interest-name-field"
+                      {...register('name')}
+                      type="text"
+                      autoComplete="name"
+                      placeholder="مثال: سارة أحمد محمود"
+                      className={`interest-modern-input ${errors.name ? 'has-error' : ''}`}
+                      aria-invalid={!!errors.name}
+                    />
+                    {nameVal && (
+                      <button
+                        type="button"
+                        className="interest-field-clear"
+                        onClick={() => setValue('name', '')}
+                        title="مسح الاسم"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
+                  {errors.name && <p className="interest-field-error">{errors.name.message}</p>}
+                </div>
+
+                {/* Phone & WhatsApp Input */}
+                <div className="interest-field-group">
+                  <label htmlFor="interest-phone-field" className="interest-label-text">
+                    رقم الهاتف والواتساب
+                  </label>
+
+                  <div className="interest-input-wrap">
+                    <span className="interest-input-icon">
+                      <Phone size={17} />
+                    </span>
+                    <input
+                      id="interest-phone-field"
+                      {...register('phone')}
+                      type="tel"
+                      dir="ltr"
+                      autoComplete="tel"
+                      placeholder="010XXXXXXXX"
+                      className={`interest-modern-input is-tel ${errors.phone ? 'has-error' : ''}`}
+                      aria-invalid={!!errors.phone}
+                    />
+                    {phoneVal && (
+                      <button
+                        type="button"
+                        className="interest-field-clear"
+                        onClick={() => setValue('phone', '')}
+                        title="مسح الرقم"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  {errors.phone && <p className="interest-field-error">{errors.phone.message}</p>}
+                </div>
+
+                {/* Interactive Consent Box */}
+                <div
+                  className={`interest-consent-box ${consentVal ? 'is-checked' : ''}`}
+                  onClick={() => setValue('consent', !consentVal, { shouldValidate: true })}
+                  role="checkbox"
+                  aria-checked={Boolean(consentVal)}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setValue('consent', !consentVal, { shouldValidate: true });
+                    }
+                  }}
+                >
+                  <div className="interest-checkbox-indicator">
+                    <Check size={13} strokeWidth={3} />
+                  </div>
+                  <span className="interest-consent-title">
+                    أوافق على التواصل عبر واتساب لتأكيد موعد البدء وتفاصيل البرنامج
+                  </span>
+                </div>
+                {errors.consent && <p className="interest-field-error">{errors.consent.message}</p>}
+
+                {/* Form Error Notice */}
+                {error && (
+                  <div className="form-error" role="alert" style={{ margin: 0 }}>
+                    {error}
+                  </div>
+                )}
+              </div>
+
+              <div className="interest-form-footer">
+                <button type="submit" className="interest-submit-btn" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      <span>جارِ تسجيل طلبكِ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>إرسال طلب البرنامج</span>
+                      <ArrowLeft size={18} aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+
+                <div className="interest-trust-badge">
+                  <ShieldCheck size={15} />
+                  <span>خصوصية طبية تامة · بدون أي دفع إلكتروني</span>
                 </div>
               </div>
-            )}
-
-            {/* 2. Full Name Input */}
-            <div className="interest-field-group">
-              <label htmlFor="interest-name-field" className="interest-label-text">
-                الاسم بالكامل
-              </label>
-
-              <div className="interest-input-wrap">
-                <span className="interest-input-icon">
-                  <User size={18} />
-                </span>
-                <input
-                  id="interest-name-field"
-                  {...register('name')}
-                  type="text"
-                  autoComplete="name"
-                  placeholder="مثال: سارة أحمد محمود"
-                  className={`interest-modern-input ${errors.name ? 'has-error' : ''}`}
-                  aria-invalid={!!errors.name}
-                />
-                {nameVal && (
-                  <button
-                    type="button"
-                    className="interest-field-clear"
-                    onClick={() => setValue('name', '')}
-                    title="مسح الاسم"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-              {errors.name && <p className="interest-field-error">{errors.name.message}</p>}
-            </div>
-
-            {/* 3. Phone & WhatsApp Input */}
-            <div className="interest-field-group">
-              <label htmlFor="interest-phone-field" className="interest-label-text">
-                رقم الهاتف والواتساب
-              </label>
-
-              <div className="interest-input-wrap">
-                <span className="interest-input-icon">
-                  <Phone size={18} />
-                </span>
-                <input
-                  id="interest-phone-field"
-                  {...register('phone')}
-                  type="tel"
-                  dir="ltr"
-                  autoComplete="tel"
-                  placeholder="010XXXXXXXX"
-                  className={`interest-modern-input is-tel ${errors.phone ? 'has-error' : ''}`}
-                  aria-invalid={!!errors.phone}
-                />
-                {phoneVal && (
-                  <button
-                    type="button"
-                    className="interest-field-clear"
-                    onClick={() => setValue('phone', '')}
-                    title="مسح الرقم"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-              {errors.phone && <p className="interest-field-error">{errors.phone.message}</p>}
-            </div>
-
-            {/* 4. Interactive Consent Box */}
-            <div
-              className={`interest-consent-box ${consentVal ? 'is-checked' : ''}`}
-              onClick={() => setValue('consent', !consentVal, { shouldValidate: true })}
-              role="checkbox"
-              aria-checked={Boolean(consentVal)}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  setValue('consent', !consentVal, { shouldValidate: true });
-                }
-              }}
-            >
-              <div className="interest-checkbox-indicator">
-                <Check size={13} strokeWidth={3} />
-              </div>
-              <div className="interest-consent-content">
-                <span className="interest-consent-title">
-                  الموافقة على التواصل عبر واتساب لتأكيد تفاصيل ومواعيد البرنامج
-                </span>
-                <span className="interest-consent-sub">
-                  بياناتك مشفرة ومحمية بخصوصية طبية تامة.
-                </span>
-              </div>
-            </div>
-            {errors.consent && <p className="interest-field-error">{errors.consent.message}</p>}
-
-            {/* Form Error Notice */}
-            {error && (
-              <div className="form-error" role="alert" style={{ margin: 0 }}>
-                {error}
-              </div>
-            )}
-
-            {/* 5. Luxury Submit CTA Matching Signature Action Style */}
-            <button
-              type="submit"
-              className="interest-submit-btn"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 size={19} className="animate-spin" />
-                  <span>جارِ تسجيل طلبكِ بالمركز...</span>
-                </>
-              ) : (
-                <>
-                  <span>إرسال طلب البرنامج</span>
-                  <ArrowLeft size={19} aria-hidden="true" />
-                </>
-              )}
-            </button>
-
-            {/* 6. Trust & Transparency Footnote */}
-            <div className="interest-trust-badge">
-              <ShieldCheck size={16} />
-              <span>بياناتكِ مشفرة وبأمان تام • لا توجد أي خطوة دفع إلكتروني (الدفع بالعيادة)</span>
-            </div>
-          </form>
+            </form>
+          </div>
         )}
       </div>
     </Modal>

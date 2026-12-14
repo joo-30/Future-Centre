@@ -4,7 +4,9 @@ import path from 'node:path';
 // ========================================================
 // 1. Update AdminAppointments.tsx
 // ========================================================
-const appointmentsPath = path.resolve('client/src/features/admin/appointments/AdminAppointments.tsx');
+const appointmentsPath = path.resolve(
+  'client/src/features/admin/appointments/AdminAppointments.tsx',
+);
 let appCode = fs.readFileSync(appointmentsPath, 'utf8').replace(/\r\n/g, '\n');
 
 const oldRemindersAndPanel = `      <div className="admin-reminder-action">

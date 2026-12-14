@@ -7,7 +7,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
-const rawImagePath = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
+const rawImagePath =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
 
 async function generateAllSafiaAssets() {
   const browser = await chromium.launch({
@@ -53,7 +54,9 @@ async function generateAllSafiaAssets() {
   </body>
   </html>`);
 
-  await page.waitForFunction(() => window.beforeData !== undefined && window.afterData !== undefined);
+  await page.waitForFunction(
+    () => window.beforeData !== undefined && window.afterData !== undefined,
+  );
   const { beforeData, afterData } = await page.evaluate(() => ({
     beforeData: window.beforeData,
     afterData: window.afterData,

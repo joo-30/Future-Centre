@@ -192,21 +192,18 @@ let seContent = fs.readFileSync(scheduleEditorPath, 'utf8');
 let normSe = seContent.replace(/\r\n/g, '\n');
 
 // Update break default
-normSe = normSe.replace(
-  "{ start: '15:00', end: '15:30' }",
-  "{ start: '15:00', end: '15:45' }"
-);
+normSe = normSe.replace("{ start: '15:00', end: '15:30' }", "{ start: '15:00', end: '15:45' }");
 
 // Update doctor preset message
 normSe = normSe.replace(
   'جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بدون استراحة). اضغطي حفظ لتأكيد التغيير.',
-  'جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بفواصل 45 دقيقة بدون استراحة). اضغطي حفظ لتأكيد التغيير.'
+  'جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بفواصل 45 دقيقة بدون استراحة). اضغطي حفظ لتأكيد التغيير.',
 );
 
 // Update metric label
 normSe = normSe.replace(
   '<div className="metric-label">السعة الاستيعابية أسبوعياً</div>',
-  '<div className="metric-label">السعة الاستيعابية أسبوعياً (فواصل 45 دقيقة)</div>'
+  '<div className="metric-label">السعة الاستيعابية أسبوعياً (فواصل 45 دقيقة)</div>',
 );
 
 fs.writeFileSync(scheduleEditorPath, normSe, 'utf8');

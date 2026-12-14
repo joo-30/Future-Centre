@@ -5,7 +5,7 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 
 async function capture() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop (1440px)
   const pageDesk = await browser.newPage();
   await pageDesk.setViewportSize({ width: 1440, height: 900 });
@@ -26,7 +26,10 @@ async function capture() {
   if (stories) await stories.screenshot({ path: `${artifactDir}/prod_final_stories_1440.png` });
 
   // Full page
-  await pageDesk.screenshot({ path: `${artifactDir}/prod_final_full_page_1440.png`, fullPage: false });
+  await pageDesk.screenshot({
+    path: `${artifactDir}/prod_final_full_page_1440.png`,
+    fullPage: false,
+  });
 
   // 2. Mobile (390px)
   const pageMob = await browser.newPage();
@@ -38,13 +41,15 @@ async function capture() {
   if (heroMob) await heroMob.screenshot({ path: `${artifactDir}/prod_final_hero_390.png` });
 
   const servicesMob = await pageMob.$('.clinic-services');
-  if (servicesMob) await servicesMob.screenshot({ path: `${artifactDir}/prod_final_services_390.png` });
+  if (servicesMob)
+    await servicesMob.screenshot({ path: `${artifactDir}/prod_final_services_390.png` });
 
   const doctorMob = await pageMob.$('.clinic-doctor-profile');
   if (doctorMob) await doctorMob.screenshot({ path: `${artifactDir}/prod_final_doctor_390.png` });
 
   const storiesMob = await pageMob.$('.stories-section');
-  if (storiesMob) await storiesMob.screenshot({ path: `${artifactDir}/prod_final_stories_390.png` });
+  if (storiesMob)
+    await storiesMob.screenshot({ path: `${artifactDir}/prod_final_stories_390.png` });
 
   console.log('All live production screenshots captured successfully!');
   await browser.close();

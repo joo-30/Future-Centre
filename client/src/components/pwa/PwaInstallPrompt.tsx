@@ -27,8 +27,7 @@ export function PwaInstallPrompt() {
     // Check dismissal state (7-day silence if dismissed)
     const lastDismissed = localStorage.getItem('fc_pwa_dismissed_at');
     if (lastDismissed) {
-      const diffDays =
-        (Date.now() - parseInt(lastDismissed, 10)) / (1000 * 60 * 60 * 24);
+      const diffDays = (Date.now() - parseInt(lastDismissed, 10)) / (1000 * 60 * 60 * 24);
       if (diffDays < 7) {
         setDismissed(true);
         return;
@@ -70,11 +69,7 @@ export function PwaInstallPrompt() {
   return (
     <>
       {/* Floating PWA Install Bar */}
-      <aside
-        className="pwa-install-bar"
-        role="region"
-        aria-label="تثبيت تطبيق مركز المستقبل"
-      >
+      <aside className="pwa-install-bar" role="region" aria-label="تثبيت تطبيق مركز المستقبل">
         <div className="pwa-install-content">
           <div className="pwa-app-icon-wrap">
             <img
@@ -96,11 +91,7 @@ export function PwaInstallPrompt() {
         </div>
 
         <div className="pwa-action-group">
-          <button
-            type="button"
-            className="pwa-install-btn"
-            onClick={handleInstallClick}
-          >
+          <button type="button" className="pwa-install-btn" onClick={handleInstallClick}>
             <Download size={15} />
             <span>تثبيت التطبيق</span>
           </button>
@@ -116,11 +107,7 @@ export function PwaInstallPrompt() {
       </aside>
 
       {/* Guide Modal */}
-      <PwaGuideModal
-        isOpen={showModal}
-        isIOS={isIOS}
-        onClose={() => setShowModal(false)}
-      />
+      <PwaGuideModal isOpen={showModal} isIOS={isIOS} onClose={() => setShowModal(false)} />
     </>
   );
 }

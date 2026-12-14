@@ -8,11 +8,12 @@ let authContent = fs.readFileSync(authPagePath, 'utf8');
 // Update react import
 authContent = authContent.replace(
   "import { useEffect, useState } from 'react';",
-  "import { useEffect, useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';"
+  "import { useEffect, useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';",
 );
 
 // Add pageRef and useGSAP
-const searchExport = "export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 'recover' }) {";
+const searchExport =
+  "export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 'recover' }) {";
 const gsapSnippet = `export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 'recover' }) {
   const pageRef = useRef<HTMLElement>(null);
 
@@ -50,7 +51,7 @@ authContent = authContent.replace(searchExport, gsapSnippet);
 // Attach ref to main
 authContent = authContent.replace(
   '<main className="access-page">',
-  '<main ref={pageRef} className="access-page">'
+  '<main ref={pageRef} className="access-page">',
 );
 
 fs.writeFileSync(authPagePath, authContent, 'utf8');
@@ -138,7 +139,7 @@ cssContent = cssContent.replace(
     margin-bottom: 14px !important;
     border-width: 1px !important;
     box-shadow: 0 6px 18px -2px rgba(6, 43, 33, 0.1) !important;
-  }`
+  }`,
 );
 
 fs.writeFileSync(authCssPath, cssContent, 'utf8');

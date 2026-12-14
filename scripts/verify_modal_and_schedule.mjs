@@ -18,12 +18,16 @@ async function main() {
   await page.waitForTimeout(1200);
 
   // Click 'روشتة وبرنامج غذائي'
-  const rxBtn = await page.waitForSelector('button:has-text("روشتة وبرنامج غذائي")', { timeout: 10000 });
+  const rxBtn = await page.waitForSelector('button:has-text("روشتة وبرنامج غذائي")', {
+    timeout: 10000,
+  });
   await rxBtn.click();
   await page.waitForTimeout(800);
 
   // Check if modal container is open
-  const modalContainer = await page.waitForSelector('.prescription-modal-container', { timeout: 10000 });
+  const modalContainer = await page.waitForSelector('.prescription-modal-container', {
+    timeout: 10000,
+  });
   if (modalContainer) {
     console.log('Modal opened successfully!');
     await page.screenshot({ path: `${artifactDir}/prescription_modal_top.png` });

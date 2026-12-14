@@ -1,7 +1,8 @@
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { ArrowLeft, Award, GraduationCap, MapPin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ErrorState, Loading } from '../../components/ui';
+import { HomeSkeleton } from '../../components/Skeleton';
+import { ErrorState } from '../../components/ui';
 import { useCatalog } from '../../hooks/useCatalog';
 import { gsap, useGSAP } from '../../lib/motion';
 import { CareGuideQuiz } from './components/CareGuideQuiz';
@@ -44,21 +45,24 @@ export function Home() {
       motion.add(
         {
           active: '(prefers-reduced-motion: no-preference)',
-          wide: '(min-width: 900px)',
         },
         ({ conditions }) => {
           if (!conditions?.active) return;
 
           const select = gsap.utils.selector(main);
           if (!hash) {
-            gsap.from(select('.clinic-intro-copy > *, .clinic-intro-art'), {
-              y: 18,
-              opacity: 0.55,
-              duration: 0.7,
-              stagger: 0.07,
-              ease: 'power2.out',
-              clearProps: 'opacity,transform',
-            });
+            gsap.fromTo(
+              select('.clinic-intro-copy > *, .clinic-intro-art'),
+              { y: 12, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.6,
+                stagger: 0.06,
+                ease: 'power3.out',
+                clearProps: 'opacity,transform',
+              },
+            );
           }
 
           const groups = [
@@ -79,42 +83,17 @@ export function Home() {
           for (const [section, elements] of groups) {
             const trigger = select(section)[0];
             if (!trigger) continue;
-            gsap.from(trigger.querySelectorAll(elements), {
-              scrollTrigger: { trigger, start: 'top 88%', once: true },
-              immediateRender: false,
-              y: 20,
-              opacity: 0.6,
-              duration: 0.65,
-              stagger: 0.09,
-              ease: 'power2.out',
-              clearProps: 'opacity,transform',
-            });
-          }
-
-          if (conditions.wide) {
-            gsap.to(select('.clinic-intro-art'), {
-              scrollTrigger: {
-                trigger: select('.clinic-intro')[0],
-                start: 'top top',
-                end: 'bottom top',
-                scrub: 0.65,
-              },
-              yPercent: 4,
-              ease: 'none',
-            });
-
             gsap.fromTo(
-              select('.journal-lead-art'),
-              { y: -6 },
+              trigger.querySelectorAll(elements),
+              { y: 12, opacity: 0 },
               {
-                scrollTrigger: {
-                  trigger: select('.journal-section')[0],
-                  start: 'top bottom',
-                  end: 'bottom top',
-                  scrub: 0.65,
-                },
-                y: 6,
-                ease: 'none',
+                scrollTrigger: { trigger, start: 'top 92%', once: true },
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: 0.06,
+                ease: 'power3.out',
+                clearProps: 'opacity,transform',
               },
             );
           }
@@ -122,10 +101,10 @@ export function Home() {
       );
       return () => motion.revert();
     },
-    { scope: mainRef, dependencies: [data, hash], revertOnUpdate: true },
+    { scope: mainRef, dependencies: [Boolean(data), Boolean(hash)], revertOnUpdate: true },
   );
 
-  if (isPending) return <Loading />;
+  if (isPending) return <HomeSkeleton />;
   if (error || !data)
     return (
       <ErrorState message={error?.message || 'حاولي لاحقًا.'} onRetry={() => void refetch()} />
@@ -183,7 +162,10 @@ export function Home() {
         <div className="clinic-doctor-layout">
           <div className="clinic-doctor-copy">
             <header className="clinic-doctor-identity">
-              <span className="clinic-doctor-eyebrow">طبيبتكِ في مركز المستقبل</span>
+              <span className="clinic-doctor-eyebrow">
+                <span className="clinic-doctor-eyebrow-dot" aria-hidden="true" />
+                طبيبتكِ في مركز المستقبل
+              </span>
               <h2 id="doctor-profile-title">د. رنا ياسر الشورى</h2>
               <p>أخصائية التغذية العلاجية والسمنة وتنسيق القوام</p>
             </header>
@@ -196,19 +178,33 @@ export function Home() {
                 </p>
               </div>
               <dl className="clinic-doctor-credentials">
-                <div>
-                  <dt>التأهيل العلمي</dt>
-                  <dd>ماجستير ودكتوراه في التغذية العلاجية</dd>
+                <div className="clinic-doctor-cred-card">
+                  <span className="clinic-doctor-cred-icon" aria-hidden="true">
+                    <GraduationCap size={18} />
+                  </span>
+                  <div className="clinic-doctor-cred-body">
+                    <dt>التأهيل العلمي</dt>
+                    <dd>ماجستير ودكتوراه في التغذية العلاجية</dd>
+                  </div>
                 </div>
-                <div>
-                  <dt>العضوية المهنية</dt>
-                  <dd>
-                    الجمعية المصرية لدراسة السمنة <bdi dir="ltr">(EMASO)</bdi>
-                  </dd>
+                <div className="clinic-doctor-cred-card">
+                  <span className="clinic-doctor-cred-icon" aria-hidden="true">
+                    <Award size={18} />
+                  </span>
+                  <div className="clinic-doctor-cred-body">
+                    <dt>العضوية المهنية</dt>
+                    <dd>
+                      الجمعية المصرية لدراسة{' '}
+                      <span className="clinic-doctor-cred-nowrap">
+                        السمنة <bdi dir="ltr">(EMASO)</bdi>
+                      </span>
+                    </dd>
+                  </div>
                 </div>
               </dl>
-              <Link className="clinic-section-link clinic-doctor-more" to="/about">
-                عن د. رنا والمركز <ArrowLeft size={17} aria-hidden="true" />
+              <Link className="clinic-doctor-more" to="/about">
+                <span>عن د. رنا والمركز</span>
+                <ArrowLeft size={16} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -298,7 +294,6 @@ export function Home() {
       <ArticlesSection articles={data.articles} />
 
       <ClosingSection whatsappNumber={data.clinic.whatsapp} />
-
     </main>
   );
 }

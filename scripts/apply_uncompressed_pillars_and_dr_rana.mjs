@@ -231,7 +231,8 @@ const introCssPath = 'client/src/styles/site/clinic-intro.css';
 let introCss = fs.readFileSync(introCssPath, 'utf8');
 
 // Replace .clinic-intro-index & .clinic-index-item styles
-const oldIndexCssPattern = /\/\* Signature Clinical Index Ribbon[\s\S]*?\.clinic-index-desc\s*\{[\s\S]*?margin-top:\s*2px;\s*\}/;
+const oldIndexCssPattern =
+  /\/\* Signature Clinical Index Ribbon[\s\S]*?\.clinic-index-desc\s*\{[\s\S]*?margin-top:\s*2px;\s*\}/;
 const newIndexCss = `/* Spacious, Breathable Clinical Methodology Pillars (Zero Cramp, Full Luxury) */
 .clinic-intro-index {
   display: grid;
@@ -307,7 +308,8 @@ const newIndexCss = `/* Spacious, Breathable Clinical Methodology Pillars (Zero 
 introCss = introCss.replace(oldIndexCssPattern, newIndexCss);
 
 // Replace Doctor Profile CSS with top-tier master showcase
-const oldDocPattern = /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Luxury Clinical Authority[\s\S]*?\.clinic-doctor-caption span\s*\{[\s\S]*?margin-top:\s*2px;\s*\}/;
+const oldDocPattern =
+  /\/\* ─────────────────────────────────────────────────────────────\s*Doctor Showcase: Luxury Clinical Authority[\s\S]*?\.clinic-doctor-caption span\s*\{[\s\S]*?margin-top:\s*2px;\s*\}/;
 const newDocCss = `/* ─────────────────────────────────────────────────────────────
    Doctor Showcase: Master Clinical Authority (Swiss / Harley St. Aesthetic)
    ───────────────────────────────────────────────────────────── */

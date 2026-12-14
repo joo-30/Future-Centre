@@ -2,7 +2,8 @@ import type { AppointmentPublic } from '@future/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { DatePicker } from '../../../components/forms/DatePicker';
-import { Button, Loading, Modal } from '../../../components/ui';
+import { BookingSlotsSkeleton } from '../../../components/Skeleton';
+import { Button, Modal } from '../../../components/ui';
 import { addDays, api, timeLabel, today } from '../../../lib/api';
 
 export function RescheduleDialog({
@@ -73,7 +74,7 @@ export function RescheduleDialog({
         />
       </label>
       {slots.isPending ? (
-        <Loading />
+        <BookingSlotsSkeleton count={6} />
       ) : slots.error ? (
         <p role="alert" className="field-error">
           {slots.error.message}

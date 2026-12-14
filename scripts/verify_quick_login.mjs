@@ -4,12 +4,12 @@ const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
 
 async function testQuickLogin() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // Test User login
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
-    
+
     // Find the patient button
     const patientBtn = page.locator('.quick-login-btn.role-patient');
     console.log('Patient button visible:', await patientBtn.isVisible());
@@ -22,7 +22,7 @@ async function testQuickLogin() {
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
-    
+
     // Find the admin button
     const adminBtn = page.locator('.quick-login-btn.role-admin');
     console.log('Admin button visible:', await adminBtn.isVisible());

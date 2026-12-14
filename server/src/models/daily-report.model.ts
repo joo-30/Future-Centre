@@ -2,7 +2,8 @@ import type { EndOfDayReport } from '@future/shared';
 import mongoose, { Schema } from 'mongoose';
 import { schemaOptions } from './options.js';
 
-export interface DailyReportRecord extends Omit<EndOfDayReport, 'appointmentsList' | 'unresolvedAppointments'> {
+export interface DailyReportRecord
+  extends Omit<EndOfDayReport, 'appointmentsList' | 'unresolvedAppointments'> {
   _id: mongoose.Types.ObjectId;
   finalizedBy?: mongoose.Types.ObjectId | null;
   finalizedAt?: Date | null;

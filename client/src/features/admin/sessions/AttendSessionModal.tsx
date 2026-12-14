@@ -30,17 +30,14 @@ const PAYMENT_METHODS: {
   { id: 'card', label: 'فيزا / بطاقة', icon: <CreditCard size={16} color="#2563eb" /> },
 ];
 
-export function AttendSessionModal({
-  open,
-  onClose,
-  onSaved,
-  course,
-}: AttendSessionModalProps) {
+export function AttendSessionModal({ open, onClose, onSaved, course }: AttendSessionModalProps) {
   const { user } = useAuth();
   const [date, setDate] = useState(today());
   const [targetArea, setTargetArea] = useState('');
   const [paidAmountStr, setPaidAmountStr] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<
+    'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'
+  >('cash');
   const [notes, setNotes] = useState('');
   const [recordedByName, setRecordedByName] = useState(() => getInitialStaffName(user?.name || ''));
   const [busy, setBusy] = useState(false);
@@ -71,7 +68,9 @@ export function AttendSessionModal({
     if (!course) return;
 
     if (sessionsExhausted) {
-      setError(`تم استهلاك جميع جلسات هذا الكورس (${course.totalSessions} من ${course.totalSessions}). يمكنك تجديد الكورس.`);
+      setError(
+        `تم استهلاك جميع جلسات هذا الكورس (${course.totalSessions} من ${course.totalSessions}). يمكنك تجديد الكورس.`,
+      );
       return;
     }
 
@@ -144,7 +143,8 @@ export function AttendSessionModal({
               fontWeight: 750,
             }}
           >
-            تنبيه: استُهلكت جميع جلسات هذا الكورس ({course.totalSessions} من {course.totalSessions}). استخدمي زر «تجديد كورس» لبدء باقة جديدة أو «سداد قسط» لو فيه متبقي مالي.
+            تنبيه: استُهلكت جميع جلسات هذا الكورس ({course.totalSessions} من {course.totalSessions}
+            ). استخدمي زر «تجديد كورس» لبدء باقة جديدة أو «سداد قسط» لو فيه متبقي مالي.
           </div>
         )}
 
@@ -189,8 +189,14 @@ export function AttendSessionModal({
               paddingTop: '0.45rem',
             }}
           >
-            <span>إجمالي الاتفاق: <strong style={{ color: '#0f172a' }}>{formatPrice(course.finalPrice)}</strong></span>
-            <span>المدفوع سابقاً: <strong style={{ color: '#059669' }}>{formatPrice(course.paidAmount)}</strong></span>
+            <span>
+              إجمالي الاتفاق:{' '}
+              <strong style={{ color: '#0f172a' }}>{formatPrice(course.finalPrice)}</strong>
+            </span>
+            <span>
+              المدفوع سابقاً:{' '}
+              <strong style={{ color: '#059669' }}>{formatPrice(course.paidAmount)}</strong>
+            </span>
             <span style={{ color: course.remainingAmount > 0 ? '#b45309' : '#059669' }}>
               المتبقي حالياً: <strong>{formatPrice(course.remainingAmount)}</strong>
             </span>
@@ -346,19 +352,10 @@ export function AttendSessionModal({
         </div>
 
         <div className="ds-modal-actions-sticky">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ds-btn-outline"
-            disabled={busy}
-          >
+          <button type="button" onClick={onClose} className="ds-btn-outline" disabled={busy}>
             إلغاء
           </button>
-          <button
-            type="submit"
-            className="ds-btn-main"
-            disabled={busy || sessionsExhausted}
-          >
+          <button type="submit" className="ds-btn-main" disabled={busy || sessionsExhausted}>
             {busy
               ? 'جاري التأكيد...'
               : `تأكيد حضور الجلسة ${parsedAmount > 0 ? `وسداد ${formatPrice(parsedAmount)}` : ''}`}

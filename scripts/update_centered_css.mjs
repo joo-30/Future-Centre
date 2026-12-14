@@ -102,7 +102,10 @@ const centeredRules = `
 if (!cssContent.includes('.access-page-centered')) {
   cssContent += centeredRules;
 } else {
-  cssContent = cssContent.replace(/\/\* =+[\s\S]*?\.access-page-centered[\s\S]*?\}\s*\}/, centeredRules.trim());
+  cssContent = cssContent.replace(
+    /\/\* =+[\s\S]*?\.access-page-centered[\s\S]*?\}\s*\}/,
+    centeredRules.trim(),
+  );
 }
 
 fs.writeFileSync(authCssPath, cssContent, 'utf8');

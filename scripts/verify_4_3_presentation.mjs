@@ -20,7 +20,7 @@ async function main() {
         .access-visual .showcase-img {
           object-position: ${pos} !important;
         }
-      `
+      `,
     });
     await page.waitForTimeout(500);
 

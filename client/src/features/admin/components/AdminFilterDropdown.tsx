@@ -159,10 +159,7 @@ export function AdminFilterDropdown({
                 style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}
               >
                 {opt.dotColor && (
-                  <span
-                    className="dropdown-status-dot"
-                    style={{ backgroundColor: opt.dotColor }}
-                  />
+                  <span className="dropdown-status-dot" style={{ backgroundColor: opt.dotColor }} />
                 )}
                 <div className="option-details-wrap">
                   <span className="option-title-text">{opt.label}</span>

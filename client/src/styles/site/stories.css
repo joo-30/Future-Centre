@@ -335,20 +335,28 @@
 
 .transform-card-compact {
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 20px;
+  border: 1.5px solid #dbe5d6;
+  border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 6px 22px rgba(20, 56, 43, 0.05);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
   display: flex;
   flex-direction: column;
 }
 
 .transform-card-compact:hover {
   transform: translateY(-4px);
-  border-color: #10b981;
-  box-shadow: 0 16px 36px rgba(6, 78, 59, 0.12);
+  border-color: #214b36;
+  box-shadow: 0 18px 38px rgba(20, 56, 43, 0.14);
+}
+
+.transform-card-compact:focus-visible {
+  outline: 2.5px solid #14382b;
+  outline-offset: 3px;
 }
 
 .tc-cover-wrap {
@@ -357,7 +365,8 @@
   height: auto;
   position: relative;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2ea;
 }
 
 .tc-cover-img {
@@ -383,6 +392,7 @@
   justify-content: center;
   opacity: 0;
   transition: opacity 0.25s ease;
+  pointer-events: none;
 }
 
 .transform-card-compact:hover .tc-cover-hover-overlay {
@@ -395,39 +405,64 @@
   gap: 8px;
   padding: 8px 18px;
   background: #ffffff;
-  color: #064e3b;
+  color: #14382b;
   font-size: 13px;
   font-weight: 800;
   border-radius: 30px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
   transform: translateY(6px);
-  transition: transform 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    background-color 0.2s ease;
 }
 
 .transform-card-compact:hover .tc-hover-badge {
+  background: #e3eca9;
   transform: translateY(0);
 }
 
 .tc-body {
-  padding: 20px;
+  padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   flex: 1;
   justify-content: space-between;
+}
+
+.tc-body-top,
+.tc-body-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .tc-meta-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+}
+
+.tc-patient-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .tc-patient-name {
-  font-size: 15px;
-  font-weight: 800;
-  color: #064e3b;
+  font:
+    800 15.5px / 1.3 Alex,
+    'Alexandria',
+    sans-serif;
+  color: #15382a;
+}
+
+.tc-patient-age {
+  font-size: 12px;
+  font-weight: 700;
+  color: #546c57;
 }
 
 .tc-duration-pill {
@@ -436,17 +471,19 @@
   gap: 4px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #64748b;
-  background: #f1f5f9;
+  color: #214b36;
+  background: #f0f3eb;
+  border: 1px solid #dbe5d6;
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .tc-title {
   font-size: 15px;
   font-weight: 800;
-  color: #0f172a;
-  line-height: 1.45;
+  color: #15382a;
+  line-height: 1.5;
   margin: 0;
 }
 
@@ -454,10 +491,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  padding: 10px 13px;
+  background: #faf9f4;
+  border: 1px solid #dbe5d6;
+  border-radius: 13px;
+  gap: 8px;
 }
 
 .tc-metric-box {
@@ -468,52 +506,56 @@
 .tc-mb-label {
   font-size: 10.5px;
   font-weight: 600;
-  color: #64748b;
+  color: #546c57;
 }
 
 .tc-mb-val {
   font-size: 14px;
   font-weight: 800;
-  color: #0f172a;
+  color: #15382a;
 }
 
 .tc-metric-box.is-target .tc-mb-val {
-  color: #059669;
+  color: #0d6847;
 }
 
 .tc-metric-arrow {
-  color: #f59e0b;
-  font-weight: 900;
-  font-size: 14px;
+  color: #486242;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .tc-loss-badge {
-  padding: 6px 12px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-  font-size: 14px;
+  padding: 6px 11px;
+  background: #14382b;
+  border: 1px solid #2c4c36;
+  color: #e3eca9;
+  font-size: 13.5px;
   font-weight: 900;
   border-radius: 10px;
+  flex-shrink: 0;
 }
 
 .tc-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eef2ea;
+  gap: 10px;
 }
 
 .tc-program {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: #546c57;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 170px;
+  flex: 1;
+  min-width: 0;
 }
 
 .tc-cta-btn {
@@ -522,15 +564,16 @@
   gap: 4px;
   font-size: 12.5px;
   font-weight: 800;
-  color: #064e3b;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
+  color: #14382b;
+  flex-shrink: 0;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .transform-card-compact:hover .tc-cta-btn {
-  color: #059669;
+  color: #0d6847;
+  transform: translateX(-2px);
 }
 
 .feedback-block {
@@ -541,7 +584,10 @@
 .feedback-heading {
   margin: 0 0 clamp(16px, 2vw, 28px);
   color: #15382a;
-  font: 730 clamp(28px, 3.25vw, 48px) / 1.4 Alex, 'Alexandria', sans-serif;
+  font:
+    730 clamp(28px, 3.25vw, 48px) / 1.4 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .feedback-card {
@@ -608,7 +654,9 @@
   place-items: center;
   border: 1px solid #f8f2d7d9;
   background: linear-gradient(145deg, #fbf5e4, #d4d9b8 85%);
-  box-shadow: 0 20px 44px #0a231d74, inset 0 2px 0 #fff8;
+  box-shadow:
+    0 20px 44px #0a231d74,
+    inset 0 2px 0 #fff8;
   color: #44623d;
   transform: translate(-10%, 9%) rotate(-10deg);
 }
@@ -639,7 +687,9 @@
 .feedback-slide h4 {
   margin: 0 0 12px;
   color: var(--feedback-accent);
-  font: 600 clamp(17px, 1.6vw, 23px) / 1.65 Plex, sans-serif;
+  font:
+    600 clamp(17px, 1.6vw, 23px) / 1.65 Plex,
+    sans-serif;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -648,7 +698,9 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font: 510 clamp(22px, 2.7vw, 40px) / 1.58 Plex, sans-serif;
+  font:
+    510 clamp(22px, 2.7vw, 40px) / 1.58 Plex,
+    sans-serif;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   overflow-wrap: anywhere;
@@ -766,7 +818,10 @@
 
   .feedback-open-message,
   .feedback-navigation button {
-    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease;
   }
 
   .feedback-progress-track span {
@@ -835,7 +890,6 @@
   }
 }
 
-
 /* ==========================================================================
    Clinical Case Deep-Dive Modal (When clicking any Transformation Card)
    ========================================================================== */
@@ -878,7 +932,10 @@
 .cmd-patient-title {
   margin: 0;
   color: #17382b;
-  font: 680 clamp(20px, 2.3vw, 30px) / 1.4 Alex, 'Alexandria', sans-serif;
+  font:
+    680 clamp(20px, 2.3vw, 30px) / 1.4 Alex,
+    'Alexandria',
+    sans-serif;
 }
 
 .cmd-patient-age {
@@ -930,7 +987,10 @@
   background: #fff;
   border-block-end: 1px solid #dbe5d6;
   color: #214b36;
-  font: 650 16px / 1.5 Alex, 'Alexandria', sans-serif;
+  font:
+    650 16px / 1.5 Alex,
+    'Alexandria',
+    sans-serif;
   text-align: center;
 }
 
@@ -957,13 +1017,23 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ==========================================================================
@@ -1005,8 +1075,6 @@
   .transformations-grid {
     grid-template-columns: 1fr;
   }
-
-
 }
 
 .review-modal-backdrop {
@@ -1052,7 +1120,10 @@
 .rmd-title {
   margin: 0;
   color: #17382b;
-  font: 670 clamp(17px, 2vw, 23px) / 1.5 Alex, 'Alexandria', sans-serif;
+  font:
+    670 clamp(17px, 2vw, 23px) / 1.5 Alex,
+    'Alexandria',
+    sans-serif;
   overflow-wrap: anywhere;
 }
 

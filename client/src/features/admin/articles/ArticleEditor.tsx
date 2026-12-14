@@ -1,14 +1,7 @@
 import { resolveArticleImage, type Article } from '@future/shared';
 import { ArticleArtwork } from '../../home/components/ArticlesSection';
 import { ContentPreview } from '../components/ContentPreview';
-import {
-  Check,
-  CheckCircle2,
-  ExternalLink,
-  EyeOff,
-  Globe,
-  Image as ImageIcon,
-} from 'lucide-react';
+import { Check, CheckCircle2, ExternalLink, EyeOff, Globe, Image as ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../components/ui';
 import { adminApi } from '../../../lib/portal-api';
@@ -47,7 +40,9 @@ export function ArticleEditor({ article: a, onSaved }: { article: Article; onSav
   const [error, setError] = useState('');
 
   const isInitialCustom = Boolean(a.image && !PRESET_IMAGES.some((p) => p.id === a.image));
-  const [imageTab, setImageTab] = useState<'preset' | 'custom'>(isInitialCustom ? 'custom' : 'preset');
+  const [imageTab, setImageTab] = useState<'preset' | 'custom'>(
+    isInitialCustom ? 'custom' : 'preset',
+  );
   const [selectedPreset, setSelectedPreset] = useState(
     PRESET_IMAGES.some((p) => p.id === a.image) ? a.image : 'food-editorial.png',
   );
@@ -56,7 +51,8 @@ export function ArticleEditor({ article: a, onSaved }: { article: Article; onSav
   const [slug, setSlug] = useState(a.slug || '');
   const [title, setTitle] = useState(a.title || '');
 
-  const currentImage = imageTab === 'preset' ? selectedPreset : customUrl.trim() || 'food-editorial.png';
+  const currentImage =
+    imageTab === 'preset' ? selectedPreset : customUrl.trim() || 'food-editorial.png';
 
   function onTitleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;

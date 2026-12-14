@@ -597,7 +597,9 @@ dialog.modal.modal-subscription,
 .sub-program-card.is-selected {
   border-color: #063e32;
   background: #f0fdf4;
-  box-shadow: 0 0 0 1px #063e32, 0 3px 10px rgba(6, 62, 50, 0.08);
+  box-shadow:
+    0 0 0 1px #063e32,
+    0 3px 10px rgba(6, 62, 50, 0.08);
 }
 
 .sub-program-top {

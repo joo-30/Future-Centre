@@ -1,4 +1,10 @@
-import { arabicDigits, bookingSchema, dateSchema, normalizePhone, rescheduleSchema } from '@future/shared';
+import {
+  arabicDigits,
+  bookingSchema,
+  dateSchema,
+  normalizePhone,
+  rescheduleSchema,
+} from '@future/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error.js';
@@ -28,7 +34,10 @@ router.post('/appointments', bookingLimiter, async (req, res) => {
 
 function cleanReferenceCandidates(input: string): string[] {
   const ascii = arabicDigits(input.trim());
-  const noSymbols = ascii.replace(/^[#№#\s]+/, '').trim().toUpperCase();
+  const noSymbols = ascii
+    .replace(/^[#№#\s]+/, '')
+    .trim()
+    .toUpperCase();
   const compact = noSymbols.replace(/\s+/g, '');
 
   const set = new Set<string>();
@@ -73,7 +82,11 @@ router.post('/appointments/lookup', bookingLimiter, async (req, res) => {
 
   if (queryInput) {
     const asciiQuery = arabicDigits(queryInput).replace(/[\s()\-]/g, '');
-    if (/^(\+?20|0020)?01[0125]\d{8}$/.test(asciiQuery) || /^01\d{9}$/.test(asciiQuery) || /^\d{10,14}$/.test(asciiQuery)) {
+    if (
+      /^(\+?20|0020)?01[0125]\d{8}$/.test(asciiQuery) ||
+      /^01\d{9}$/.test(asciiQuery) ||
+      /^\d{10,14}$/.test(asciiQuery)
+    ) {
       try {
         cleanPhone = normalizePhone(asciiQuery);
       } catch {
@@ -120,11 +133,12 @@ router.post('/appointments/lookup', bookingLimiter, async (req, res) => {
     .lean();
 
   if (!appointment) {
-    const errorMsg = cleanPhone && candidates.length === 0
-      ? 'لم نتمكن من العثور على أي حجز مسجل برقم الهاتف المدخل. يرجى التأكد من كتابة الرقم بشكل صحيح.'
-      : candidates.length > 0 && !cleanPhone
-        ? 'لم نتمكن من العثور على حجز يطابق هذا الكود. يرجى التأكد من رقم الحجز.'
-        : 'لم نتمكن من العثور على حجز يطابق البيانات المدخلة. يرجى التأكد والمحاولة مجدداً.';
+    const errorMsg =
+      cleanPhone && candidates.length === 0
+        ? 'لم نتمكن من العثور على أي حجز مسجل برقم الهاتف المدخل. يرجى التأكد من كتابة الرقم بشكل صحيح.'
+        : candidates.length > 0 && !cleanPhone
+          ? 'لم نتمكن من العثور على حجز يطابق هذا الكود. يرجى التأكد من رقم الحجز.'
+          : 'لم نتمكن من العثور على حجز يطابق البيانات المدخلة. يرجى التأكد والمحاولة مجدداً.';
 
     throw new ApiError(404, 'NOT_FOUND', errorMsg);
   }

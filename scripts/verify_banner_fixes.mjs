@@ -2,11 +2,12 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function verifyUpdates() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop Homepage - Stories CTA & Footer
   const page = await browser.newPage();
   await page.setViewportSize({ width: 1440, height: 900 });

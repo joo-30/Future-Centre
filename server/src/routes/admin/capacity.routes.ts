@@ -16,7 +16,7 @@ router.get('/capacity', async (req, res) => {
 
   const dailyLimit = clinic?.dailyLimit || {
     enabled: true,
-    maxPatients: 12,
+    maxPatients: 20,
     weekdayLimits: {},
     closedMessage:
       'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.',
@@ -47,7 +47,11 @@ router.get('/capacity', async (req, res) => {
 
   // Today stats
   const todayWeekday = now.weekday;
-  const todayLimit = dateOverridesObj[todayStr] || weekdayLimitsObj[String(todayWeekday)] || dailyLimit.maxPatients || 12;
+  const todayLimit =
+    dateOverridesObj[todayStr] ||
+    weekdayLimitsObj[String(todayWeekday)] ||
+    dailyLimit.maxPatients ||
+    20;
   const todayBooked = await Appointment.countDocuments({
     date: todayStr,
     status: { $in: ['pending', 'confirmed', 'completed'] },
@@ -98,7 +102,8 @@ router.get('/capacity', async (req, res) => {
     const w = d.weekday;
     const hours = clinic?.hours?.find((h) => h.weekday === w);
     const isOpen = Boolean(hours?.open);
-    const dayLimit = dateOverridesObj[dStr] || weekdayLimitsObj[String(w)] || dailyLimit.maxPatients || 12;
+    const dayLimit =
+      dateOverridesObj[dStr] || weekdayLimitsObj[String(w)] || dailyLimit.maxPatients || 20;
     const booked = bookedMap.get(dStr) || 0;
 
     upcomingDays.push({
@@ -125,7 +130,8 @@ router.get('/capacity', async (req, res) => {
       const tw = targetDt.weekday;
       const hours = clinic?.hours?.find((h) => h.weekday === tw);
       const isOpen = Boolean(hours?.open);
-      const dayLimit = dateOverridesObj[tStr] || weekdayLimitsObj[String(tw)] || dailyLimit.maxPatients || 12;
+      const dayLimit =
+        dateOverridesObj[tStr] || weekdayLimitsObj[String(tw)] || dailyLimit.maxPatients || 20;
 
       const booked = await Appointment.countDocuments({
         date: tStr,
@@ -193,7 +199,7 @@ router.put('/capacity', async (req, res) => {
       ? Number(slotIntervalMinutes)
       : existingInterval;
 
-  const validMax = Math.max(1, Math.min(100, Number(maxPatients) || 12));
+  const validMax = Math.max(1, Math.min(100, Number(maxPatients) || 20));
   const validLimits: Record<string, number> = {};
   if (weekdayLimits && typeof weekdayLimits === 'object') {
     for (const [k, v] of Object.entries(weekdayLimits)) {
@@ -231,7 +237,7 @@ router.put('/capacity', async (req, res) => {
   await Clinic.updateOne(
     { key: 'main' },
     { $set: { dailyLimit: updateData }, $inc: { revision: 1 } },
-    { upsert: true }
+    { upsert: true },
   );
 
   await Audit.create({

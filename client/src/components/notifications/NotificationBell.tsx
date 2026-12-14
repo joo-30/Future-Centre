@@ -59,11 +59,21 @@ function getNotificationIcon(type: NotificationPublic['type']) {
   }
 }
 
-export function NotificationBell({ className = '' }: { className?: string }) {
+export function NotificationBell({
+  className = '',
+  onOpenChange,
+}: {
+  className?: string;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
   const [permissionState, setPermissionState] = useState<NotificationPermission>('default');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isNotificationSoundEnabled());
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -135,17 +145,19 @@ export function NotificationBell({ className = '' }: { className?: string }) {
         const latest = notifications[0];
         if (latest && !latest.read) {
           if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-            navigator.serviceWorker.ready.then((reg) => {
-              reg.showNotification(latest.title, {
-                body: latest.body,
-                icon: '/icons/pwa-192x192.png',
-                badge: '/icons/pwa-192x192.png',
-                tag: latest.id,
-                dir: 'rtl',
-                lang: 'ar',
-                data: { url: latest.link || '/account' },
-              });
-            }).catch((err) => console.warn('[Notification] SW showNotification error:', err));
+            navigator.serviceWorker.ready
+              .then((reg) => {
+                reg.showNotification(latest.title, {
+                  body: latest.body,
+                  icon: '/icons/pwa-192x192.png',
+                  badge: '/icons/pwa-192x192.png',
+                  tag: latest.id,
+                  dir: 'rtl',
+                  lang: 'ar',
+                  data: { url: latest.link || '/account' },
+                });
+              })
+              .catch((err) => console.warn('[Notification] SW showNotification error:', err));
           } else {
             try {
               new Notification(latest.title, {
@@ -255,9 +267,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
       >
         <Bell size={19} strokeWidth={2.2} />
         {unreadCount > 0 && (
-          <span className="notif-badge">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
+          <span className="notif-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
         )}
       </button>
 
@@ -267,7 +277,9 @@ export function NotificationBell({ className = '' }: { className?: string }) {
           {/* Header */}
           <div className="notif-popover-header">
             <div className="notif-popover-title-row">
-              <span className="notif-title-icon"><Bell size={18} /></span>
+              <span className="notif-title-icon">
+                <Bell size={18} />
+              </span>
               <strong className="notif-popover-title">الإشعارات والتنبيهات</strong>
               {unreadCount > 0 && (
                 <span className="notif-unread-count-pill">{unreadCount} جديد</span>
@@ -279,7 +291,11 @@ export function NotificationBell({ className = '' }: { className?: string }) {
                 type="button"
                 className={`notif-sound-btn ${soundEnabled ? 'is-enabled' : 'is-muted'}`}
                 onClick={handleToggleSound}
-                title={soundEnabled ? 'صوت التنبيهات مفعّل (اضغطي للاختبار أو الكتم)' : 'صوت التنبيهات مكتوم (اضغطي للتفعيل)'}
+                title={
+                  soundEnabled
+                    ? 'صوت التنبيهات مفعّل (اضغطي للاختبار أو الكتم)'
+                    : 'صوت التنبيهات مكتوم (اضغطي للتفعيل)'
+                }
                 aria-label="التحكم في صوت التنبيهات"
               >
                 {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -312,13 +328,11 @@ export function NotificationBell({ className = '' }: { className?: string }) {
             <div className="notif-perm-banner">
               <div className="notif-perm-content">
                 <Volume2 size={16} className="notif-perm-icon" />
-                <span>فعّلي إشعارات الهاتف لتصلكِ تنبيهات د. رنا في ستارة الموبايل حتى عند قفل الشاشة</span>
+                <span>
+                  فعّلي إشعارات الهاتف لتصلكِ تنبيهات د. رنا في ستارة الموبايل حتى عند قفل الشاشة
+                </span>
               </div>
-              <button
-                type="button"
-                className="notif-perm-btn"
-                onClick={handleRequestPermission}
-              >
+              <button type="button" className="notif-perm-btn" onClick={handleRequestPermission}>
                 تفعيل الإشعارات الآن 🔔
               </button>
             </div>
@@ -369,9 +383,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="notif-item-icon-col">
-                    {getNotificationIcon(n.type)}
-                  </div>
+                  <div className="notif-item-icon-col">{getNotificationIcon(n.type)}</div>
                   <div className="notif-item-body">
                     <div className="notif-item-top">
                       <strong className="notif-item-title">{n.title}</strong>

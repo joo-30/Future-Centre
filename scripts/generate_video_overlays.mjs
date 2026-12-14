@@ -214,7 +214,7 @@ async function generateOverlays() {
           </div>
           <p class="bottom-sub">${s.sub}</p>
           <div class="pills-row">
-            ${s.features.map(f => `<span class="feature-pill">✓ ${f}</span>`).join('')}
+            ${s.features.map((f) => `<span class="feature-pill">✓ ${f}</span>`).join('')}
           </div>
         </div>
       </body>

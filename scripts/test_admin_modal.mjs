@@ -9,7 +9,9 @@ async function testAdminModal() {
 
   // 1. Mobile 390px
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('http://127.0.0.1:5176/login?next=%2Fadmin%2Fstories', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:5176/login?next=%2Fadmin%2Fstories', {
+    waitUntil: 'networkidle',
+  });
 
   // Click the quick login button for Admin
   await page.click('button.role-admin');
@@ -22,11 +24,15 @@ async function testAdminModal() {
   console.log('After login URL:', page.url());
 
   // Wait for stories page
-  await page.waitForSelector('.btn-story-action, .btn-primary-action', { timeout: 8000 }).catch(() => {});
+  await page
+    .waitForSelector('.btn-story-action, .btn-primary-action', { timeout: 8000 })
+    .catch(() => {});
 
   // Click edit button on first story
   const clicked = await page.evaluate(() => {
-    const editBtn = document.querySelector('.btn-story-action.is-outline') || Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('تعديل'));
+    const editBtn =
+      document.querySelector('.btn-story-action.is-outline') ||
+      Array.from(document.querySelectorAll('button')).find((b) => b.innerText.includes('تعديل'));
     if (editBtn) {
       editBtn.click();
       return true;
@@ -41,7 +47,7 @@ async function testAdminModal() {
   const modal = await page.$('dialog.modal, .modal, dialog');
   if (modal) {
     await modal.screenshot({
-      path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_admin_modal_mobile_390.png'
+      path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_admin_modal_mobile_390.png',
     });
     console.log('Saved verify_admin_modal_mobile_390.png');
   } else {
@@ -54,7 +60,7 @@ async function testAdminModal() {
   const modalTablet = await page.$('dialog.modal, .modal, dialog');
   if (modalTablet) {
     await modalTablet.screenshot({
-      path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_admin_modal_tablet_768.png'
+      path: 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/verify_admin_modal_tablet_768.png',
     });
     console.log('Saved verify_admin_modal_tablet_768.png');
   }

@@ -20,7 +20,7 @@ import path from 'path';
   // Insert it after const [isCompleted, setIsCompleted] = useState(false);
   content = content.replace(
     'const [isCompleted, setIsCompleted] = useState(false);',
-    `const [isCompleted, setIsCompleted] = useState(false);\n\n${effectBlock}`
+    `const [isCompleted, setIsCompleted] = useState(false);\n\n${effectBlock}`,
   );
   fs.writeFileSync(p, content, 'utf8');
   console.log('Fixed CareGuideQuiz.tsx');
@@ -39,7 +39,7 @@ import path from 'path';
     // Put gsapBlock after `const stories = storiesQuery.data?.stories || [];`
     content = content.replace(
       'const stories = storiesQuery.data?.stories || [];',
-      `const stories = storiesQuery.data?.stories || [];\n\n${gsapBlock}`
+      `const stories = storiesQuery.data?.stories || [];\n\n${gsapBlock}`,
     );
     fs.writeFileSync(p, content, 'utf8');
     console.log('Fixed SuccessStoriesSection.tsx');
@@ -57,7 +57,7 @@ import path from 'path';
     content = content.slice(0, gsapStart) + content.slice(gsapEnd + 4);
     content = content.replace(
       'const [interest, setInterest] = useState<Service | null>(null);',
-      `const [interest, setInterest] = useState<Service | null>(null);\n\n${gsapBlock}`
+      `const [interest, setInterest] = useState<Service | null>(null);\n\n${gsapBlock}`,
     );
     fs.writeFileSync(p, content, 'utf8');
     console.log('Fixed Programs.tsx');
@@ -75,7 +75,7 @@ import path from 'path';
     content = content.slice(0, gsapStart) + content.slice(gsapEnd + 4);
     content = content.replace(
       'const { data, isPending, error, refetch } = useCatalog();',
-      `const { data, isPending, error, refetch } = useCatalog();\n\n${gsapBlock}`
+      `const { data, isPending, error, refetch } = useCatalog();\n\n${gsapBlock}`,
     );
     fs.writeFileSync(p, content, 'utf8');
     console.log('Fixed Contact.tsx');

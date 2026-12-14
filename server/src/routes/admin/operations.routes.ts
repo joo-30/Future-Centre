@@ -7,8 +7,10 @@ import {
   endDoctorShift,
   getDoctorShift,
   getOrCreateDoctorShift,
+  openClinicDay,
   pauseDoctorShift,
   publicDoctorShift,
+  resetDoctorShift,
   resumeDoctorShift,
   startDoctorShift,
 } from '../../services/operations/doctor-shift.service.js';
@@ -36,17 +38,23 @@ router.get('/operations/doctor-shift', async (req, res) => {
   res.json({ shift: publicDoctorShift(shift) });
 });
 
+router.post('/operations/doctor-shift/open-day', async (req, res) => {
+  const schema = z.object({
+    date: dateSchema.default(() => getCairoToday()),
+    doctorName: z.string().trim().max(100).optional(),
+  });
+  const body = schema.parse(req.body || {});
+  const shift = await openClinicDay(body.date, req.authUser?._id, body.doctorName);
+  res.json({ ok: true, shift });
+});
+
 router.post('/operations/doctor-shift/start', async (req, res) => {
   const schema = z.object({
     date: dateSchema.default(() => getCairoToday()),
     doctorName: z.string().trim().max(100).optional(),
   });
   const body = schema.parse(req.body || {});
-  const shift = await startDoctorShift(
-    body.date,
-    req.authUser?._id,
-    body.doctorName,
-  );
+  const shift = await startDoctorShift(body.date, req.authUser?._id, body.doctorName);
   res.json({ ok: true, shift });
 });
 
@@ -66,12 +74,7 @@ router.post('/operations/doctor-shift/pause', async (req, res) => {
     notes: z.string().trim().max(300).default(''),
   });
   const body = schema.parse(req.body);
-  const shift = await pauseDoctorShift(
-    body.date,
-    body.reason,
-    body.notes,
-    req.authUser?._id,
-  );
+  const shift = await pauseDoctorShift(body.date, body.reason, body.notes, req.authUser?._id);
   res.json({ ok: true, shift });
 });
 
@@ -81,6 +84,15 @@ router.post('/operations/doctor-shift/resume', async (req, res) => {
   });
   const body = schema.parse(req.body || {});
   const shift = await resumeDoctorShift(body.date, req.authUser?._id);
+  res.json({ ok: true, shift });
+});
+
+router.post('/operations/doctor-shift/reset', async (req, res) => {
+  const schema = z.object({
+    date: dateSchema.default(() => getCairoToday()),
+  });
+  const body = schema.parse(req.body || {});
+  const shift = await resetDoctorShift(body.date, req.authUser?._id);
   res.json({ ok: true, shift });
 });
 
@@ -110,4 +122,3 @@ router.get('/operations/waiting-predictions', async (req, res) => {
     predictions: Array.from(predictionsMap.values()),
   });
 });
-

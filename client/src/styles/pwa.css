@@ -126,9 +126,9 @@
 /* 5. Floating Bottom Bar (Default on both mobile & desktop) */
 .pwa-install-bar {
   position: fixed;
-  bottom: 1.25rem;
-  left: 1.25rem;
-  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  left: calc(1.25rem + env(safe-area-inset-left));
+  right: calc(1.25rem + env(safe-area-inset-right));
   max-width: 540px;
   margin: 0 auto;
   z-index: 999;

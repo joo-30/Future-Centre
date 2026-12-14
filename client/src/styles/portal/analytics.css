@@ -66,9 +66,18 @@
 }
 
 @keyframes live-pulse-anim {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-  50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
 }
 
 .analytics-date-tag {
@@ -196,7 +205,10 @@
     0 0 0 3px rgba(16, 185, 129, 0.14),
     0 4px 12px rgba(6, 78, 59, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
   white-space: nowrap;
 }
 
@@ -226,7 +238,9 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s ease;
 }
 
 .kpi-card:hover {
@@ -583,7 +597,9 @@
 }
 
 .donut-slice-path {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
   cursor: pointer;
 }
 
@@ -746,10 +762,18 @@
   transition: flex 0.3s ease;
 }
 
-.bar-segment.is-completed { background: #10b981; }
-.bar-segment.is-confirmed { background: #3b82f6; }
-.bar-segment.is-pending { background: #f59e0b; }
-.bar-segment.is-noshow { background: #ef4444; }
+.bar-segment.is-completed {
+  background: #10b981;
+}
+.bar-segment.is-confirmed {
+  background: #3b82f6;
+}
+.bar-segment.is-pending {
+  background: #f59e0b;
+}
+.bar-segment.is-noshow {
+  background: #ef4444;
+}
 
 .funnel-stats-grid {
   display: grid;
@@ -764,10 +788,18 @@
   flex-direction: column;
 }
 
-.funnel-stat-box.is-green { background: #f0fdf4; }
-.funnel-stat-box.is-blue { background: #eff6ff; }
-.funnel-stat-box.is-amber { background: #fffbeb; }
-.funnel-stat-box.is-red { background: #fef2f2; }
+.funnel-stat-box.is-green {
+  background: #f0fdf4;
+}
+.funnel-stat-box.is-blue {
+  background: #eff6ff;
+}
+.funnel-stat-box.is-amber {
+  background: #fffbeb;
+}
+.funnel-stat-box.is-red {
+  background: #fef2f2;
+}
 
 .stat-num {
   font-size: 16px;

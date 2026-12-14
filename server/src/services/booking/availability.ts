@@ -69,7 +69,7 @@ async function buildTurnSlots(params: {
       capacity: 1,
     };
   });
-  return { slots, bookedCount, pace };
+  return { slots, bookedCount, pace, grid, taken };
 }
 
 async function buildUnifiedSlots(params: {
@@ -190,7 +190,6 @@ async function buildUnifiedSlots(params: {
 
   return { slots, bookedCount: activeBookedCount };
 }
-
 
 function dailyCapacityFor(
   clinic: ClinicDoc,
@@ -347,7 +346,10 @@ export async function availability(
   };
 }
 
-export async function adminManualAvailability(serviceId: string, date: string): Promise<Availability> {
+export async function adminManualAvailability(
+  serviceId: string,
+  date: string,
+): Promise<Availability> {
   await expirePending();
   const [clinic, service] = await Promise.all([
     Clinic.findOne({ key: 'main' }).lean(),
@@ -369,12 +371,40 @@ export async function adminManualAvailability(serviceId: string, date: string): 
   const closedMessage = 'اليوم عطلة أسبوعية (متاح للتسجيل الإداري عند اللزوم).';
 
   if (isTurnMode(clinic)) {
-    const { slots, bookedCount, pace } = await buildTurnSlots({
+    const { slots, bookedCount, pace, grid } = await buildTurnSlots({
       clinic,
       date,
       allowPast: false,
       allowClosedDay: !hours?.open,
     });
+    const dailyCapacity = dailyCapacityFor(clinic, date, bookedCount);
+    const hasOpenGridTurn = slots.some((s) => s.available);
+
+    if (dailyCapacity?.isFull || !hasOpenGridTurn) {
+      const latestTurnDoc = await Appointment.findOne({
+        date,
+        status: { $in: ['pending', 'confirmed', 'completed'] },
+        turnNumber: { $ne: null },
+      })
+        .sort({ turnNumber: -1 })
+        .select('turnNumber')
+        .lean();
+      const nextTurnNum = Math.max(grid.length, bookedCount, latestTurnDoc?.turnNumber || 0) + 1;
+      const activeHours = hours?.open ? hours : clinic.hours.find((h) => h.open);
+      const anchorTime = activeHours?.end || '21:00';
+
+      slots.push({
+        time: anchorTime,
+        endTime: anchorTime,
+        turnNumber: nextTurnNum,
+        available: true,
+        reason: 'available',
+        bookedCount: 0,
+        capacity: 1,
+        isExtraTurn: true,
+      });
+    }
+
     return {
       date,
       serviceId,
@@ -385,7 +415,7 @@ export async function adminManualAvailability(serviceId: string, date: string): 
       mode: 'turns',
       turnPaceMinutes: pace,
       message: hours?.open ? 'اختر دور المريض.' : closedMessage,
-      dailyCapacity: dailyCapacityFor(clinic, date, bookedCount),
+      dailyCapacity,
     };
   }
 
@@ -395,11 +425,7 @@ export async function adminManualAvailability(serviceId: string, date: string): 
     : openHours
       ? minutes(openHours.start)
       : 13 * 60;
-  const dayEndMin = hours?.open
-    ? minutes(hours.end)
-    : openHours
-      ? minutes(openHours.end)
-      : 20 * 60;
+  const dayEndMin = hours?.open ? minutes(hours.end) : openHours ? minutes(openHours.end) : 20 * 60;
 
   const { slots, bookedCount: dailyBookedCount } = await buildUnifiedSlots({
     clinic,

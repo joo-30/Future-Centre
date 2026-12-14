@@ -1,23 +1,9 @@
 import type { Subscription } from '@future/shared';
-import {
-  Bell,
-  Calendar,
-  FolderHeart,
-  Leaf,
-  Pencil,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
+import { Bell, Calendar, FolderHeart, Leaf, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
-import {
-  addDays,
-  dateLabel,
-  formatPrice,
-  today,
-  whatsappUrl,
-} from '../../../lib/api';
+import { addDays, dateLabel, formatPrice, today, whatsappUrl } from '../../../lib/api';
 
 export type SubFilterType = 'all' | 'expiring' | 'active' | 'completed';
 
@@ -43,7 +29,7 @@ export function RenewalRadarSection({
   const expiringSubscriptions = useMemo(() => {
     return subscriptions.filter((s) => {
       if (s.status !== 'active') return false;
-      const isSessionsUrgent = (s.sessionsTotal - s.sessionsUsed) <= 1;
+      const isSessionsUrgent = s.sessionsTotal - s.sessionsUsed <= 1;
       const isDateUrgent = Boolean(s.endDate && s.endDate <= in5Days);
       return isSessionsUrgent || isDateUrgent;
     });
@@ -52,12 +38,16 @@ export function RenewalRadarSection({
   const filteredSubscriptions = useMemo(() => {
     if (subFilter === 'expiring') return expiringSubscriptions;
     if (subFilter === 'active') return subscriptions.filter((s) => s.status === 'active');
-    if (subFilter === 'completed') return subscriptions.filter((s) => s.status === 'completed' || s.status === 'cancelled');
+    if (subFilter === 'completed')
+      return subscriptions.filter((s) => s.status === 'completed' || s.status === 'cancelled');
     return subscriptions;
   }, [subscriptions, expiringSubscriptions, subFilter]);
 
   return (
-    <div className="renewal-radar-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+    <div
+      className="renewal-radar-wrapper"
+      style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}
+    >
       {/* 1. Smart Subscription Renewal Radar Alert Banner */}
       {expiringSubscriptions.length > 0 && (
         <div className="renewal-radar-banner">
@@ -66,9 +56,13 @@ export function RenewalRadarSection({
               <Bell size={20} />
             </div>
             <div className="renewal-radar-banner-text">
-              <strong>رادار تجديد الاشتراكات الذكي ({expiringSubscriptions.length} حالات تقترب من الانتهاء)</strong>
+              <strong>
+                رادار تجديد الاشتراكات الذكي ({expiringSubscriptions.length} حالات تقترب من
+                الانتهاء)
+              </strong>
               <p>
-                مرضى قارب رصيد جلساتهم على الانتهاء أو ستنتهي باقاتهم خلال 5 أيام. تابعي معهم فوراً عبر واتساب لتجديد الكورس بدون انقطاع.
+                مرضى قارب رصيد جلساتهم على الانتهاء أو ستنتهي باقاتهم خلال 5 أيام. تابعي معهم فوراً
+                عبر واتساب لتجديد الكورس بدون انقطاع.
               </p>
             </div>
           </div>
@@ -108,7 +102,8 @@ export function RenewalRadarSection({
           {
             id: 'completed',
             label: 'منتهية وملغية',
-            count: subscriptions.filter((s) => s.status === 'completed' || s.status === 'cancelled').length,
+            count: subscriptions.filter((s) => s.status === 'completed' || s.status === 'cancelled')
+              .length,
           },
         ].map((pill) => {
           const isActive = subFilter === pill.id;
@@ -134,10 +129,10 @@ export function RenewalRadarSection({
           {subFilter === 'all'
             ? `عرض كافة الاشتراكات المسجلة بالمركز (${filteredSubscriptions.length})`
             : subFilter === 'expiring'
-            ? `تصفية رادار التجديد الذكي (${filteredSubscriptions.length} بحاجة لمتابعة التجديد)`
-            : subFilter === 'active'
-            ? `الاشتراكات السارية حالياً والمستمرة (${filteredSubscriptions.length})`
-            : `الاشتراكات المنتهية والملغية (${filteredSubscriptions.length})`}
+              ? `تصفية رادار التجديد الذكي (${filteredSubscriptions.length} بحاجة لمتابعة التجديد)`
+              : subFilter === 'active'
+                ? `الاشتراكات السارية حالياً والمستمرة (${filteredSubscriptions.length})`
+                : `الاشتراكات المنتهية والملغية (${filteredSubscriptions.length})`}
         </span>
         {subFilter !== 'all' && (
           <button
@@ -152,7 +147,15 @@ export function RenewalRadarSection({
 
       {/* 3. Empty State */}
       {!filteredSubscriptions.length && (
-        <div style={{ padding: '36px 16px', textAlign: 'center', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+        <div
+          style={{
+            padding: '36px 16px',
+            textAlign: 'center',
+            background: '#f8fafc',
+            borderRadius: '12px',
+            border: '1px dashed #cbd5e1',
+          }}
+        >
           <p style={{ margin: 0, fontWeight: 700, color: '#64748b', fontSize: '13.5px' }}>
             {subFilter === 'expiring'
               ? 'ممتاز! لا توجد اشتراكات قاربت على الانتهاء حالياً.'
@@ -167,7 +170,11 @@ export function RenewalRadarSection({
           const isExpiring = expiringSubscriptions.some((item) => item.id === s.id);
           const remaining = Math.max(0, s.sessionsTotal - s.sessionsUsed);
           const daysLeft = s.endDate
-            ? Math.ceil((new Date(s.endDate + 'T00:00:00').getTime() - new Date(today() + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24))
+            ? Math.ceil(
+                (new Date(s.endDate + 'T00:00:00').getTime() -
+                  new Date(today() + 'T00:00:00').getTime()) /
+                  (1000 * 60 * 60 * 24),
+              )
             : 99;
 
           return (
@@ -188,7 +195,9 @@ export function RenewalRadarSection({
                     <div className="request-patient-subtags">
                       <span className="request-date-tag">
                         <Calendar size={11} />
-                        <span>{dateLabel(s.startDate)} — {dateLabel(s.endDate)}</span>
+                        <span>
+                          {dateLabel(s.startDate)} — {dateLabel(s.endDate)}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -201,17 +210,25 @@ export function RenewalRadarSection({
                 <div className="radar-urgency-strip">
                   <div className="radar-urgency-pill is-warning">
                     {remaining <= 0 ? (
-                      <span className="radar-urgency-pill is-empty">⚠️ استهلك المريض كل الجلسات ({s.sessionsUsed}/{s.sessionsTotal})</span>
+                      <span className="radar-urgency-pill is-empty">
+                        ⚠️ استهلك المريض كل الجلسات ({s.sessionsUsed}/{s.sessionsTotal})
+                      </span>
                     ) : remaining === 1 ? (
-                      <span className="radar-urgency-pill is-warning">⚡ متبقي جلسة أخيرة واحدة فقط</span>
+                      <span className="radar-urgency-pill is-warning">
+                        ⚡ متبقي جلسة أخيرة واحدة فقط
+                      </span>
                     ) : (
                       <span>متبقي {remaining} جلسات</span>
                     )}
                     <span style={{ color: '#cbd5e1' }}>•</span>
                     {daysLeft <= 0 ? (
-                      <span className="radar-urgency-pill is-expired">⏳ انتهت الصلاحية ({dateLabel(s.endDate)})</span>
+                      <span className="radar-urgency-pill is-expired">
+                        ⏳ انتهت الصلاحية ({dateLabel(s.endDate)})
+                      </span>
                     ) : daysLeft <= 5 ? (
-                      <span className="radar-urgency-pill is-days">⏳ تنتهي الصلاحية خلال {daysLeft} أيام</span>
+                      <span className="radar-urgency-pill is-days">
+                        ⏳ تنتهي الصلاحية خلال {daysLeft} أيام
+                      </span>
                     ) : null}
                   </div>
                 </div>
@@ -246,7 +263,7 @@ export function RenewalRadarSection({
                     <a
                       href={whatsappUrl(
                         s.phone || '',
-                        `أهلاً بكِ أستاذة ${s.name} في مركز المستقبل للتغذية العلاجية د. رنا الشوري 🌿 نود تذكيركِ بأنه ${remaining === 1 ? 'متبقي لكِ جلسة واحدة' : remaining === 0 ? 'اكتملت جلساتكِ' : `متبقي لكِ ${remaining} جلسات`} في اشتراككِ الحالي (${s.programTitle}). هل ترغبين بتجديد الباقة لتثبيت مواعيدكِ القادمة؟ يسعدنا دائماً استمرار رحلتكِ الصحية معنا.`
+                        `أهلاً بكِ أستاذة ${s.name} في مركز المستقبل للتغذية العلاجية د. رنا الشوري 🌿 نود تذكيركِ بأنه ${remaining === 1 ? 'متبقي لكِ جلسة واحدة' : remaining === 0 ? 'اكتملت جلساتكِ' : `متبقي لكِ ${remaining} جلسات`} في اشتراككِ الحالي (${s.programTitle}). هل ترغبين بتجديد الباقة لتثبيت مواعيدكِ القادمة؟ يسعدنا دائماً استمرار رحلتكِ الصحية معنا.`,
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -284,11 +301,7 @@ export function RenewalRadarSection({
                     <span>الملف الطبي</span>
                   </button>
 
-                  <button
-                    type="button"
-                    className="btn-sub-card-outline"
-                    onClick={() => onEdit(s)}
-                  >
+                  <button type="button" className="btn-sub-card-outline" onClick={() => onEdit(s)}>
                     <Pencil size={13} />
                     <span>إدارة وجلسات</span>
                   </button>

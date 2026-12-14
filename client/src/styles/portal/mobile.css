@@ -469,7 +469,9 @@
   .console-sidebar {
     width: min(305px, 88vw);
     transform: translateX(110%);
-    transition: transform 0.2s ease, visibility 0.2s ease;
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s ease;
     z-index: 80;
     padding: 23px 19px;
     visibility: hidden;
@@ -1078,7 +1080,6 @@
     font-size: 11.5px !important;
   }
 
-  
   /* Problem 4: Header Actions Unified 100% Width */
   .admin-header-actions-pro {
     display: flex !important;
@@ -1262,7 +1263,9 @@
     box-sizing: border-box !important;
     z-index: 999999 !important;
     margin: 0 !important;
-    box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+    box-shadow:
+      0 25px 60px -10px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.2) !important;
   }
 
   .agenda-datepicker-popover {
@@ -1272,7 +1275,6 @@
     padding: 14px 12px !important;
     overflow: hidden !important;
   }
-
 
   /* Filters Bar on Mobile */
   .admin-filters-bar-modern {
@@ -1667,7 +1669,6 @@
     order: 2 !important;
   }
 
-
   /* Advanced Capacity Modal: Perfect 3-Tier Weekday Cards & Contained Datepicker */
   .weekly-day-card {
     display: flex !important;
@@ -1916,9 +1917,7 @@
     box-sizing: border-box !important;
     font-size: 13.5px !important;
   }
-
 }
-
 
 /* Mobile Reinforcements for Appointments and Datepicker */
 @media (max-width: 768px) {

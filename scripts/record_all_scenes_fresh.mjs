@@ -53,13 +53,15 @@ async function recordScene(sceneName, viewport, scaleFactor, runActions) {
     await browser.close();
   }
 
-  const files = fs.readdirSync(sceneDir).filter(f => f.endsWith('.webm'));
+  const files = fs.readdirSync(sceneDir).filter((f) => f.endsWith('.webm'));
   if (files.length > 0) {
     const oldPath = path.join(sceneDir, files[0]);
     const finalPath = path.join(RAW_DIR, `${sceneName}.webm`);
     if (fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
     fs.renameSync(oldPath, finalPath);
-    try { fs.rmdirSync(sceneDir); } catch(e){}
+    try {
+      fs.rmdirSync(sceneDir);
+    } catch (e) {}
     console.log(`✓ Saved: ${finalPath}`);
   }
 }
@@ -83,26 +85,32 @@ async function main() {
 
     // Click "طلب البرنامج" on the 280 EGP featured card
     const programBtn = page.locator('button:has-text("طلب البرنامج")').first();
-    if (await programBtn.count() > 0) {
+    if ((await programBtn.count()) > 0) {
       await programBtn.click();
       await page.waitForTimeout(2000);
 
       // In the modal, fill in name and phone
-      const nameInput = page.locator('.program-interest-dialog input[name="name"], input#pi-name, input[placeholder*="سارة"]');
-      if (await nameInput.count() > 0) {
+      const nameInput = page.locator(
+        '.program-interest-dialog input[name="name"], input#pi-name, input[placeholder*="سارة"]',
+      );
+      if ((await nameInput.count()) > 0) {
         await nameInput.first().fill('سارة عبد الرحمن');
         await page.waitForTimeout(800);
       }
 
-      const phoneInput = page.locator('.program-interest-dialog input[name="phone"], input#pi-phone, input[type="tel"]');
-      if (await phoneInput.count() > 0) {
+      const phoneInput = page.locator(
+        '.program-interest-dialog input[name="phone"], input#pi-phone, input[type="tel"]',
+      );
+      if ((await phoneInput.count()) > 0) {
         await phoneInput.first().fill('01041504201');
         await page.waitForTimeout(800);
       }
 
       // Click the signature submit button
-      const submitBtn = page.locator('button.interest-submit-btn, button:has-text("إرسال طلب البرنامج")');
-      if (await submitBtn.count() > 0) {
+      const submitBtn = page.locator(
+        'button.interest-submit-btn, button:has-text("إرسال طلب البرنامج")',
+      );
+      if ((await submitBtn.count()) > 0) {
         await submitBtn.first().click();
         await page.waitForTimeout(3000);
       }
@@ -116,7 +124,7 @@ async function main() {
 
     // Scroll to Care Guide Quiz
     const quizHeading = page.locator('text=مش متأكدة تبدأي منين');
-    if (await quizHeading.count() > 0) {
+    if ((await quizHeading.count()) > 0) {
       await quizHeading.first().scrollIntoViewIfNeeded();
       await page.waitForTimeout(1500);
     } else {
@@ -125,22 +133,28 @@ async function main() {
     }
 
     // Step 1: Select "نزول الوزن"
-    const step1Option = page.locator('button:has-text("نزول الوزن"), .care-path-option:has-text("نزول الوزن")').first();
-    if (await step1Option.count() > 0) {
+    const step1Option = page
+      .locator('button:has-text("نزول الوزن"), .care-path-option:has-text("نزول الوزن")')
+      .first();
+    if ((await step1Option.count()) > 0) {
       await step1Option.click();
       await page.waitForTimeout(1400);
     }
 
     // Step 2: Select challenge
-    const step2Option = page.locator('button:has-text("ثبات الوزن بعد دايت قاسي"), .care-path-option').first();
-    if (await step2Option.count() > 0) {
+    const step2Option = page
+      .locator('button:has-text("ثبات الوزن بعد دايت قاسي"), .care-path-option')
+      .first();
+    if ((await step2Option.count()) > 0) {
       await step2Option.click();
       await page.waitForTimeout(1400);
     }
 
     // Step 3: Select start preference
-    const step3Option = page.locator('button:has-text("متابعة شهرية بالعيادة"), .care-path-option').first();
-    if (await step3Option.count() > 0) {
+    const step3Option = page
+      .locator('button:has-text("متابعة شهرية بالعيادة"), .care-path-option')
+      .first();
+    if ((await step3Option.count()) > 0) {
       await step3Option.click();
       await page.waitForTimeout(2500);
     }
@@ -156,26 +170,26 @@ async function main() {
     await page.waitForTimeout(1500);
 
     const storiesSection = page.locator('#stories');
-    if (await storiesSection.count() > 0) {
+    if ((await storiesSection.count()) > 0) {
       await storiesSection.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1800);
     }
 
     // Click on Nada card
     const firstCard = page.locator('.transform-card-compact').first();
-    if (await firstCard.count() > 0) {
+    if ((await firstCard.count()) > 0) {
       await firstCard.click();
       await page.waitForTimeout(2500);
 
       // In modal, click image to open lightbox
       const modalImg = page.locator('.cmd-image-frame');
-      if (await modalImg.count() > 0) {
+      if ((await modalImg.count()) > 0) {
         await modalImg.click();
         await page.waitForTimeout(2500);
 
         // Close lightbox
         const closeLightbox = page.locator('.story-lightbox-close');
-        if (await closeLightbox.count() > 0) {
+        if ((await closeLightbox.count()) > 0) {
           await closeLightbox.click();
           await page.waitForTimeout(1000);
         }
@@ -183,7 +197,7 @@ async function main() {
 
       // Close case modal
       const closeModal = page.locator('.cmd-close-btn');
-      if (await closeModal.count() > 0) {
+      if ((await closeModal.count()) > 0) {
         await closeModal.click();
         await page.waitForTimeout(1000);
       }
@@ -195,11 +209,11 @@ async function main() {
 
     // Click review to open WhatsApp chat preview
     const firstReview = page.locator('.feedback-micro-card.is-clickable').first();
-    if (await firstReview.count() > 0) {
+    if ((await firstReview.count()) > 0) {
       await firstReview.click();
       await page.waitForTimeout(3000);
       const closeLb = page.locator('.story-lightbox-close');
-      if (await closeLb.count() > 0) {
+      if ((await closeLb.count()) > 0) {
         await closeLb.click();
         await page.waitForTimeout(1000);
       }
@@ -213,7 +227,7 @@ async function main() {
 
     // Select service if cards exist
     const serviceCard = page.locator('.service-select-card, .bk-service-pill').first();
-    if (await serviceCard.count() > 0) {
+    if ((await serviceCard.count()) > 0) {
       await serviceCard.click();
       await page.waitForTimeout(1000);
     }
@@ -224,27 +238,27 @@ async function main() {
 
     // Click Next step button
     const nextBtn = page.locator('button:has-text("متابعة"), button:has-text("التالي")').first();
-    if (await nextBtn.count() > 0) {
+    if ((await nextBtn.count()) > 0) {
       await nextBtn.click();
       await page.waitForTimeout(1500);
     }
 
     // Step 2: Fill contact info
     const nameInput = page.locator('input[name="name"], input#name');
-    if (await nameInput.count() > 0) {
+    if ((await nameInput.count()) > 0) {
       await nameInput.fill('سارة عبد الرحمن');
       await page.waitForTimeout(800);
     }
 
     const phoneInput = page.locator('input[name="phone"], input[type="tel"]');
-    if (await phoneInput.count() > 0) {
+    if ((await phoneInput.count()) > 0) {
       await phoneInput.fill('01041504201');
       await page.waitForTimeout(800);
     }
 
     // Confirm booking
     const submitBtn = page.locator('button[type="submit"], button:has-text("تأكيد الحجز")').first();
-    if (await submitBtn.count() > 0) {
+    if ((await submitBtn.count()) > 0) {
       await submitBtn.click();
       await page.waitForTimeout(3500);
     }
@@ -260,7 +274,7 @@ async function main() {
     await page.waitForTimeout(1000);
 
     const adminBtn = page.locator('button.role-admin, button:has-text("مدير النظام")');
-    if (await adminBtn.count() > 0) {
+    if ((await adminBtn.count()) > 0) {
       await adminBtn.click();
       await page.waitForTimeout(1500);
     }
@@ -274,11 +288,13 @@ async function main() {
 
     // Open QR Scanner Modal
     const qrBtn = page.locator('button:has-text("مسح كود المريض")');
-    if (await qrBtn.count() > 0) {
+    if ((await qrBtn.count()) > 0) {
       await qrBtn.click();
       await page.waitForTimeout(3000);
-      const closeQr = page.locator('.scanner-close-btn, .modal-close, button:has-text("إغلاق")').first();
-      if (await closeQr.count() > 0) {
+      const closeQr = page
+        .locator('.scanner-close-btn, .modal-close, button:has-text("إغلاق")')
+        .first();
+      if ((await closeQr.count()) > 0) {
         await closeQr.click();
         await page.waitForTimeout(1000);
       }
@@ -296,12 +312,12 @@ async function main() {
 
     // Gender toggle
     const maleBtn = page.locator('button:has-text("ذكر")');
-    if (await maleBtn.count() > 0) {
+    if ((await maleBtn.count()) > 0) {
       await maleBtn.click();
       await page.waitForTimeout(1000);
     }
     const femaleBtn = page.locator('button:has-text("أنثى")');
-    if (await femaleBtn.count() > 0) {
+    if ((await femaleBtn.count()) > 0) {
       await femaleBtn.click();
       await page.waitForTimeout(1000);
     }
@@ -312,11 +328,13 @@ async function main() {
 
     // Click "إنشاء روشتة بالبيانات"
     const rxBtn = page.locator('button:has-text("إنشاء روشتة بالبيانات"), .bmi-create-rx-btn');
-    if (await rxBtn.count() > 0) {
+    if ((await rxBtn.count()) > 0) {
       await rxBtn.click();
       await page.waitForTimeout(3000);
-      const closeRx = page.locator('button:has-text("إغلاق"), .modal-close, button[aria-label="إغلاق"]').first();
-      if (await closeRx.count() > 0) {
+      const closeRx = page
+        .locator('button:has-text("إغلاق"), .modal-close, button[aria-label="إغلاق"]')
+        .first();
+      if ((await closeRx.count()) > 0) {
         await closeRx.click();
         await page.waitForTimeout(1000);
       }

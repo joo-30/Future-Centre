@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Future Center Skeleton Loading System
+   Warm clinical sage-tinted shimmer matching page geometry across Desktop, Tablet & Mobile
+   ========================================================================== */
+
+@keyframes fc-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.fc-skeleton-block {
+  display: block;
+  width: 100%;
+  height: 16px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #e8efe6 0%,
+    #f3f7f1 45%,
+    #fbfdfb 50%,
+    #f3f7f1 55%,
+    #e8efe6 100%
+  );
+  background-size: 220% 100%;
+  animation: fc-skeleton-shimmer 1.55s ease-in-out infinite;
+}
+
+.fc-skeleton-block.is-pill {
+  border-radius: 999px;
+}
+
+.fc-skeleton-block.is-circle {
+  border-radius: 50%;
+}
+
+.fc-skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-skeleton-card {
+  background: #ffffff;
+  border: 1px solid #e1eadf;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 4px 18px rgba(18, 52, 28, 0.03);
+}
+
+.fc-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Route / Auth Shell Skeleton ---------- */
+.fc-sk-route {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fc-sk-route-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+  padding: 28px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1px solid #e1eadf;
+}
+
+.fc-sk-route-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* ---------- Home Page Skeleton ---------- */
+.fc-sk-home {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 28px clamp(18px, 4.2vw, 64px) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.fc-sk-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: clamp(18px, 3vw, 44px);
+  align-items: center;
+  min-height: 62vh;
+}
+
+.fc-sk-home-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fc-sk-home-art {
+  width: 100%;
+  height: clamp(280px, 46vh, 460px);
+  border-radius: 28px;
+}
+
+.fc-sk-cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fc-sk-cards-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* ---------- Programs & Program Detail Skeletons ---------- */
+.fc-sk-page {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.fc-sk-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 680px;
+}
+
+.fc-sk-spotlight {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.fc-sk-detail-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 26px;
+  align-items: start;
+}
+
+/* ---------- Booking & Slots Skeletons ---------- */
+.fc-sk-book-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+  align-items: start;
+}
+
+.fc-sk-days-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fc-sk-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  padding: 6px 0;
+}
+
+/* ---------- Account Skeleton ---------- */
+.fc-sk-account-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* ---------- Story Image Shimmer Overlay ---------- */
+.rmd-media[aria-busy='true'] {
+  background: linear-gradient(
+    90deg,
+    #e5ede2 0%,
+    #f2f6f0 45%,
+    #fafcf9 50%,
+    #f2f6f0 55%,
+    #e5ede2 100%
+  );
+  background-size: 220% 100%;
+  animation: fc-skeleton-shimmer 1.55s ease-in-out infinite;
+}
+
+/* ---------- Tablet (<= 1040px) ---------- */
+@media (max-width: 1040px) {
+  .fc-sk-route-hero,
+  .fc-sk-home-hero,
+  .fc-sk-spotlight,
+  .fc-sk-detail-hero,
+  .fc-sk-book-layout,
+  .fc-sk-account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-sk-cards-3,
+  .fc-sk-route-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Mobile (<= 760px) ---------- */
+@media (max-width: 760px) {
+  .fc-sk-route {
+    padding: 18px 16px 40px;
+    gap: 16px;
+  }
+
+  .fc-sk-home {
+    padding: 20px 18px 40px;
+    gap: 24px;
+  }
+
+  .fc-sk-home-hero {
+    min-height: auto;
+  }
+
+  .fc-sk-home-art {
+    height: 220px;
+    border-radius: 20px;
+  }
+
+  .fc-sk-cards-3,
+  .fc-sk-cards-2,
+  .fc-sk-route-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-sk-days-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .fc-skeleton-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-skeleton-block,
+  .rmd-media[aria-busy='true'] {
+    animation: none !important;
+    background: #eaf0e8 !important;
+  }
+}

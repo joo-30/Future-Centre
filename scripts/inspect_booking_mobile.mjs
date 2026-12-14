@@ -43,7 +43,7 @@ async function main() {
 
   await page.screenshot({
     path: 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7/current_broken_booking_mobile.png',
-    animations: 'disabled'
+    animations: 'disabled',
   });
 
   await browser.close();

@@ -4,7 +4,12 @@ import { Link } from 'react-router-dom';
 import { useCatalog } from '../hooks/useCatalog';
 import { whatsappUrl } from '../lib/api';
 import { WhatsAppIcon } from './icons/WhatsAppIcon';
-export const icons: Record<string, typeof Leaf> = { leaf: Leaf, heart: Heart, shield: ShieldCheck, 'rotate-ccw': RotateCcw };
+export const icons: Record<string, typeof Leaf> = {
+  leaf: Leaf,
+  heart: Heart,
+  shield: ShieldCheck,
+  'rotate-ccw': RotateCcw,
+};
 export function Button({
   children,
   kind = '',
@@ -99,7 +104,8 @@ export function Modal({
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
-        document.body.style.overflow = prevOverflow && prevOverflow !== 'hidden' ? prevOverflow : '';
+        document.body.style.overflow =
+          prevOverflow && prevOverflow !== 'hidden' ? prevOverflow : '';
       };
     }
   }, [open]);

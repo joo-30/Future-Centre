@@ -22,7 +22,12 @@ const userSchema = new Schema<UserRecord>(
     fileNumber: { type: Number, unique: true, sparse: true, index: true },
     name: { type: String, required: true },
     phone: { type: String, unique: true, required: true },
-    role: { type: String, enum: ['patient', 'admin', 'doctor', 'receptionist'], default: 'patient', index: true },
+    role: {
+      type: String,
+      enum: ['patient', 'admin', 'doctor', 'receptionist'],
+      default: 'patient',
+      index: true,
+    },
     age: { type: Number, default: null },
     passwordHash: { type: String, required: true, select: false },
     recoveryHash: { type: String, required: true, select: false },

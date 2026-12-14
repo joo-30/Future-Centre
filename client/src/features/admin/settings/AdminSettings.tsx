@@ -81,9 +81,15 @@ function formatRelativeTime(dateStr: string) {
 export function AdminSettings() {
   const settingsQuery = useQuery({ queryKey: ['admin', 'settings'], queryFn: adminApi.settings });
   const [view, setView] = useState<'settings' | 'audit'>('settings');
-  const audit = useQuery({ queryKey: ['admin', 'audit'], queryFn: adminApi.audit, enabled: view === 'audit' });
+  const audit = useQuery({
+    queryKey: ['admin', 'audit'],
+    queryFn: adminApi.audit,
+    enabled: view === 'audit',
+  });
 
-  const [filter, setFilter] = useState<'all' | 'article' | 'service' | 'settings' | 'clinical'>('all');
+  const [filter, setFilter] = useState<'all' | 'article' | 'service' | 'settings' | 'clinical'>(
+    'all',
+  );
 
   const allEvents = audit.data?.events || [];
   const filteredEvents = allEvents.filter((e) => {
@@ -110,7 +116,11 @@ export function AdminSettings() {
       />
 
       <div className="admin-settings-views" role="group" aria-label="عرض الإعدادات">
-        <button type="button" aria-pressed={view === 'settings'} onClick={() => setView('settings')}>
+        <button
+          type="button"
+          aria-pressed={view === 'settings'}
+          onClick={() => setView('settings')}
+        >
           إعدادات المركز
         </button>
         <button type="button" aria-pressed={view === 'audit'} onClick={() => setView('audit')}>
@@ -119,115 +129,118 @@ export function AdminSettings() {
       </div>
 
       <div hidden={view !== 'settings'}>
-      {settingsQuery.isPending ? (
-        <Loading />
-      ) : settingsQuery.error || !settingsQuery.data ? (
-        <ErrorState message={settingsQuery.error?.message || 'تعذر تحميل الإعدادات.'} />
-      ) : (
-        <SettingsEditor settings={settingsQuery.data} />
-      )}
-
+        {settingsQuery.isPending ? (
+          <Loading />
+        ) : settingsQuery.error || !settingsQuery.data ? (
+          <ErrorState message={settingsQuery.error?.message || 'تعذر تحميل الإعدادات.'} />
+        ) : (
+          <SettingsEditor settings={settingsQuery.data} />
+        )}
       </div>
       {/* Upgraded Audit Log Section */}
-      {view === 'audit' && <section className="audit-pro-section">
-        <div className="audit-head-wrap">
-          <div className="audit-title-block">
-            <div className="audit-icon-ring">
-              <History size={22} />
+      {view === 'audit' && (
+        <section className="audit-pro-section">
+          <div className="audit-head-wrap">
+            <div className="audit-title-block">
+              <div className="audit-icon-ring">
+                <History size={22} />
+              </div>
+              <div>
+                <h2>سجل العمليات والتعديلات الإدارية (Audit Trail)</h2>
+                <p>
+                  سجل زمني آمن يوثق كافة التعديلات والتغييرات التي تمت على محتوى وإعدادات المنصة.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2>سجل العمليات والتعديلات الإدارية (Audit Trail)</h2>
-              <p>سجل زمني آمن يوثق كافة التعديلات والتغييرات التي تمت على محتوى وإعدادات المنصة.</p>
+
+            <div className="audit-filter-pills">
+              <button
+                type="button"
+                className={`audit-filter-pill ${filter === 'all' ? 'active' : ''}`}
+                onClick={() => setFilter('all')}
+              >
+                الكل ({allEvents.length})
+              </button>
+              <button
+                type="button"
+                className={`audit-filter-pill ${filter === 'article' ? 'active' : ''}`}
+                onClick={() => setFilter('article')}
+              >
+                المقالات
+              </button>
+              <button
+                type="button"
+                className={`audit-filter-pill ${filter === 'service' ? 'active' : ''}`}
+                onClick={() => setFilter('service')}
+              >
+                البرامج
+              </button>
+              <button
+                type="button"
+                className={`audit-filter-pill ${filter === 'settings' ? 'active' : ''}`}
+                onClick={() => setFilter('settings')}
+              >
+                الإعدادات
+              </button>
+              <button
+                type="button"
+                className={`audit-filter-pill ${filter === 'clinical' ? 'active' : ''}`}
+                onClick={() => setFilter('clinical')}
+              >
+                الحجوزات والسريري
+              </button>
             </div>
           </div>
 
-          <div className="audit-filter-pills">
-            <button
-              type="button"
-              className={`audit-filter-pill ${filter === 'all' ? 'active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              الكل ({allEvents.length})
-            </button>
-            <button
-              type="button"
-              className={`audit-filter-pill ${filter === 'article' ? 'active' : ''}`}
-              onClick={() => setFilter('article')}
-            >
-              المقالات
-            </button>
-            <button
-              type="button"
-              className={`audit-filter-pill ${filter === 'service' ? 'active' : ''}`}
-              onClick={() => setFilter('service')}
-            >
-              البرامج
-            </button>
-            <button
-              type="button"
-              className={`audit-filter-pill ${filter === 'settings' ? 'active' : ''}`}
-              onClick={() => setFilter('settings')}
-            >
-              الإعدادات
-            </button>
-            <button
-              type="button"
-              className={`audit-filter-pill ${filter === 'clinical' ? 'active' : ''}`}
-              onClick={() => setFilter('clinical')}
-            >
-              الحجوزات والسريري
-            </button>
-          </div>
-        </div>
+          {audit.isPending ? (
+            <Loading label="جاري تحميل سجل العمليات..." />
+          ) : audit.isError ? (
+            <ErrorState message="تعذر تحميل سجل العمليات." onRetry={() => void audit.refetch()} />
+          ) : filteredEvents.length === 0 ? (
+            <div className="audit-empty-card">
+              <History size={32} />
+              <p>لا توجد تعديلات مسجلة مطابقة لهذا التصنيف.</p>
+            </div>
+          ) : (
+            <div className="audit-timeline-list">
+              {filteredEvents.map((e) => {
+                const meta = getActionMeta(e.action);
+                const Icon = meta.icon;
+                return (
+                  <div key={e._id} className="audit-timeline-item">
+                    <div className={`audit-item-icon ${meta.tagClass}`}>
+                      <Icon size={17} />
+                    </div>
 
-        {audit.isPending ? (
-          <Loading label="جاري تحميل سجل العمليات..." />
-        ) : audit.isError ? (
-          <ErrorState message="تعذر تحميل سجل العمليات." onRetry={() => void audit.refetch()} />
-        ) : filteredEvents.length === 0 ? (
-          <div className="audit-empty-card">
-            <History size={32} />
-            <p>لا توجد تعديلات مسجلة مطابقة لهذا التصنيف.</p>
-          </div>
-        ) : (
-          <div className="audit-timeline-list">
-            {filteredEvents.map((e) => {
-              const meta = getActionMeta(e.action);
-              const Icon = meta.icon;
-              return (
-                <div key={e._id} className="audit-timeline-item">
-                  <div className={`audit-item-icon ${meta.tagClass}`}>
-                    <Icon size={17} />
-                  </div>
-
-                  <div className="audit-item-details">
-                    <div className="audit-item-top">
-                      <span className={`audit-badge ${meta.tagClass}`}>{meta.label}</span>
-                      <span className="audit-target-code" dir="ltr">
-                        {e.target}
+                    <div className="audit-item-details">
+                      <div className="audit-item-top">
+                        <span className={`audit-badge ${meta.tagClass}`}>{meta.label}</span>
+                        <span className="audit-target-code" dir="ltr">
+                          {e.target}
+                        </span>
+                      </div>
+                      <span className="audit-action-raw" dir="ltr">
+                        action: {e.action}
                       </span>
                     </div>
-                    <span className="audit-action-raw" dir="ltr">
-                      action: {e.action}
-                    </span>
-                  </div>
 
-                  <div className="audit-item-time">
-                    <span className="audit-relative-time">{formatRelativeTime(e.at)}</span>
-                    <time className="audit-exact-time" dir="ltr">
-                      {new Intl.DateTimeFormat('ar-EG', {
-                        timeZone: 'Africa/Cairo',
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      }).format(new Date(e.at))}
-                    </time>
+                    <div className="audit-item-time">
+                      <span className="audit-relative-time">{formatRelativeTime(e.at)}</span>
+                      <time className="audit-exact-time" dir="ltr">
+                        {new Intl.DateTimeFormat('ar-EG', {
+                          timeZone: 'Africa/Cairo',
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        }).format(new Date(e.at))}
+                      </time>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>}
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

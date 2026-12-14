@@ -42,7 +42,9 @@ async function main() {
         layoutWidth: bookLayout ? Math.round(bookLayout.getBoundingClientRect().width) : null,
         mainWidth: bookMain ? Math.round(bookMain.getBoundingClientRect().width) : null,
         serviceCardCount: serviceCards.length,
-        serviceGridCols: serviceGrid ? window.getComputedStyle(serviceGrid).gridTemplateColumns.split(' ').length : null,
+        serviceGridCols: serviceGrid
+          ? window.getComputedStyle(serviceGrid).gridTemplateColumns.split(' ').length
+          : null,
         summaryDisplay: summary ? window.getComputedStyle(summary).display : null,
         calendarWidth: calendar ? Math.round(calendar.getBoundingClientRect().width) : null,
         timesWidth: times ? Math.round(times.getBoundingClientRect().width) : null,
@@ -61,21 +63,22 @@ async function main() {
     if (vp.width <= 760) {
       // Click first available slot
       const slotBtn = page.locator('.times button:not(:disabled)').first();
-      if (await slotBtn.count() > 0) {
+      if ((await slotBtn.count()) > 0) {
         await slotBtn.click();
         await page.waitForTimeout(300);
       }
 
       // Click next step button
       const nextBtn = page.locator('.mobile-next button');
-      if (await nextBtn.count() > 0) {
+      if ((await nextBtn.count()) > 0) {
         await nextBtn.click();
         await page.waitForTimeout(500);
 
         metricsStep2 = await page.evaluate(() => {
           const doc = document.documentElement;
           const body = document.body;
-          const hasHScroll = doc.scrollWidth > doc.clientWidth || body.scrollWidth > body.clientWidth;
+          const hasHScroll =
+            doc.scrollWidth > doc.clientWidth || body.scrollWidth > body.clientWidth;
           const reviewCard = document.querySelector('.booking-review-summary-card');
           const submitRow = document.querySelector('.submit-row');
 
@@ -83,7 +86,9 @@ async function main() {
             hasHScroll,
             scrollWidth: doc.scrollWidth,
             clientWidth: doc.clientWidth,
-            reviewCardWidth: reviewCard ? Math.round(reviewCard.getBoundingClientRect().width) : null,
+            reviewCardWidth: reviewCard
+              ? Math.round(reviewCard.getBoundingClientRect().width)
+              : null,
             submitRowWidth: submitRow ? Math.round(submitRow.getBoundingClientRect().width) : null,
           };
         });

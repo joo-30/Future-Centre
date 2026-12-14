@@ -5,7 +5,14 @@ import { Clinic } from '../../models/clinic.model.js';
 import { Reservation } from '../../models/reservation.model.js';
 import { ServiceModel } from '../../models/service.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
-import { dayTurnGrid, isTurnMode, minutes, resolveTurnRange, slotPolicy, timeString } from './policy.js';
+import {
+  dayTurnGrid,
+  isTurnMode,
+  minutes,
+  resolveTurnRange,
+  slotPolicy,
+  timeString,
+} from './policy.js';
 import { findByToken } from './requests.js';
 import { expirePending } from './reservations.js';
 

@@ -24,11 +24,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, ErrorState, Loading } from '../../../components/ui';
 import { DatePicker } from '../../../components/forms/DatePicker';
 import { dateLabel } from '../../../lib/api';
-import {
-  adminApi,
-  type DailyLimitData,
-  type DayCapacityStat,
-} from '../../../lib/portal-api';
+import { adminApi, type DailyLimitData, type DayCapacityStat } from '../../../lib/portal-api';
 import { Link } from 'react-router-dom';
 import { ConsoleTitle } from '../components/ConsoleTitle';
 import { Notice } from '../components/Notice';
@@ -94,7 +90,7 @@ export function AdminCapacity() {
       setDateOverrides(dl.dateOverrides || {});
       setClosedMessage(
         dl.closedMessage ||
-          'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.'
+          'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.',
       );
     }
   }, [capacityQuery.data]);
@@ -155,7 +151,15 @@ export function AdminCapacity() {
       isCustomDate: Boolean(dateOverrides[selectedDate]),
       isCustomWeekday: Boolean(weekdayLimits[String(w)]),
     };
-  }, [selectedDate, todayStats, upcomingDays, targetDateStats, dateOverrides, weekdayLimits, maxPatients]);
+  }, [
+    selectedDate,
+    todayStats,
+    upcomingDays,
+    targetDateStats,
+    dateOverrides,
+    weekdayLimits,
+    maxPatients,
+  ]);
 
   // Keep draft in sync when active date changes
   useEffect(() => {
@@ -209,7 +213,7 @@ export function AdminCapacity() {
       setSuccess(
         newVal
           ? 'تم تفعيل إظهار سعة اليوم للمرضى في صفحة الحجز بنجاح!'
-          : 'تم إخفاء سعة اليوم عن المرضى في صفحة الحجز بنجاح.'
+          : 'تم إخفاء سعة اليوم عن المرضى في صفحة الحجز بنجاح.',
       );
       await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
       setTimeout(() => setSuccess(''), 4000);
@@ -267,7 +271,9 @@ export function AdminCapacity() {
       };
       await adminApi.saveCapacity(payload);
       setDateOverrides(updatedOverrides);
-      setSuccess(`تم إلغاء التخصيص وإرجاع يوم ${dateLabel(date)} للحد العام الافتراضي (${maxPatients} حالة).`);
+      setSuccess(
+        `تم إلغاء التخصيص وإرجاع يوم ${dateLabel(date)} للحد العام الافتراضي (${maxPatients} حالة).`,
+      );
       await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
       setTimeout(() => setSuccess(''), 4000);
     } catch (err) {
@@ -341,8 +347,8 @@ export function AdminCapacity() {
         description="عدد الحالات في كل يوم. السيستم بيقسم ساعات اليوم على العدد ده ويطلّع أدوار الحجز للموقع والعيادة."
       />
       <p className="capacity-hours-link">
-        ساعات العمل والاستراحات بتتظبط من <Link to="/admin/schedule">صفحة أوقات العمل</Link>، وهناك برضه
-        تشوفي طول الدور في كل يوم.
+        ساعات العمل والاستراحات بتتظبط من <Link to="/admin/schedule">صفحة أوقات العمل</Link>، وهناك
+        برضه تشوفي طول الدور في كل يوم.
       </p>
 
       <Notice message={success} />
@@ -357,7 +363,10 @@ export function AdminCapacity() {
         </div>
         <div className="cgc-right">
           {/* Patient Visibility Toggle */}
-          <div className="capacity-patient-toggle" title="تفعيل أو تعطيل إظهار سعة الكشف للمرضى في صفحة الحجز">
+          <div
+            className="capacity-patient-toggle"
+            title="تفعيل أو تعطيل إظهار سعة الكشف للمرضى في صفحة الحجز"
+          >
             <span className="cpt-label">إظهار السعة للمرضى:</span>
             <button
               type="button"
@@ -435,7 +444,9 @@ export function AdminCapacity() {
           <div className="sdc-title-group">
             <span className="sdc-kicker">
               <Activity size={14} />
-              {isViewingToday ? 'معاينة وضبط سعة اليوم الحالي' : 'تخصيص وضبط سعة هذا التاريخ بالذات'}
+              {isViewingToday
+                ? 'معاينة وضبط سعة اليوم الحالي'
+                : 'تخصيص وضبط سعة هذا التاريخ بالذات'}
             </span>
             <h3 className="sdc-title">
               {dateLabel(activeStats.date, {
@@ -451,18 +462,14 @@ export function AdminCapacity() {
           <div className="sdc-status-group">
             <span
               className={`capacity-status-pill ${
-                !activeStats.isOpen
-                  ? 'is-closed'
-                  : activeStats.isFull
-                  ? 'is-full'
-                  : 'is-available'
+                !activeStats.isOpen ? 'is-closed' : activeStats.isFull ? 'is-full' : 'is-available'
               }`}
             >
               {!activeStats.isOpen
                 ? 'العيادة عطلة أسبوعية'
                 : activeStats.isFull
-                ? 'اكتملت حجوزات اليوم'
-                : 'متاح لاستقبال حجوزات'}
+                  ? 'اكتملت حجوزات اليوم'
+                  : 'متاح لاستقبال حجوزات'}
             </span>
 
             {activeDayOverride !== undefined ? (
@@ -579,17 +586,15 @@ export function AdminCapacity() {
                 <Activity size={15} />
               </span>
             </div>
-            <strong className="sdc-metric-val text-gold">
-              {activeStats.percent}%
-            </strong>
+            <strong className="sdc-metric-val text-gold">{activeStats.percent}%</strong>
             <div className="metric-mini-progress">
               <div
                 className={`mini-progress-fill ${
                   activeStats.isFull
                     ? 'is-danger'
                     : activeStats.percent >= 75
-                    ? 'is-warning'
-                    : 'is-normal'
+                      ? 'is-warning'
+                      : 'is-normal'
                 }`}
                 style={{ width: `${Math.min(100, activeStats.percent)}%` }}
               />
@@ -598,11 +603,17 @@ export function AdminCapacity() {
               {activeStats.percent === 0 ? (
                 <span className="metric-trend-pill is-empty">عيادة شاغرة بالكامل (0%)</span>
               ) : activeStats.percent < 50 ? (
-                <span className="metric-trend-pill is-positive">استيعاب هادئ ومريح ({activeStats.percent}%)</span>
+                <span className="metric-trend-pill is-positive">
+                  استيعاب هادئ ومريح ({activeStats.percent}%)
+                </span>
               ) : activeStats.percent < 85 ? (
-                <span className="metric-trend-pill is-warning">إقبال نشط ومستقر ({activeStats.percent}%)</span>
+                <span className="metric-trend-pill is-warning">
+                  إقبال نشط ومستقر ({activeStats.percent}%)
+                </span>
               ) : (
-                <span className="metric-trend-pill is-danger">ضغط حجوزات مرتفع ({activeStats.percent}%)</span>
+                <span className="metric-trend-pill is-danger">
+                  ضغط حجوزات مرتفع ({activeStats.percent}%)
+                </span>
               )}
             </div>
           </div>
@@ -665,7 +676,9 @@ export function AdminCapacity() {
             <button
               type="button"
               className="btn primary sdc-btn-save"
-              onClick={() => void handleSaveSpecificDateLimit(activeStats.date, selectedDayLimitDraft)}
+              onClick={() =>
+                void handleSaveSpecificDateLimit(activeStats.date, selectedDayLimitDraft)
+              }
               disabled={saving}
             >
               <Save size={16} />
@@ -696,7 +709,12 @@ export function AdminCapacity() {
               <button
                 type="button"
                 className="btn light"
-                style={{ borderRadius: '12px', minHeight: '44px', fontSize: '13px', fontWeight: 700 }}
+                style={{
+                  borderRadius: '12px',
+                  minHeight: '44px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                }}
                 onClick={() => handleSelectDate(todayStats.date)}
               >
                 <RotateCcw size={13} />
@@ -717,7 +735,9 @@ export function AdminCapacity() {
                 سجل الأيام المخصصة استثنائياً ({Object.keys(dateOverrides).length} يوم)
               </strong>
             </div>
-            <small style={{ color: '#628061' }}>هذه الأيام لها سعة محددة تختلف عن الديفولت العام</small>
+            <small style={{ color: '#628061' }}>
+              هذه الأيام لها سعة محددة تختلف عن الديفولت العام
+            </small>
           </div>
           <div className="cdl-items-grid">
             {Object.entries(dateOverrides)
@@ -730,7 +750,9 @@ export function AdminCapacity() {
                     onClick={() => handleSelectDate(dt)}
                     title="انقري لمعاينة وتعديل هذا اليوم"
                   >
-                    <strong>{dateLabel(dt, { weekday: 'long', day: 'numeric', month: 'short' })}</strong>
+                    <strong>
+                      {dateLabel(dt, { weekday: 'long', day: 'numeric', month: 'short' })}
+                    </strong>
                     <small>{dt}</small>
                   </div>
                   <div className="cdl-item-cap">
@@ -796,7 +818,8 @@ export function AdminCapacity() {
         <div className="forecast-rolling-notice">
           <Activity size={14} className="notice-icon" />
           <span>
-            <strong>تفاعل مباشر:</strong> النقر على أي يوم يحدده فوراً في البطاقة العلوية لتعديل سعته بنقرة واحدة (المدى الحالي: {upcomingDays.length} يوماً).
+            <strong>تفاعل مباشر:</strong> النقر على أي يوم يحدده فوراً في البطاقة العلوية لتعديل
+            سعته بنقرة واحدة (المدى الحالي: {upcomingDays.length} يوماً).
           </span>
         </div>
 
@@ -833,7 +856,10 @@ export function AdminCapacity() {
                   </div>
                   <small>{day.date}</small>
                   {hasOverride && (
-                    <span className="forecast-override-pill" style={{ marginTop: '4px', width: 'fit-content' }}>
+                    <span
+                      className="forecast-override-pill"
+                      style={{ marginTop: '4px', width: 'fit-content' }}
+                    >
                       ⭐ مخصص: {day.limit} حالة
                     </span>
                   )}
@@ -852,8 +878,8 @@ export function AdminCapacity() {
                           day.isFull
                             ? 'load-full'
                             : day.percent >= 75
-                            ? 'load-warning'
-                            : 'load-normal'
+                              ? 'load-warning'
+                              : 'load-normal'
                         }`}
                       >
                         {day.isFull ? 'اكتمل' : `${day.remaining} متاح`}
@@ -862,11 +888,7 @@ export function AdminCapacity() {
                     <div className="forecast-bar-track">
                       <div
                         className={`forecast-bar-fill ${
-                          day.isFull
-                            ? 'bg-danger'
-                            : day.percent >= 75
-                            ? 'bg-warning'
-                            : 'bg-emerald'
+                          day.isFull ? 'bg-danger' : day.percent >= 75 ? 'bg-warning' : 'bg-emerald'
                         }`}
                         style={{ width: `${Math.min(100, day.percent)}%` }}
                       />
@@ -903,15 +925,15 @@ export function AdminCapacity() {
       {/* Advanced Settings & Closed Notice Accordion */}
       <form onSubmit={handleSave}>
         <details className="advanced-weekly-accordion">
-          <summary>
-            ⚙️ إعدادات إضافية: رسالة اكتمال اليوم وقواعد الأسبوع المكررة (اختياري)
-          </summary>
+          <summary>⚙️ إعدادات إضافية: رسالة اكتمال اليوم وقواعد الأسبوع المكررة (اختياري)</summary>
           <div className="advanced-weekly-body">
             {/* Client Notice Message */}
             <div className="client-message-block" style={{ borderTop: 'none', paddingTop: 0 }}>
               <label className="message-field-label">
                 <strong>رسالة العميل عند اكتمال حجوزات اليوم:</strong>
-                <span className="field-subtext">تظهر للمريض عند محاولة الحجز في يوم وصل للحد الأقصى</span>
+                <span className="field-subtext">
+                  تظهر للمريض عند محاولة الحجز في يوم وصل للحد الأقصى
+                </span>
               </label>
               <textarea
                 className="client-message-textarea"
@@ -942,8 +964,13 @@ export function AdminCapacity() {
                 lineHeight: 1.5,
               }}
             >
-              <Info size={14} style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'text-bottom' }} />
-              <strong>تنبيه:</strong> هذا الخيار يحدد قاعدة دائمة مكررة طوال العام (مثلاً جعل كل أيام الاثنين دائماً 15 حالة). لتعديل يوم معين بتاريخه، استخدمي بطاقة <strong>"تخصيص سعة تاريخ محدد"</strong> بالأعلى.
+              <Info
+                size={14}
+                style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'text-bottom' }}
+              />
+              <strong>تنبيه:</strong> هذا الخيار يحدد قاعدة دائمة مكررة طوال العام (مثلاً جعل كل
+              أيام الاثنين دائماً 15 حالة). لتعديل يوم معين بتاريخه، استخدمي بطاقة{' '}
+              <strong>"تخصيص سعة تاريخ محدد"</strong> بالأعلى.
             </div>
 
             <div className="weekday-cards-grid">
@@ -953,16 +980,15 @@ export function AdminCapacity() {
                 const currentVal = isCustom ? customVal : maxPatients;
 
                 return (
-                  <div
-                    key={w.id}
-                    className={`weekday-limit-card ${isCustom ? 'is-custom' : ''}`}
-                  >
+                  <div key={w.id} className={`weekday-limit-card ${isCustom ? 'is-custom' : ''}`}>
                     <div className="weekday-card-top">
                       <div className="weekday-identity">
                         <span className="weekday-avatar">{w.short}</span>
                         <div className="weekday-names">
                           <strong className="weekday-name">{w.name}</strong>
-                          <span className={`weekday-status-pill ${isCustom ? 'is-custom' : 'is-default'}`}>
+                          <span
+                            className={`weekday-status-pill ${isCustom ? 'is-custom' : 'is-default'}`}
+                          >
                             {isCustom ? 'قاعدة مخصصة أسبوعياً' : 'يتبع الحد العام'}
                           </span>
                         </div>
@@ -994,9 +1020,7 @@ export function AdminCapacity() {
                       <button
                         type="button"
                         className="weekday-stepper-btn minus"
-                        onClick={() =>
-                          handleWeekdayChange(w.id, Math.max(1, currentVal - 1))
-                        }
+                        onClick={() => handleWeekdayChange(w.id, Math.max(1, currentVal - 1))}
                         disabled={currentVal <= 1}
                         title="تقليل حد هذا اليوم"
                       >
@@ -1011,9 +1035,7 @@ export function AdminCapacity() {
                       <button
                         type="button"
                         className="weekday-stepper-btn plus"
-                        onClick={() =>
-                          handleWeekdayChange(w.id, Math.min(50, currentVal + 1))
-                        }
+                        onClick={() => handleWeekdayChange(w.id, Math.min(50, currentVal + 1))}
                         disabled={currentVal >= 50}
                         title="زيادة حد هذا اليوم"
                       >

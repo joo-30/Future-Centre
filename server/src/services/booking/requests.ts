@@ -57,6 +57,8 @@ export async function createBooking(
     bookingSource?: 'website' | 'admin';
     /** Turn mode: hold two consecutive turns for an expected long visit. */
     longVisit?: boolean;
+    /** Dashboard flex-queue entry without tying the patient to a fixed clock slot. */
+    queueOnly?: boolean;
   },
 ) {
   await expirePending();
@@ -168,7 +170,8 @@ export async function createBooking(
           clinic.dailyLimit.weekdayLimits instanceof Map
             ? clinic.dailyLimit.weekdayLimits.get(weekdayKey)
             : clinic.dailyLimit.weekdayLimits?.[weekdayKey];
-        const dayLimit = Number(dateLimit) || Number(weekLimit) || clinic.dailyLimit.maxPatients || 12;
+        const dayLimit =
+          Number(dateLimit) || Number(weekLimit) || clinic.dailyLimit.maxPatients || 20;
 
         const currentBooked = await Appointment.countDocuments({
           date: data.date,
@@ -197,7 +200,38 @@ export async function createBooking(
       // Turn mode: the booking holds one whole turn (two for a long visit), one patient per turn.
       let turnNumber: number | null = null;
       let turnSpan = 1;
-      if (isTurnMode(clinic)) {
+      const isQueueOnly = Boolean(options?.queueOnly && isAdminBooking);
+
+      if (isQueueOnly) {
+        const day = DateTime.fromISO(data.date, { zone: clinic.timezone });
+        const todayStart = DateTime.now().setZone(clinic.timezone).startOf('day');
+        if (!day.isValid || day < todayStart || day > todayStart.plus({ days: 90 })) {
+          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'يرجى اختيار تاريخ صحيح خلال 90 يوماً.');
+        }
+        const { grid } = isTurnMode(clinic)
+          ? dayTurnGrid(clinic, data.date, { allowClosedDay: true })
+          : { grid: [] };
+        const [activeCount, latestTurnDoc] = await Promise.all([
+          Appointment.countDocuments({
+            date: data.date,
+            status: { $in: ['pending', 'confirmed', 'completed'] },
+          }).session(session),
+          Appointment.findOne({
+            date: data.date,
+            status: { $in: ['pending', 'confirmed', 'completed'] },
+            turnNumber: { $ne: null },
+          })
+            .sort({ turnNumber: -1 })
+            .select('turnNumber')
+            .session(session)
+            .lean(),
+        ]);
+        turnNumber = Math.max(grid.length, latestTurnDoc?.turnNumber || 0, activeCount) + 1;
+        end = start;
+        plannedDurationMinutes = service.duration;
+        safetyBufferMinutes = 0;
+        totalBookedMinutes = 0;
+      } else if (isTurnMode(clinic)) {
         const { grid, pace } = dayTurnGrid(clinic, data.date, { allowClosedDay: isAdminBooking });
         const turn = resolveTurnRange(grid, start, {
           exact: !isAdminBooking,
@@ -210,18 +244,42 @@ export async function createBooking(
           start = turn.start;
           end = turn.end;
         } else if (!isAdminBooking) {
-          throw new ApiError(409, 'SLOT_UNAVAILABLE', 'هذا الدور غير متاح. اختاري دورًا من القائمة.');
+          throw new ApiError(
+            409,
+            'SLOT_UNAVAILABLE',
+            'هذا الدور غير متاح. اختاري دورًا من القائمة.',
+          );
         } else {
-          // Front desk entered a time outside every turn (e.g. late evening): hold one turn's length.
-          end = start + Math.max(5, Math.round(pace / 5) * 5 || totalBookedMinutes);
+          // Front desk entered an overflow turn or late evening time: hold one turn's length
+          // and assign the next sequential turnNumber beyond the configured daily grid.
+          const stepLen = Math.max(5, Math.min(30, Math.round(pace / 5) * 5 || totalBookedMinutes));
+          end = Math.min(24 * 60 - 5, start + stepLen);
+          const [activeCount, latestTurnDoc] = await Promise.all([
+            Appointment.countDocuments({
+              date: data.date,
+              status: { $in: ['pending', 'confirmed', 'completed'] },
+            }).session(session),
+            Appointment.findOne({
+              date: data.date,
+              status: { $in: ['pending', 'confirmed', 'completed'] },
+              turnNumber: { $ne: null },
+            })
+              .sort({ turnNumber: -1 })
+              .select('turnNumber')
+              .session(session)
+              .lean(),
+          ]);
+          turnNumber = Math.max(grid.length, latestTurnDoc?.turnNumber || 0, activeCount) + 1;
         }
-        plannedDurationMinutes = end - start;
+        plannedDurationMinutes = Math.max(5, end - start);
         safetyBufferMinutes = 0;
-        totalBookedMinutes = end - start;
+        totalBookedMinutes = plannedDurationMinutes;
         slotCapacity = 1;
       }
 
-      if (allowOverlap && isAdminBooking) {
+      if (isQueueOnly) {
+        // Queue-only overflow appointments intentionally carry no fixed clock reservation.
+      } else if (allowOverlap && isAdminBooking) {
         const day = DateTime.fromISO(data.date, { zone: clinic.timezone });
         const todayStart = DateTime.now().setZone(clinic.timezone).startOf('day');
         if (!day.isValid || day < todayStart || day > todayStart.plus({ days: 90 })) {
@@ -229,10 +287,21 @@ export async function createBooking(
         }
         await reserve(id, data.date, start, end, session, slotCapacity, true);
       } else {
-        const policy = slotPolicy(clinic, data.date, timeString(start), end - start, DateTime.now(), {
-          allowPast: isAdminBooking,
-          allowClosedDay: isAdminBooking,
-        });
+        const allowAfterHoursExtra = Boolean(
+          isAdminBooking && isTurnMode(clinic) && options?.bypassDailyCapacity,
+        );
+        const policy = slotPolicy(
+          clinic,
+          data.date,
+          timeString(start),
+          end - start,
+          DateTime.now(),
+          {
+            allowPast: isAdminBooking,
+            allowClosedDay: isAdminBooking,
+            allowAfterHours: allowAfterHoursExtra,
+          },
+        );
         if (!policy.ok)
           throw new ApiError(409, 'SLOT_UNAVAILABLE', 'هذا الوقت غير متاح. اختاري وقتًا آخر.');
         await reserve(id, data.date, start, end, session, slotCapacity, false);
@@ -245,9 +314,13 @@ export async function createBooking(
         : DateTime.fromISO(`${data.date}T${data.time}`, { zone: clinic.timezone }).toJSDate();
       const overlapNote = allowOverlap && isAdminBooking ? ' (مع تجاوز تعارض الوقت إدارياً)' : '';
       const initialHistoryMessage = autoConfirm
-        ? checkedInNow
-          ? `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز مع تسجيل الوصول لصالة الانتظار${overlapNote}.`
-          : `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${overlapNote}.`
+        ? isQueueOnly
+          ? checkedInNow
+            ? `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة) مع تسجيل الوصول لصالة الانتظار.`
+            : `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة).`
+          : checkedInNow
+            ? `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز مع تسجيل الوصول لصالة الانتظار${overlapNote}.`
+            : `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${overlapNote}.`
         : 'تم استلام طلب الموعد، بانتظار موافقة المركز.';
       const initialActor = options?.actor || (userId ? 'patient' : 'guest');
       const nowDate = new Date();
@@ -271,6 +344,7 @@ export async function createBooking(
             overlapOverridden: Boolean(allowOverlap && isAdminBooking),
             turnNumber,
             turnSpan,
+            isQueueOnly,
             channel: 'clinic',
             price: service.price,
             name: data.name,
@@ -337,9 +411,7 @@ export async function findByToken(token: string) {
       if (appointment) return appointment;
     }
     const tokenHash = hash(t);
-    const found = await Appointment.findOne({ tokenHash })
-      .select('+phone +idempotencyHash')
-      .lean();
+    const found = await Appointment.findOne({ tokenHash }).select('+phone +idempotencyHash').lean();
     if (found) return found;
   }
 

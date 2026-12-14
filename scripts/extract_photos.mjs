@@ -16,7 +16,9 @@ async function extractPhotos() {
   const page = await browser.newPage();
 
   // 1. Inspect and extract Nada Before & After from transformation_107kg.jpg (526 x 704)
-  const nadaRawBase64 = fs.readFileSync(path.resolve(__dirname, '../client/public/stories/transformation_107kg.jpg')).toString('base64');
+  const nadaRawBase64 = fs
+    .readFileSync(path.resolve(__dirname, '../client/public/stories/transformation_107kg.jpg'))
+    .toString('base64');
 
   await page.setContent(`<!DOCTYPE html>
   <html>
@@ -54,18 +56,30 @@ async function extractPhotos() {
   </body>
   </html>`);
 
-  await page.waitForFunction(() => window.nadaBefore !== undefined && window.nadaAfter !== undefined);
+  await page.waitForFunction(
+    () => window.nadaBefore !== undefined && window.nadaAfter !== undefined,
+  );
   const nadaCrops = await page.evaluate(() => ({
     before: window.nadaBefore,
     after: window.nadaAfter,
   }));
 
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_before_crop.png', nadaCrops.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_after_crop.png', nadaCrops.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_before_crop.png',
+    nadaCrops.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_after_crop.png',
+    nadaCrops.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved Nada crops');
 
   // 2. Inspect and extract Sameh Before & After from transformation_sameh.jpg (540 x 960)
-  const samehRawBase64 = fs.readFileSync(path.resolve(__dirname, '../client/public/stories/transformation_sameh.jpg')).toString('base64');
+  const samehRawBase64 = fs
+    .readFileSync(path.resolve(__dirname, '../client/public/stories/transformation_sameh.jpg'))
+    .toString('base64');
 
   await page.setContent(`<!DOCTYPE html>
   <html>
@@ -105,14 +119,24 @@ async function extractPhotos() {
   </body>
   </html>`);
 
-  await page.waitForFunction(() => window.samehBefore !== undefined && window.samehAfter !== undefined);
+  await page.waitForFunction(
+    () => window.samehBefore !== undefined && window.samehAfter !== undefined,
+  );
   const samehCrops = await page.evaluate(() => ({
     before: window.samehBefore,
     after: window.samehAfter,
   }));
 
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_crop.png', samehCrops.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_crop.png', samehCrops.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_crop.png',
+    samehCrops.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_crop.png',
+    samehCrops.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved Sameh crops');
 
   await browser.close();

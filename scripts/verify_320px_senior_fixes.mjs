@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 import fs from 'fs';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   console.log('🚀 Starting Senior QA Audit for 320px Small Mobile...');
@@ -27,7 +28,7 @@ async function main() {
       await page.waitForTimeout(1000);
     } else {
       const phoneInput = page.locator('input[type="tel"]');
-      if (await phoneInput.count() > 0) {
+      if ((await phoneInput.count()) > 0) {
         await phoneInput.fill('01000000000');
         await page.fill('input[type="password"]', 'Admin@123456');
         await page.click('button[type="submit"]');
@@ -64,7 +65,7 @@ async function main() {
       const btn = tabButtons.nth(i);
       await btn.click();
       await page.waitForTimeout(300);
-      const isActive = await btn.evaluate(el => el.classList.contains('active'));
+      const isActive = await btn.evaluate((el) => el.classList.contains('active'));
       console.log(`Tab ${i + 1} (${tabMetrics[i].text}): active=${isActive}`);
     }
 
@@ -79,7 +80,7 @@ async function main() {
 
     // Check primary button on patient cards
     const patientCards = page.locator('.patient-card-actions-layout');
-    if (await patientCards.count() > 0) {
+    if ((await patientCards.count()) > 0) {
       const fullFileBtn = patientCards.first().locator('.btn-patient-full-file');
       const text = await fullFileBtn.innerText();
       const box = await fullFileBtn.boundingBox();
@@ -115,14 +116,19 @@ async function main() {
 
     const widthDiff = Math.abs((publishBox?.width || 0) - (printBox?.width || 0));
     const heightDiff = Math.abs((publishBox?.height || 0) - (printBox?.height || 0));
-    console.log(`📏 Button dimensions comparison: width diff = ${widthDiff}px, height diff = ${heightDiff}px`);
+    console.log(
+      `📏 Button dimensions comparison: width diff = ${widthDiff}px, height diff = ${heightDiff}px`,
+    );
 
     // Verify print button text does not break into weird 3-line wrap
     const printText = await printBtn.innerText();
     console.log(`Print button text: "${printText}"`);
 
     // Take screenshot of prescription modal top actions
-    const modalActionsScreenshot = path.join(ARTIFACT_DIR, 'verified_320px_prescription_modal_buttons.png');
+    const modalActionsScreenshot = path.join(
+      ARTIFACT_DIR,
+      'verified_320px_prescription_modal_buttons.png',
+    );
     await page.screenshot({ path: modalActionsScreenshot });
     console.log(`📸 Modal Actions Screenshot saved: ${modalActionsScreenshot}`);
 
@@ -133,7 +139,7 @@ async function main() {
 
     // Click "🥗 الغداء" pill
     const lunchPill = page.locator('.rx-quick-nav-btn:has-text("الغداء")');
-    if (await lunchPill.count() > 0) {
+    if ((await lunchPill.count()) > 0) {
       console.log('🥗 Clicking lunch meal navigation pill...');
       await lunchPill.click();
       await page.waitForTimeout(600);
@@ -144,7 +150,10 @@ async function main() {
       console.log(`Lunch meal card visible: ${isVisible}`);
 
       // Screenshot after navigating to lunch
-      const mealsNavScreenshot = path.join(ARTIFACT_DIR, 'verified_320px_prescription_modal_meals_nav.png');
+      const mealsNavScreenshot = path.join(
+        ARTIFACT_DIR,
+        'verified_320px_prescription_modal_meals_nav.png',
+      );
       await page.screenshot({ path: mealsNavScreenshot });
       console.log(`📸 Meals Nav Screenshot saved: ${mealsNavScreenshot}`);
     }

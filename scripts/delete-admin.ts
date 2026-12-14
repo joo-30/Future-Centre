@@ -91,7 +91,8 @@ async function main() {
       }
 
       const match = admins.find(
-        (a) => a.phone === parsedPhone || a.phone.replace('+20', '0') === targetArg.replace('+20', '0')
+        (a) =>
+          a.phone === parsedPhone || a.phone.replace('+20', '0') === targetArg.replace('+20', '0'),
       );
 
       if (!match) {
@@ -115,7 +116,7 @@ async function main() {
     console.log('');
 
     const answer = await prompt(
-      'اختر رقم الأدمن لحذفه (أو اكتب "all" لحذف الجميع، أو اضغط Enter للإلغاء): '
+      'اختر رقم الأدمن لحذفه (أو اكتب "all" لحذف الجميع، أو اضغط Enter للإلغاء): ',
     );
 
     if (!answer) {
@@ -124,7 +125,9 @@ async function main() {
     }
 
     if (answer.toLowerCase() === 'all' || answer === 'الكل') {
-      const confirm = await prompt('⚠️ هل أنت متأكد من رغبتك في حذف جميع حسابات الأدمن؟ (اكتب y أو نعم للتأكيد): ');
+      const confirm = await prompt(
+        '⚠️ هل أنت متأكد من رغبتك في حذف جميع حسابات الأدمن؟ (اكتب y أو نعم للتأكيد): ',
+      );
       if (confirm.toLowerCase() === 'y' || confirm === 'نعم') {
         const adminIds = admins.map((a) => a._id);
         const delResult = await User.deleteMany({ _id: { $in: adminIds } });
@@ -156,7 +159,7 @@ async function main() {
     }
 
     const matchByPhone = admins.find(
-      (a) => a.phone === parsedPhone || a.phone.replace('+20', '0') === answer.replace('+20', '0')
+      (a) => a.phone === parsedPhone || a.phone.replace('+20', '0') === answer.replace('+20', '0'),
     );
 
     if (matchByPhone) {

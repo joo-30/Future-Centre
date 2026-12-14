@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import readline from 'node:readline';
-import { phoneSchema, passwordSchema } from '@future/shared';
+import { phoneSchema, passwordSchema, staffRoles, type StaffRole } from '@future/shared';
 import { config } from '../server/src/config.js';
 import { connectDatabase } from '../server/src/database/connect.js';
 import { hash } from '../server/src/lib/crypto.js';
@@ -24,9 +24,15 @@ function prompt(question: string): Promise<string> {
 
 async function main() {
   const args = process.argv.slice(2);
-  let rawPhone = args[0];
-  let rawPassword = args[1];
-  let rawName = args[2];
+  const roleArg = args.find((a) => a.startsWith('--role='))?.slice(7);
+  const positional = args.filter((a) => !a.startsWith('--'));
+  let rawPhone = positional[0];
+  let rawPassword = positional[1];
+  let rawName = positional[2];
+  const rawRole = roleArg || positional[3] || 'admin';
+  const role: StaffRole = (staffRoles as readonly string[]).includes(rawRole)
+    ? (rawRole as StaffRole)
+    : 'admin';
 
   if (!rawPhone) {
     rawPhone = await prompt('أدخل رقم هاتف الأدمن (مثال: 01018943002): ');
@@ -35,7 +41,9 @@ async function main() {
     rawPassword = await prompt('أدخل كلمة المرور (8 خانات على الأقل تشمل حروف وأرقام): ');
   }
   if (!rawName) {
-    const inputName = await prompt('أدخل اسم الأدمن أو الطبيبة (مثال: د. رنا ياسر الشوري - أو اضغط Enter للافتراضي): ');
+    const inputName = await prompt(
+      'أدخل اسم الأدمن أو الطبيبة (مثال: د. رنا ياسر الشوري - أو اضغط Enter للافتراضي): ',
+    );
     rawName = inputName.trim() || 'إدارة مركز المستقبل';
   }
 
@@ -52,7 +60,9 @@ async function main() {
   try {
     password = passwordSchema.parse(rawPassword);
   } catch (err) {
-    console.error('❌ كلمة المرور ضعيفة. يجب أن تتكون من 8 أحرف على الأقل وتجمع بين الحروف والأرقام.');
+    console.error(
+      '❌ كلمة المرور ضعيفة. يجب أن تتكون من 8 أحرف على الأقل وتجمع بين الحروف والأرقام.',
+    );
     process.exit(1);
   }
 
@@ -64,9 +74,16 @@ async function main() {
     const recHash = hash(recCode);
 
     const existing = await User.findOne({ phone });
+    const roleDesc =
+      role === 'receptionist'
+        ? 'receptionist (إدارة العيادة)'
+        : role === 'doctor'
+          ? 'doctor (الدكتورة رنا - صلاحية كاملة)'
+          : 'admin (المدير العام - صلاحية كاملة)';
+
     if (existing) {
       existing.name = rawName;
-      existing.role = 'admin';
+      existing.role = role;
       existing.passwordHash = pwHash;
       existing.recoveryHash = recHash;
       existing.authVersion = (existing.authVersion || 0) + 1;
@@ -75,27 +92,27 @@ async function main() {
       // Revoke any old active sessions
       await Session.deleteMany({ userId: existing._id });
       console.log('\n=============================================');
-      console.log('✅ تم بنجاح ترقية الحساب وتحديث كلمة المرور كـ Admin!');
+      console.log('✅ تم بنجاح تحديث بيانات وصلاحية الحساب!');
       console.log(`👤 الاسم: ${existing.name}`);
       console.log(`📱 رقم الهاتف: ${phone}`);
-      console.log(`🔑 الرتبة: admin (إدارة كاملة)`);
+      console.log(`🔑 الرتبة: ${roleDesc}`);
       console.log(`🛡️ كود الاستعادة: ${recCode}`);
       console.log('=============================================\n');
     } else {
       const newUser = await User.create({
         name: rawName,
         phone,
-        role: 'admin',
+        role,
         passwordHash: pwHash,
         recoveryHash: recHash,
         authVersion: 1,
       });
 
       console.log('\n=============================================');
-      console.log('✅ تم إنشاء حساب الأدمن الجديد بنجاح!');
+      console.log('✅ تم إنشاء الحساب الجديد بنجاح!');
       console.log(`👤 الاسم: ${newUser.name}`);
       console.log(`📱 رقم الهاتف: ${phone}`);
-      console.log(`🔑 الرتبة: admin (إدارة كاملة)`);
+      console.log(`🔑 الرتبة: ${roleDesc}`);
       console.log(`🛡️ كود الاستعادة: ${recCode}`);
       console.log('=============================================\n');
     }

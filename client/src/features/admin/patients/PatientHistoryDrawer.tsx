@@ -4,6 +4,7 @@ import {
   Calendar,
   Clock,
   FileText,
+  Flame,
   Heart,
   MessageSquare,
   Minus,
@@ -33,6 +34,7 @@ import {
 } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import type { PrescriptionData } from '../prescription/DietPrescriptionModal';
+import { PatientDeviceCoursesTab } from './PatientDeviceCoursesTab';
 
 interface PatientHistoryDrawerProps {
   identifier: string; // Patient ID or Phone number
@@ -49,7 +51,9 @@ export function PatientHistoryDrawer({
   onOpenInBody,
   onOpenPrescription,
 }: PatientHistoryDrawerProps) {
-  const [activeTab, setActiveTab] = useState<'metrics' | 'prescriptions' | 'appointments' | 'notes'>('metrics');
+  const [activeTab, setActiveTab] = useState<
+    'metrics' | 'prescriptions' | 'appointments' | 'devices' | 'notes'
+  >('metrics');
   const [newNote, setNewNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState('');
@@ -73,7 +77,7 @@ export function PatientHistoryDrawer({
       await adminApi.addPatientNote(
         identifier,
         newNote.trim(),
-        data?.patient.name || initialPatientName
+        data?.patient.name || initialPatientName,
       );
       setNewNote('');
       setNoteSuccess('تم حفظ الملاحظة بنجاح.');
@@ -104,15 +108,11 @@ export function PatientHistoryDrawer({
         {/* Drawer Header */}
         <div className="ph-header">
           <div className="ph-patient-meta">
-            <div className="ph-avatar">
-              {patientName.slice(0, 1)}
-            </div>
+            <div className="ph-avatar">{patientName.slice(0, 1)}</div>
             <div>
               <div className="ph-title-row">
                 <h2>{patientName}</h2>
-                {data?.patient.id && (
-                  <span className="ph-badge-patient">حساب مريض موثق</span>
-                )}
+                {data?.patient.id && <span className="ph-badge-patient">حساب مريض موثق</span>}
               </div>
               <div className="ph-contact-row">
                 <a href={`tel:${patientPhone}`} className="ph-contact-link">
@@ -120,7 +120,10 @@ export function PatientHistoryDrawer({
                   <bdi dir="ltr">{patientPhone}</bdi>
                 </a>
                 <a
-                  href={whatsappUrl(patientPhone, `أهلاً بحضرتك ${patientName}، معك مركز المستقبل للتغذية العلاجية.`)}
+                  href={whatsappUrl(
+                    patientPhone,
+                    `أهلاً بحضرتك ${patientName}، معك مركز المستقبل للتغذية العلاجية.`,
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ph-wa-link"
@@ -162,7 +165,10 @@ export function PatientHistoryDrawer({
             <div className="ph-stats-grid">
               {/* Card 1: Weight & Target */}
               <div className="ph-kpi-card">
-                <div className="ph-kpi-icon-wrap" style={{ background: '#eaf4ee', color: '#183d33' }}>
+                <div
+                  className="ph-kpi-icon-wrap"
+                  style={{ background: '#eaf4ee', color: '#183d33' }}
+                >
                   <Scale size={18} />
                 </div>
                 <div className="ph-kpi-body">
@@ -195,7 +201,8 @@ export function PatientHistoryDrawer({
                         marginTop: '4px',
                       }}
                     >
-                      آخر فحص: {shortDateLabel(data.inbodyRecords[0].date)} ({relativeDateLabel(data.inbodyRecords[0].date)})
+                      آخر فحص: {shortDateLabel(data.inbodyRecords[0].date)} (
+                      {relativeDateLabel(data.inbodyRecords[0].date)})
                     </span>
                   )}
                 </div>
@@ -211,16 +218,16 @@ export function PatientHistoryDrawer({
                         ? metrics.weightDelta < 0
                           ? '#e6f7ec'
                           : metrics.weightDelta > 0
-                          ? '#fde8e8'
-                          : '#f3f4f6'
+                            ? '#fde8e8'
+                            : '#f3f4f6'
                         : '#f3f4f6',
                     color:
                       metrics?.weightDelta !== null && metrics?.weightDelta !== undefined
                         ? metrics.weightDelta < 0
                           ? '#107e3e'
                           : metrics.weightDelta > 0
-                          ? '#c5221f'
-                          : '#4b5563'
+                            ? '#c5221f'
+                            : '#4b5563'
                         : '#4b5563',
                   }}
                 >
@@ -247,8 +254,8 @@ export function PatientHistoryDrawer({
                             ? metrics.weightDelta < 0
                               ? '#0e7037'
                               : metrics.weightDelta > 0
-                              ? '#b91c1c'
-                              : '#374151'
+                                ? '#b91c1c'
+                                : '#374151'
                             : '#6b7280',
                       }}
                     >
@@ -256,8 +263,8 @@ export function PatientHistoryDrawer({
                         ? metrics.weightDelta < 0
                           ? `↓ نزول ${Math.abs(metrics.weightDelta)} كجم`
                           : metrics.weightDelta > 0
-                          ? `↑ زيادة ${metrics.weightDelta} كجم`
-                          : 'ثبات في الوزن'
+                            ? `↑ زيادة ${metrics.weightDelta} كجم`
+                            : 'ثبات في الوزن'
                         : 'بانتظار قياسات المتابعة'}
                     </strong>
                   </div>
@@ -271,23 +278,22 @@ export function PatientHistoryDrawer({
 
               {/* Card 3: BMI Index */}
               <div className="ph-kpi-card">
-                <div className="ph-kpi-icon-wrap" style={{ background: '#fef3e2', color: '#b45309' }}>
+                <div
+                  className="ph-kpi-icon-wrap"
+                  style={{ background: '#fef3e2', color: '#b45309' }}
+                >
                   <Heart size={18} />
                 </div>
                 <div className="ph-kpi-body">
                   <span className="ph-kpi-label">مؤشر كتلة الجسم (BMI)</span>
                   <div className="ph-kpi-val-row">
-                    <strong className="ph-kpi-main-val">
-                      {metrics?.bmi ? metrics.bmi : '—'}
-                    </strong>
+                    <strong className="ph-kpi-main-val">{metrics?.bmi ? metrics.bmi : '—'}</strong>
                     {metrics?.bmiCategory && (
                       <span className="ph-bmi-badge">{metrics.bmiCategory}</span>
                     )}
                   </div>
                   <div className="ph-kpi-sub-metrics">
-                    {metrics?.latestFatPercent && (
-                      <span>دهون: {metrics.latestFatPercent}%</span>
-                    )}
+                    {metrics?.latestFatPercent && <span>دهون: {metrics.latestFatPercent}%</span>}
                     {metrics?.latestMuscleMass && (
                       <span>عضلات: {metrics.latestMuscleMass} كجم</span>
                     )}
@@ -297,7 +303,10 @@ export function PatientHistoryDrawer({
 
               {/* Card 4: Active Subscription */}
               <div className="ph-kpi-card">
-                <div className="ph-kpi-icon-wrap" style={{ background: '#e0f2fe', color: '#0369a1' }}>
+                <div
+                  className="ph-kpi-icon-wrap"
+                  style={{ background: '#e0f2fe', color: '#0369a1' }}
+                >
                   <Award size={18} />
                 </div>
                 <div className="ph-kpi-body">
@@ -320,15 +329,13 @@ export function PatientHistoryDrawer({
                               Math.round(
                                 (data.activeSubscription.sessionsUsed /
                                   (data.activeSubscription.sessionsTotal || 1)) *
-                                  100
-                              )
+                                  100,
+                              ),
                             )}%`,
                           }}
                         />
                       </div>
-                      <span className="ph-kpi-detail">
-                        {data.activeSubscription.programTitle}
-                      </span>
+                      <span className="ph-kpi-detail">{data.activeSubscription.programTitle}</span>
                     </>
                   )}
                 </div>
@@ -366,7 +373,9 @@ export function PatientHistoryDrawer({
                       weight: metrics?.currentWeight ? String(metrics.currentWeight) : '',
                       targetWeight: metrics?.targetWeight ? String(metrics.targetWeight) : '',
                       height: metrics?.height ? String(metrics.height) : '',
-                      bodyFatPercent: metrics?.latestFatPercent ? String(metrics.latestFatPercent) : '',
+                      bodyFatPercent: metrics?.latestFatPercent
+                        ? String(metrics.latestFatPercent)
+                        : '',
                       muscleMass: metrics?.latestMuscleMass ? String(metrics.latestMuscleMass) : '',
                     });
                   }
@@ -405,6 +414,14 @@ export function PatientHistoryDrawer({
               </button>
               <button
                 type="button"
+                className={`ph-tab-btn ${activeTab === 'devices' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('devices')}
+              >
+                <Flame size={16} />
+                <span>جلسات الأجهزة ({data?.deviceCourses?.length || 0})</span>
+              </button>
+              <button
+                type="button"
                 className={`ph-tab-btn ${activeTab === 'notes' ? 'is-active' : ''}`}
                 onClick={() => setActiveTab('notes')}
               >
@@ -427,7 +444,9 @@ export function PatientHistoryDrawer({
                     {data.inbodyRecords.map((rec, index) => {
                       const prevRec = data.inbodyRecords[index + 1];
                       const diffWeight =
-                        prevRec && typeof rec.weight === 'number' && typeof prevRec.weight === 'number'
+                        prevRec &&
+                        typeof rec.weight === 'number' &&
+                        typeof prevRec.weight === 'number'
                           ? Number((rec.weight - prevRec.weight).toFixed(1))
                           : null;
                       const diffFat =
@@ -455,14 +474,18 @@ export function PatientHistoryDrawer({
                                 {diffWeight !== null && (
                                   <span
                                     className={`ph-diff-pill ${
-                                      diffWeight < 0 ? 'is-loss' : diffWeight > 0 ? 'is-gain' : 'is-same'
+                                      diffWeight < 0
+                                        ? 'is-loss'
+                                        : diffWeight > 0
+                                          ? 'is-gain'
+                                          : 'is-same'
                                     }`}
                                   >
                                     {diffWeight < 0
                                       ? `↓ ${Math.abs(diffWeight)}`
                                       : diffWeight > 0
-                                      ? `↑ ${diffWeight}`
-                                      : '0'}
+                                        ? `↑ ${diffWeight}`
+                                        : '0'}
                                   </span>
                                 )}
                               </div>
@@ -478,7 +501,11 @@ export function PatientHistoryDrawer({
                                           diffFat < 0 ? 'diff-loss' : diffFat > 0 ? 'diff-gain' : ''
                                         }
                                       >
-                                        {diffFat < 0 ? `↓${Math.abs(diffFat)}` : diffFat > 0 ? `↑${diffFat}` : ''}
+                                        {diffFat < 0
+                                          ? `↓${Math.abs(diffFat)}`
+                                          : diffFat > 0
+                                            ? `↑${diffFat}`
+                                            : ''}
                                       </small>
                                     )}
                                   </div>
@@ -541,7 +568,10 @@ export function PatientHistoryDrawer({
                           <div>
                             <div className="ph-rx-date-row">
                               <Calendar size={14} />
-                              <strong>تاريخ الروشتة: {fullDateLabel(rx.date)} ({relativeDateLabel(rx.date)})</strong>
+                              <strong>
+                                تاريخ الروشتة: {fullDateLabel(rx.date)} (
+                                {relativeDateLabel(rx.date)})
+                              </strong>
                               {rx.nextDate && (
                                 <span className="ph-rx-next">
                                   المتابعة القادمة: {fullDateLabel(rx.nextDate)}
@@ -555,7 +585,7 @@ export function PatientHistoryDrawer({
                             <a
                               href={whatsappUrl(
                                 patientPhone,
-                                `أهلاً ${patientName}، إليك ملخص نظامك الغذائي من مركز المستقبل للتغذية:\nالهدف: ${rx.goal}\nالإفطار: ${rx.breakfast || 'حسب النظام'}\nالغداء: ${rx.lunch || 'حسب النظام'}\nالعشاء: ${rx.dinner || 'حسب النظام'}\nمع تمنياتنا لكِ بدوام الصحة والرشاقة.`
+                                `أهلاً ${patientName}، إليك ملخص نظامك الغذائي من مركز المستقبل للتغذية:\nالهدف: ${rx.goal}\nالإفطار: ${rx.breakfast || 'حسب النظام'}\nالغداء: ${rx.lunch || 'حسب النظام'}\nالعشاء: ${rx.dinner || 'حسب النظام'}\nمع تمنياتنا لكِ بدوام الصحة والرشاقة.`,
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -628,12 +658,8 @@ export function PatientHistoryDrawer({
 
                         {(rx.waterIntake || rx.instructions) && (
                           <div className="ph-rx-footer-notes">
-                            {rx.waterIntake && (
-                              <span>💧 شرب الماء: {rx.waterIntake}</span>
-                            )}
-                            {rx.instructions && (
-                              <span>📌 تعليمات: {rx.instructions}</span>
-                            )}
+                            {rx.waterIntake && <span>💧 شرب الماء: {rx.waterIntake}</span>}
+                            {rx.instructions && <span>📌 تعليمات: {rx.instructions}</span>}
                           </div>
                         )}
                       </div>
@@ -680,7 +706,14 @@ export function PatientHistoryDrawer({
               </div>
             )}
 
-            {/* Tab 4: Doctor's Clinical Notes */}
+            {/* Tab 4: Device Courses & Sessions Log */}
+            {activeTab === 'devices' && (
+              <div className="ph-tab-content">
+                <PatientDeviceCoursesTab courses={data?.deviceCourses || []} compact />
+              </div>
+            )}
+
+            {/* Tab 5: Doctor's Clinical Notes */}
             {activeTab === 'notes' && (
               <div className="ph-tab-content">
                 <form onSubmit={handleAddNote} className="ph-note-form">
@@ -721,7 +754,9 @@ export function PatientHistoryDrawer({
                     data.clinicalNotes.map((note) => (
                       <div key={note.id} className="ph-note-card">
                         <div className="ph-note-header">
-                          <span className="ph-note-author">{note.authorName || 'طبيبة المركز'}</span>
+                          <span className="ph-note-author">
+                            {note.authorName || 'طبيبة المركز'}
+                          </span>
                           <span className="ph-note-date">{dateLabel(note.createdAt)}</span>
                         </div>
                         <p className="ph-note-text">{note.text}</p>

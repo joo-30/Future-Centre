@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProgramInterest } from '../../../components/ProgramInterest';
 import { formatPrice } from '../../../lib/api';
-import { clinicServiceArtwork, clinicServiceRank, clinicServiceTitle } from '../../../lib/clinic-presentation';
+import {
+  clinicServiceArtwork,
+  clinicServiceRank,
+  clinicServiceTitle,
+} from '../../../lib/clinic-presentation';
 
 const serviceNumbers = new Intl.NumberFormat('ar-EG-u-nu-latn');
 
@@ -63,7 +67,9 @@ export function ClinicServices({
                 )}
                 <div className="clinic-service-copy">
                   {isConsultation && <p className="clinic-service-badge">لأول زيارة</p>}
-                  {isMonthly && <p className="clinic-service-badge is-monthly-badge">باقة شهرية متكاملة</p>}
+                  {isMonthly && (
+                    <p className="clinic-service-badge is-monthly-badge">باقة شهرية متكاملة</p>
+                  )}
                   <h3>{title}</h3>
                   <p className="clinic-service-duration">
                     {service.sessions > 1 && (
@@ -103,7 +109,11 @@ export function ClinicServices({
                       </button>
                     ) : (
                       <Link className="clinic-service-action" to={'/booking?service=' + service.id}>
-                        {isConsultation ? 'احجزي الكشف' : service.id === 'followup' ? 'احجزي الإعادة' : 'طلب موعد'}{' '}
+                        {isConsultation
+                          ? 'احجزي الكشف'
+                          : service.id === 'followup'
+                            ? 'احجزي الإعادة'
+                            : 'طلب موعد'}{' '}
                         <ArrowLeft size={19} aria-hidden="true" />
                       </Link>
                     )}

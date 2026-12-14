@@ -99,8 +99,7 @@ export function verifyQrPayload(rawInput: string): QrVerificationResult {
 
   // 2. Check Sunset Policy for Legacy Codes
   const deployDate = new Date(config.QR_PROD_DEPLOYED_AT);
-  const sunsetTimestamp =
-    deployDate.getTime() + config.QR_LEGACY_SUNSET_DAYS * 24 * 60 * 60 * 1000;
+  const sunsetTimestamp = deployDate.getTime() + config.QR_LEGACY_SUNSET_DAYS * 24 * 60 * 60 * 1000;
   const isSunsetExpired = Date.now() > sunsetTimestamp;
 
   let legacyRef: string | null = null;

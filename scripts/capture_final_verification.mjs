@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -17,7 +18,7 @@ async function main() {
 
   // Scroll to stories section
   const storiesSection = page.locator('#stories');
-  if (await storiesSection.count() > 0) {
+  if ((await storiesSection.count()) > 0) {
     await storiesSection.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1000);
     await storiesSection.screenshot({
@@ -33,7 +34,7 @@ async function main() {
 
   if (page.url().includes('/auth')) {
     const phoneInput = page.locator('input[type="tel"]');
-    if (await phoneInput.count() > 0) {
+    if ((await phoneInput.count()) > 0) {
       await phoneInput.fill('01041504201');
       await page.locator('button[type="submit"]').click();
       await page.waitForTimeout(1000);
@@ -43,7 +44,7 @@ async function main() {
   }
 
   const progGrid = page.locator('.prog-cards-grid');
-  if (await progGrid.count() > 0) {
+  if ((await progGrid.count()) > 0) {
     await progGrid.screenshot({
       path: path.join(ARTIFACT_DIR, 'verify_admin_programs_nostar.png'),
     });
@@ -54,7 +55,7 @@ async function main() {
   await page.goto('http://localhost:5176/admin', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
   const pulse = page.locator('.daily-pulse-container');
-  if (await pulse.count() > 0) {
+  if ((await pulse.count()) > 0) {
     await pulse.screenshot({
       path: path.join(ARTIFACT_DIR, 'verify_admin_pulse_activity.png'),
     });
@@ -65,7 +66,7 @@ async function main() {
   console.log('Verification completed successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

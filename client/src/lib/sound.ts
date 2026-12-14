@@ -12,7 +12,9 @@ let sharedAudioContext: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     if (!sharedAudioContext) {
       sharedAudioContext = new AudioCtx();
@@ -93,8 +95,8 @@ function synthesizeClinicChime(ctx: AudioContext, gainFactor = 0.55) {
   // Note 1 (t=0.00s): G5 (783.99 Hz)
   // Note 2 (t=0.075s): C6 (1046.50 Hz) + warm C5 (523.25 Hz)
   const notes: Array<[number, number, number, number]> = [
-    [0.00, 783.99, 0.38, 0.45], // G5 warm strike
-    [0.075, 1046.50, 0.52, 0.65], // C6 pristine crystal resolution
+    [0.0, 783.99, 0.38, 0.45], // G5 warm strike
+    [0.075, 1046.5, 0.52, 0.65], // C6 pristine crystal resolution
     [0.075, 523.25, 0.45, 0.25], // C5 warm acoustic body
   ];
 

@@ -19,7 +19,7 @@ function getDuration(filePath) {
     const cmd = `"${FFMPEG_BIN}" -i "${filePath}"`;
     execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (err) {
-    const stderr = err.stderr ? err.stderr.toString() : (err.message || '');
+    const stderr = err.stderr ? err.stderr.toString() : err.message || '';
     const match = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
     if (match) {
       return parseInt(match[1]) * 3600 + parseInt(match[2]) * 60 + parseFloat(match[3]);
@@ -107,7 +107,7 @@ async function main() {
   // Concat all 8 scenes
   console.log('\nConcatenating All Rendered Scenes...');
   const concatList = path.join(WORK_DIR, 'concat_list.txt');
-  const listContent = renderedScenes.map(f => `file '${f.replace(/\\/g, '/')}'`).join('\n');
+  const listContent = renderedScenes.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n');
   fs.writeFileSync(concatList, listContent, 'utf8');
 
   const mergedVideo = path.join(WORK_DIR, 'merged_visuals.mp4');
@@ -124,7 +124,7 @@ async function main() {
   const ding = path.join(AUDIO_DIR, 'ding_success.mp3');
 
   // Calculate transition timestamps based on actual rendered scenes
-  const durations = renderedScenes.map(f => getDuration(f));
+  const durations = renderedScenes.map((f) => getDuration(f));
   let runningTime = 0;
   const timestamps = [];
   for (let i = 0; i < durations.length - 1; i++) {
@@ -132,7 +132,7 @@ async function main() {
     timestamps.push(runningTime);
   }
 
-  console.log('Scene Transition Timestamps:', timestamps.map(t => `${t.toFixed(1)}s`).join(', '));
+  console.log('Scene Transition Timestamps:', timestamps.map((t) => `${t.toFixed(1)}s`).join(', '));
 
   const fadeOutStart = Math.max(0, totalVideoDuration - 3.5).toFixed(1);
 

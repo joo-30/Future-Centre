@@ -20,10 +20,19 @@ function getBase64DataUri(relPath, mimeType) {
 }
 
 const fontBase64 = getBase64DataUri('../client/public/assets/Alexandria.ttf', 'font/ttf');
-const drRanaPortrait = getBase64DataUri('../client/public/assets/doctor-profile-portrait.webp', 'image/webp');
+const drRanaPortrait = getBase64DataUri(
+  '../client/public/assets/doctor-profile-portrait.webp',
+  'image/webp',
+);
 const brandMark = getBase64DataUri('../client/public/assets/brand-mark.png', 'image/png');
-const porcelainArt = getBase64DataUri('../client/public/assets/doctor-profile-porcelain.webp', 'image/webp');
-const sculptureArt = getBase64DataUri('../client/public/assets/hero-brand-sculpture-cutout.webp', 'image/webp');
+const porcelainArt = getBase64DataUri(
+  '../client/public/assets/doctor-profile-porcelain.webp',
+  'image/webp',
+);
+const sculptureArt = getBase64DataUri(
+  '../client/public/assets/hero-brand-sculpture-cutout.webp',
+  'image/webp',
+);
 
 const commonStyles = `
   @font-face {
@@ -750,13 +759,26 @@ async function renderCard(browser, html, outputPathPng, outputPathJpg, brainPath
 
   // Take screenshots
   if (outputPathPng) {
-    await page.screenshot({ path: outputPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: outputPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (outputPathJpg) {
-    await page.screenshot({ path: outputPathJpg, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: outputPathJpg,
+      type: 'jpeg',
+      quality: 95,
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (brainPathPng) {
-    await page.screenshot({ path: brainPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: brainPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
 
   await page.close();
@@ -779,27 +801,31 @@ async function main() {
     htmlConcept1,
     path.join(assetsDir, 'og-concept-1-minimalist.png'),
     path.join(assetsDir, 'og-concept-1-minimalist.jpg'),
-    path.join(brainDir, 'concept_1_minimalist_light.png')
+    path.join(brainDir, 'concept_1_minimalist_light.png'),
   );
 
   // Concept 2
-  console.log('Rendering Concept 2: Modern Editorial & Porcelain Art (التوازن العصري بالتموجات البورسلينية)...');
+  console.log(
+    'Rendering Concept 2: Modern Editorial & Porcelain Art (التوازن العصري بالتموجات البورسلينية)...',
+  );
   await renderCard(
     browser,
     htmlConcept2,
     path.join(assetsDir, 'og-concept-2-editorial.png'),
     path.join(assetsDir, 'og-concept-2-editorial.jpg'),
-    path.join(brainDir, 'concept_2_editorial_porcelain.png')
+    path.join(brainDir, 'concept_2_editorial_porcelain.png'),
   );
 
   // Concept 3
-  console.log('Rendering Concept 3: The Floating Luxury Studio Card (كارت الاستوديو المعلق - Safe Zone)...');
+  console.log(
+    'Rendering Concept 3: The Floating Luxury Studio Card (كارت الاستوديو المعلق - Safe Zone)...',
+  );
   await renderCard(
     browser,
     htmlConcept3,
     path.join(assetsDir, 'og-concept-3-floating-card.png'),
     path.join(assetsDir, 'og-concept-3-floating-card.jpg'),
-    path.join(brainDir, 'concept_3_floating_luxury_card.png')
+    path.join(brainDir, 'concept_3_floating_luxury_card.png'),
   );
 
   await browser.close();

@@ -27,7 +27,7 @@ export async function computeWaitingPredictions(
   const [appointments, shift, services, recentCompleted] = await Promise.all([
     Appointment.find({ date, status: { $in: ['confirmed', 'completed'] } })
       .select(
-        'reference serviceId status time duration plannedDurationMinutes arrivedAt sessionStartedAt sessionEndedAt actualDurationMinutes queueOrder',
+        'reference serviceId status time duration plannedDurationMinutes arrivedAt sessionStartedAt sessionEndedAt actualDurationMinutes queueOrder turnNumber isQueueOnly',
       )
       .lean(),
     DoctorShift.findOne({ date }).lean(),
@@ -90,7 +90,13 @@ export async function computeWaitingPredictions(
         reference: p.reference,
         queueOrder: idx + 1,
         queueStage: p.arrivedAt ? 'waiting' : 'booked',
-        estimatedStartTime: scheduled.isValid ? formatCairoClock(scheduled.toMillis()) : p.time,
+        estimatedStartTime: p.isQueueOnly
+          ? p.turnNumber
+            ? `طابور اليوم · دور #${p.turnNumber}`
+            : 'طابور اليوم'
+          : scheduled.isValid
+            ? formatCairoClock(scheduled.toMillis())
+            : p.time,
         estimatedWaitMinutes: 0,
         expectedDurationMinutes: expectedDurationFor(p),
         note: 'الحساب الفعلي يبدأ أول ما الدكتورة توصل.',
@@ -105,17 +111,19 @@ export async function computeWaitingPredictions(
   // Active in session
   const inSessionPatients = confirmed
     .filter((a) => Boolean(a.sessionStartedAt && !a.sessionEndedAt))
-    .sort((x, y) => new Date(y.sessionStartedAt!).getTime() - new Date(x.sessionStartedAt!).getTime());
+    .sort(
+      (x, y) => new Date(y.sessionStartedAt!).getTime() - new Date(x.sessionStartedAt!).getTime(),
+    );
 
   // In lobby waiting
   const waitingPatients = confirmed
     .filter((a) => Boolean(a.arrivedAt && !a.sessionStartedAt))
     .sort((x, y) => waitingQueueKey({ ...x, date }) - waitingQueueKey({ ...y, date }));
 
-  // Booked / Not arrived yet
+  // Booked / Not arrived yet (respect explicit queueOrder deferrals and queue-only turn sequence)
   const notArrivedPatients = confirmed
     .filter((a) => !a.arrivedAt && !a.sessionStartedAt)
-    .sort((x, y) => x.time.localeCompare(y.time));
+    .sort((x, y) => waitingQueueKey({ ...x, date }) - waitingQueueKey({ ...y, date }));
 
   let cumulativeDelayMinutes = 0;
   const estimateNote = shift?.isPaused
@@ -174,14 +182,15 @@ export async function computeWaitingPredictions(
     orderIndex++;
   }
 
-  // 3. Not Arrived Patients — never predict earlier than the patient's booked clinic time
+  // 3. Not Arrived Patients — never predict earlier than booked clock time for fixed turns,
+  // while queue-only overflow patients follow the live rolling queue cursor.
   let rollingCursorMs = nowMs + cumulativeDelayMinutes * 60000;
   for (const p of notArrivedPatients) {
     const scheduledDT = DateTime.fromISO(`${date}T${p.time}`, { zone: timezone });
     const scheduledMs = scheduledDT.isValid ? scheduledDT.toMillis() : rollingCursorMs;
-    const estStartMs = Math.max(scheduledMs, rollingCursorMs);
+    const estStartMs = p.isQueueOnly ? rollingCursorMs : Math.max(scheduledMs, rollingCursorMs);
     const delayWaitMinutes =
-      nowMs >= scheduledMs
+      p.isQueueOnly || nowMs >= scheduledMs
         ? Math.max(0, Math.round((estStartMs - nowMs) / 60000))
         : Math.max(0, Math.round((estStartMs - scheduledMs) / 60000));
     const dur = expectedDurationFor(p);

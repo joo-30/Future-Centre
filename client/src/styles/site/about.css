@@ -1,0 +1,582 @@
+/* ==========================================================================
+   About Page — Architectural Sanctuary Fusion
+   Blended Emerald Wellness Spotlight + Layered Porcelain Sculpture + Linen Bento
+   ========================================================================== */
+
+.about-sanctuary-page {
+  padding-top: 26px;
+  padding-bottom: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.about-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #506b37;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.about-eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 2px;
+  background: #8ba369;
+  flex-shrink: 0;
+}
+
+/* 1. Top Deep Architectural Emerald Spotlight */
+.about-spotlight-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background: linear-gradient(125deg, #10382a 0%, #0b2d21 56%, #072118 100%);
+  border: 1px solid #164937;
+  color: #ffffff;
+  overflow: hidden;
+  padding: 40px 44px;
+  min-height: 310px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 20px 42px -22px rgba(16, 54, 41, 0.45);
+}
+
+.about-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    to right,
+    rgba(7, 33, 24, 0) 24%,
+    rgba(11, 45, 33, 0.78) 54%,
+    rgba(16, 56, 42, 0.98) 70%
+  );
+  pointer-events: none;
+}
+
+.about-spotlight-art {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 48%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center center;
+  mask-image: linear-gradient(to right, #000 48%, rgba(0, 0, 0, 0.65) 75%, transparent 98%);
+  pointer-events: none;
+}
+
+.about-spotlight-copy {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 62%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.about-spotlight-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #e4eea7;
+  color: #103629;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.about-spotlight-copy h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.28;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.about-spotlight-lead {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.78;
+  color: #dce9df;
+  max-width: 56ch;
+}
+
+.about-spotlight-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 6px;
+}
+
+.about-spotlight-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #e4eea7;
+  border: 1px solid #e4eea7;
+  color: #103629;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+
+.about-spotlight-cta:hover {
+  background: #eff5c6;
+  transform: translateY(-1px);
+}
+
+.about-spotlight-cta:focus-visible {
+  outline: 2.5px solid #e4eea7;
+  outline-offset: 2px;
+}
+
+.about-spotlight-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #cfe0d5;
+}
+
+/* 2. Middle Bento Grid: Doctor Bio Panel + 3-Layer Sculptural Portrait */
+.about-doctor-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.85fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.about-bio-panel {
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  border-radius: 26px;
+  padding: 30px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.about-bio-head h2 {
+  margin: 8px 0 4px;
+  font-size: clamp(24px, 2.3vw, 31px);
+  line-height: 1.3;
+  font-weight: 900;
+  color: #103629;
+}
+
+.about-bio-subtitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: #506b37;
+}
+
+.about-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.about-pillar-box {
+  background: #ffffff;
+  border: 1px solid #dbe2cf;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.about-pillar-box strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #103629;
+}
+
+.about-pillar-box span {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #465f4e;
+}
+
+.about-specialties-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  list-style: none;
+}
+
+.about-specialties-list li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: #edf3df;
+  border: 1px solid #d5e1be;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #103629;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.about-specialties-list svg {
+  color: #2d6a4f;
+  flex-shrink: 0;
+}
+
+.about-creds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #d7decb;
+}
+
+.about-cred-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dfe6d4;
+}
+
+.about-cred-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #edf3df;
+  color: #10382a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.about-cred-row strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #103629;
+  margin-bottom: 2px;
+}
+
+.about-cred-row small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #476050;
+}
+
+/* Layered Ceramic Porcelain Portrait Sanctuary */
+.about-portrait-panel {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #cbd3bd;
+  border-radius: 26px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.about-sculpt-figure {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+.about-sculpt-porcelain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mask-image: linear-gradient(to right, #000 92%, transparent);
+  pointer-events: none;
+}
+
+.about-sculpt-portrait {
+  position: absolute;
+  top: -4%;
+  left: 7.8%;
+  width: 80%;
+  height: auto;
+}
+
+.about-sculpt-porcelain.is-foreground {
+  /* Matches Home clinic-doctor-profile lip so portrait emerges organically behind ceramic edge */
+  clip-path: polygon(
+    0 67%,
+    6% 67%,
+    12% 73%,
+    20% 78%,
+    32% 83%,
+    43% 86%,
+    49% 86.8%,
+    56% 86%,
+    64% 84.8%,
+    72% 84.5%,
+    78% 85%,
+    88% 88%,
+    100% 93%,
+    100% 100%,
+    0 100%
+  );
+}
+
+/* 3. Bottom Architectural Care Journey (01 · 02 · 03) */
+.about-journey-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.about-journey-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.about-journey-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 900;
+  color: #103629;
+}
+
+.about-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.about-journey-card {
+  background: #f8f4ec;
+  border: 1px solid #cbd3bd;
+  border-radius: 22px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.about-journey-card:hover {
+  transform: translateY(-2px);
+  border-color: #9db18e;
+  box-shadow: 0 14px 28px -18px rgba(16, 54, 41, 0.25);
+}
+
+.about-journey-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.about-journey-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #10382a;
+  color: #e4eea7;
+  font-size: 13.5px;
+  font-weight: 900;
+}
+
+.about-journey-tag {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #526740;
+}
+
+.about-journey-card h3 {
+  margin: 2px 0 0;
+  font-size: 18.5px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #103629;
+}
+
+.about-journey-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.68;
+  color: #3d5647;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1380px) {
+  .about-specialties-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-specialties-list li {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .about-spotlight-copy {
+    max-inline-size: 68%;
+  }
+
+  .about-doctor-bento {
+    grid-template-columns: minmax(0, 1.1fr) minmax(270px, 0.9fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .about-spotlight-card {
+    padding: 205px 24px 28px;
+  }
+
+  .about-spotlight-card::after {
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 33, 24, 0) 18%,
+      rgba(11, 45, 33, 0.82) 44%,
+      rgba(16, 56, 42, 0.98) 62%
+    );
+  }
+
+  .about-spotlight-art {
+    inline-size: 100%;
+    block-size: 250px;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    mask-image: linear-gradient(to bottom, #000 48%, rgba(0, 0, 0, 0.52) 78%, transparent 100%);
+  }
+
+  .about-spotlight-copy {
+    max-inline-size: 100%;
+  }
+
+  .about-doctor-bento {
+    grid-template-columns: 1fr;
+  }
+
+  .about-portrait-panel {
+    order: -1;
+    padding: 16px;
+  }
+
+  .about-sculpt-figure {
+    width: min(100%, 360px);
+  }
+
+  .about-journey-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .about-sanctuary-page {
+    padding-top: 18px;
+    padding-bottom: 54px;
+    gap: 18px;
+  }
+
+  .about-spotlight-card {
+    padding: 185px 20px 24px;
+    border-radius: 22px;
+  }
+
+  .about-spotlight-cta {
+    width: 100%;
+  }
+
+  .about-bio-panel {
+    padding: 22px 18px;
+    border-radius: 22px;
+  }
+
+  .about-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-specialties-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 8px;
+  }
+
+  .about-specialties-list li {
+    height: 100%;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    gap: 4px;
+    min-height: 40px;
+    white-space: normal;
+  }
+
+  .about-journey-card {
+    padding: 18px 20px;
+  }
+}
+
+@media (max-width: 440px) {
+  .about-specialties-list {
+    gap: 6px;
+  }
+
+  .about-specialties-list li {
+    padding: 8px 5px;
+    font-size: clamp(9.5px, 2.38vw, 11px);
+    gap: 4px;
+    border-radius: 16px;
+  }
+
+  .about-specialties-list svg {
+    width: 12px;
+    height: 12px;
+  }
+}

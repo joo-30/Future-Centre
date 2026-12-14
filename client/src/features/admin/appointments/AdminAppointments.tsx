@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PatientLastVisit, DoctorPauseReason } from '@future/shared';
+import { isDirectorRole, type PatientLastVisit, type DoctorPauseReason } from '@future/shared';
 import { DoctorShiftBar } from './DoctorShiftBar';
 import { DoctorPauseModal } from './DoctorPauseModal';
 import { EndOfDayReportModal } from '../reports/EndOfDayReportModal';
@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../../components/Auth';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { DatePicker } from '../../../components/forms/DatePicker';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
@@ -61,6 +62,8 @@ import { DailyRemindersModal } from './DailyRemindersModal';
 import { ManualBooking, type ManualBookingPatient } from './ManualBooking';
 
 export function AdminAppointments() {
+  const { user } = useAuth();
+  const isDirector = isDirectorRole(user?.role);
   const client = useQueryClient();
   const results = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState('');
@@ -74,7 +77,10 @@ export function AdminAppointments() {
   const [manual, setManual] = useState(false);
   const [eodReportOpen, setEodReportOpen] = useState(false);
   const [quickBookingPatient, setQuickBookingPatient] = useState<ManualBookingPatient | null>(null);
-  const [prescriptionPatient, setPrescriptionPatient] = useState<{ name: string; phone: string } | null>(null);
+  const [prescriptionPatient, setPrescriptionPatient] = useState<{
+    name: string;
+    phone: string;
+  } | null>(null);
 
   const openQuickBooking = (a: {
     name: string;
@@ -102,7 +108,9 @@ export function AdminAppointments() {
   const [quickDayInput, setQuickDayInput] = useState('');
   const [agendaCollapsed, setAgendaCollapsed] = useState(false);
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
-  const [capacityModalTab, setCapacityModalTab] = useState<'weekly' | 'specific' | 'slots'>('weekly');
+  const [capacityModalTab, setCapacityModalTab] = useState<'weekly' | 'specific' | 'slots'>(
+    'weekly',
+  );
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [busyActionRef, setBusyActionRef] = useState<string>('');
 
@@ -119,14 +127,14 @@ export function AdminAppointments() {
   const dateOverrides = dailyLimitData?.dateOverrides || {};
   const agendaOverride = dateOverrides[agendaDate];
   const weekdayLimit = weekdayLimits[String(luxonWeekday)];
-  const clinicDefaultLimit = dailyLimitData?.maxPatients || 12;
+  const clinicDefaultLimit = dailyLimitData?.maxPatients || 20;
 
   const effectiveAgendaLimit =
     typeof agendaOverride === 'number'
       ? agendaOverride
       : typeof weekdayLimit === 'number'
-      ? weekdayLimit
-      : clinicDefaultLimit;
+        ? weekdayLimit
+        : clinicDefaultLimit;
 
   const handleJumpDay = (rawDay?: string) => {
     const val = rawDay ?? quickDayInput;
@@ -172,12 +180,37 @@ export function AdminAppointments() {
     subLabel?: string;
   }> = [
     { key: '', label: 'جميع الحالات', dotColor: '#94a3b8' },
-    { key: 'pending', label: 'بانتظار الموافقة', dotColor: '#f59e0b', subLabel: 'مؤقت / طلب جديد بانتظار الاعتماد' },
-    { key: 'confirmed', label: 'مؤكد', dotColor: '#10b981', subLabel: 'موعد مؤكد وتم تثبيته بالعيادة' },
-    { key: 'completed', label: 'مكتمل', dotColor: '#3b82f6', subLabel: 'تم الكشف وإنهاء الاستشارة' },
-    { key: 'rejected', label: 'مرفوض', dotColor: '#ef4444', subLabel: 'تم رفض الموعد لعدم التوافق' },
+    {
+      key: 'pending',
+      label: 'بانتظار الموافقة',
+      dotColor: '#f59e0b',
+      subLabel: 'مؤقت / طلب جديد بانتظار الاعتماد',
+    },
+    {
+      key: 'confirmed',
+      label: 'مؤكد',
+      dotColor: '#10b981',
+      subLabel: 'موعد مؤكد وتم تثبيته بالعيادة',
+    },
+    {
+      key: 'completed',
+      label: 'مكتمل',
+      dotColor: '#3b82f6',
+      subLabel: 'تم الكشف وإنهاء الاستشارة',
+    },
+    {
+      key: 'rejected',
+      label: 'مرفوض',
+      dotColor: '#ef4444',
+      subLabel: 'تم رفض الموعد لعدم التوافق',
+    },
     { key: 'cancelled', label: 'ملغي', dotColor: '#64748b', subLabel: 'أُلغي الحجز' },
-    { key: 'expired', label: 'انتهت المهلة', dotColor: '#a855f7', subLabel: 'لم يتم الرد في الوقت المحدد' },
+    {
+      key: 'expired',
+      label: 'انتهت المهلة',
+      dotColor: '#a855f7',
+      subLabel: 'لم يتم الرد في الوقت المحدد',
+    },
     { key: 'no_show', label: 'لم يحضر', dotColor: '#6b7280', subLabel: 'المريض لم يحضر في الموعد' },
   ];
   useEffect(() => {
@@ -259,6 +292,37 @@ export function AdminAppointments() {
   const [skippedRefs, setSkippedRefs] = useState<string[]>([]);
   const [lobbyFilter, setLobbyFilter] = useState<'all' | 'waiting' | 'booked' | 'completed'>('all');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [actionToast, setActionToast] = useState<{
+    id: number;
+    text: string;
+    tone: 'success' | 'warning' | 'info';
+  } | null>(null);
+
+  const showActionToast = (text: string, tone: 'success' | 'warning' | 'info' = 'success') => {
+    const id = Date.now();
+    setActionToast({ id, text, tone });
+    window.setTimeout(() => {
+      setActionToast((prev) => (prev?.id === id ? null : prev));
+    }, 4500);
+  };
+
+  const slotDisplay = (a: { time: string; turnNumber?: number | null; isQueueOnly?: boolean }) =>
+    a.isQueueOnly
+      ? a.turnNumber
+        ? `طابور اليوم · دور #${a.turnNumber}`
+        : 'طابور اليوم (مرن)'
+      : timeLabel(a.time);
+
+  const isPatientPostponed = (a: {
+    reference: string;
+    date: string;
+    queueOrder?: number | null;
+  }) => {
+    if (skippedRefs.includes(a.reference)) return true;
+    if (typeof a.queueOrder !== 'number') return false;
+    const dayThresholdMs = new Date(`${a.date}T23:59:59Z`).getTime() + 86_400_000;
+    return a.queueOrder > dayThresholdMs;
+  };
 
   const agendaAppointments = agendaQuery.data?.appointments ?? [];
   const confirmedAppointments = agendaAppointments.filter((a) => a.status === 'confirmed');
@@ -286,26 +350,50 @@ export function AdminAppointments() {
       confirmedAppointments
         .filter((a) => Boolean(a.arrivedAt && !a.sessionStartedAt))
         .sort((x, y) => {
+          const xSkip = isPatientPostponed(x) ? 1 : 0;
+          const ySkip = isPatientPostponed(y) ? 1 : 0;
+          if (xSkip !== ySkip) return xSkip - ySkip;
           const xOrder = x.queueSortKey ?? x.queueOrder ?? new Date(x.arrivedAt!).getTime();
           const yOrder = y.queueSortKey ?? y.queueOrder ?? new Date(y.arrivedAt!).getTime();
           return xOrder - yOrder;
         }),
-    [confirmedAppointments],
+    [confirmedAppointments, skippedRefs],
   );
 
   const notArrivedPatients = useMemo(
     () =>
       confirmedAppointments
         .filter((a) => !a.arrivedAt && !a.sessionStartedAt)
-        .sort((x, y) => x.time.localeCompare(y.time)),
-    [confirmedAppointments],
+        .sort((x, y) => {
+          const xSkip = isPatientPostponed(x) ? 1 : 0;
+          const ySkip = isPatientPostponed(y) ? 1 : 0;
+          if (xSkip !== ySkip) return xSkip - ySkip;
+          if (typeof x.queueOrder === 'number' || typeof y.queueOrder === 'number') {
+            const xOrder =
+              x.queueSortKey ?? x.queueOrder ?? new Date(`${x.date}T${x.time}`).getTime();
+            const yOrder =
+              y.queueSortKey ?? y.queueOrder ?? new Date(`${y.date}T${y.time}`).getTime();
+            if (xOrder !== yOrder) return xOrder - yOrder;
+          }
+          const timeCmp = x.time.localeCompare(y.time);
+          if (timeCmp !== 0) return timeCmp;
+          return (x.turnNumber || 0) - (y.turnNumber || 0);
+        }),
+    [confirmedAppointments, skippedRefs],
   );
 
   const prioritizedQueue = useMemo(() => {
-    const ordered = [...inSessionPatients, ...waitingPatients, ...notArrivedPatients];
-    const unskipped = ordered.filter((a) => !skippedRefs.includes(a.reference));
-    const skipped = ordered.filter((a) => skippedRefs.includes(a.reference));
-    return [...unskipped, ...skipped];
+    const waitingNormal = waitingPatients.filter((a) => !isPatientPostponed(a));
+    const waitingSkipped = waitingPatients.filter((a) => isPatientPostponed(a));
+    const unarrivedNormal = notArrivedPatients.filter((a) => !isPatientPostponed(a));
+    const unarrivedSkipped = notArrivedPatients.filter((a) => isPatientPostponed(a));
+    return [
+      ...inSessionPatients,
+      ...waitingNormal,
+      ...unarrivedNormal,
+      ...waitingSkipped,
+      ...unarrivedSkipped,
+    ];
   }, [inSessionPatients, waitingPatients, notArrivedPatients, skippedRefs]);
 
   const currentActivePatient = isTodayAgenda
@@ -314,6 +402,8 @@ export function AdminAppointments() {
       prioritizedQueue[0] ||
       null
     : null;
+
+  const isShiftEnded = Boolean(isTodayAgenda && doctorShiftQuery.data?.shift?.endedAt);
 
   const isSessionRunning = Boolean(
     currentActivePatient?.sessionStartedAt && !currentActivePatient?.sessionEndedAt,
@@ -326,11 +416,17 @@ export function AdminAppointments() {
 
   // Tick live timer every second when an active session is running or patients are waiting in lobby
   useEffect(() => {
-    if (!isTodayAgenda || (!isSessionRunning && waitingPatients.length === 0)) return;
+    if (
+      !isTodayAgenda ||
+      (isShiftEnded && !isSessionRunning) ||
+      (!isSessionRunning && waitingPatients.length === 0)
+    ) {
+      return;
+    }
     setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), isSessionRunning ? 1000 : 15000);
     return () => clearInterval(id);
-  }, [isTodayAgenda, isSessionRunning, waitingPatients.length]);
+  }, [isTodayAgenda, isShiftEnded, isSessionRunning, waitingPatients.length]);
 
   const formatTimerMMSS = (startedIso?: string | null) => {
     if (!startedIso) return '00:00';
@@ -376,13 +472,21 @@ export function AdminAppointments() {
         : null;
 
     let estimatedEndLabel: string | null = null;
-    if (avgDurationMins !== null && confirmedAppointments.length > 0) {
+    if (!isShiftEnded && avgDurationMins !== null && confirmedAppointments.length > 0) {
       const currentElapsed =
         isSessionRunning && currentActivePatient?.sessionStartedAt
-          ? Math.max(0, Math.floor((nowMs - new Date(currentActivePatient.sessionStartedAt).getTime()) / 60000))
+          ? Math.max(
+              0,
+              Math.floor(
+                (nowMs - new Date(currentActivePatient.sessionStartedAt).getTime()) / 60000,
+              ),
+            )
           : 0;
       const currentRemaining = isSessionRunning ? Math.max(1, avgDurationMins - currentElapsed) : 0;
-      const otherRemainingCount = Math.max(0, confirmedAppointments.length - (isSessionRunning ? 1 : 0));
+      const otherRemainingCount = Math.max(
+        0,
+        confirmedAppointments.length - (isSessionRunning ? 1 : 0),
+      );
       const totalRemainingMins = currentRemaining + otherRemainingCount * avgDurationMins;
       estimatedEndLabel = formatCairoClock(nowMs + totalRemainingMins * 60000);
     }
@@ -400,10 +504,24 @@ export function AdminAppointments() {
     confirmedAppointments.length,
     waitingPatients.length,
     notArrivedPatients.length,
+    isShiftEnded,
     isSessionRunning,
     currentActivePatient?.sessionStartedAt,
     nowMs,
   ]);
+
+  const handleOpenDay = async () => {
+    try {
+      setShiftBusy(true);
+      await adminApi.openClinicDay({ date: agendaDate });
+      showActionToast('تم بدء اليوم — اضغط «الدكتورة وصلت» أول ما الدكتورة توصل.', 'info');
+      refreshAdmin(client);
+    } catch (err: any) {
+      alert(err.message || 'تعذر بدء اليوم');
+    } finally {
+      setShiftBusy(false);
+    }
+  };
 
   const handleStartShift = async () => {
     try {
@@ -418,13 +536,22 @@ export function AdminAppointments() {
   };
 
   const handleEndShift = async () => {
+    if (inSessionPatients.length > 0) {
+      const activeNames = inSessionPatients.map((p) => `«${p.name}»`).join('، ');
+      showActionToast(
+        `لا يمكن إنهاء اليوم الآن — المريض ${activeNames} ما زال داخل غرفة الكشف. يرجى الضغط على «إنهاء الكشف» أو «إرجاع للصالة» أولاً.`,
+        'warning',
+      );
+      return;
+    }
     if (!window.confirm('هل تودين تأكيد إنهاء عمل العيادة لهذا اليوم؟')) return;
     try {
       setShiftBusy(true);
       await adminApi.endDoctorShift({ date: agendaDate });
+      showActionToast('تم تسجيل انتهاء عمل اليوم وإيقاف غرفة الكشف الحية.', 'info');
       refreshAdmin(client);
     } catch (err: any) {
-      alert(err.message || 'تعذر إنهاء العمل');
+      showActionToast(err.message || 'تعذر إنهاء العمل', 'warning');
     } finally {
       setShiftBusy(false);
     }
@@ -455,10 +582,25 @@ export function AdminAppointments() {
     }
   };
 
+  const handleResetShift = async () => {
+    if (!window.confirm('هل تريد التراجع عن بدء اليوم وإرجاع العداد كما كان قبل البدء؟')) return;
+    try {
+      setShiftBusy(true);
+      await adminApi.resetDoctorShift({ date: agendaDate });
+      showActionToast('تم التراجع عن بدء اليوم وإرجاع كل شيء كما كان.', 'info');
+      refreshAdmin(client);
+    } catch (err: any) {
+      alert(err.message || 'تعذر التراجع عن بدء اليوم');
+    } finally {
+      setShiftBusy(false);
+    }
+  };
+
   const handleCheckIn = async (patient: any) => {
     try {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, { action: 'check_in' });
+      showActionToast(`تم تسجيل وصول «${patient.name}» لصالة الانتظار بنجاح.`, 'success');
       refreshAdmin(client);
     } catch (err: any) {
       alert(err.message || 'تعذر تسجيل وصول المريض');
@@ -471,6 +613,8 @@ export function AdminAppointments() {
     try {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, { action: 'undo_check_in' });
+      setSkippedRefs((prev) => prev.filter((r) => r !== patient.reference));
+      showActionToast(`تم التراجع عن تسجيل وصول «${patient.name}».`, 'info');
       refreshAdmin(client);
     } catch (err: any) {
       alert(err.message || 'تعذر التراجع عن تسجيل الوصول');
@@ -480,14 +624,36 @@ export function AdminAppointments() {
   };
 
   const handleStartSession = async (patient: any) => {
+    const shift = doctorShiftQuery.data?.shift;
+    const isDayOpened = Boolean(shift?.dayOpenedAt || shift?.startedAt);
+    const isDoctorArrived = Boolean(shift?.startedAt);
+    if (shift?.endedAt) {
+      showActionToast(
+        'تم إنهاء عمل اليوم بالفعل — اضغط «إعادة فتح اليوم» بالأعلى أولاً قبل بدء كشف جديد.',
+        'warning',
+      );
+      return;
+    }
+    if (!isDayOpened) {
+      showActionToast('يجب الضغط على «بدء اليوم» بالأعلى أولاً قبل بدء أي كشف.', 'warning');
+      return;
+    }
+    if (!isDoctorArrived) {
+      showActionToast(
+        'يجب الضغط على «الدكتورة وصلت» بالأعلى أولاً قبل إدخال الحالة لغرفة الكشف.',
+        'warning',
+      );
+      return;
+    }
     try {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, { action: 'start_session' });
       setActiveQueueRef(patient.reference);
       setSkippedRefs((prev) => prev.filter((r) => r !== patient.reference));
+      showActionToast(`بدأ كشف «${patient.name}» داخل غرفة الكشف الآن.`, 'success');
       refreshAdmin(client);
     } catch (err: any) {
-      alert(err.message || 'تعذر بدء الكشف');
+      showActionToast(err.message || 'تعذر بدء الكشف', 'warning');
     } finally {
       setBusyActionRef('');
     }
@@ -498,6 +664,7 @@ export function AdminAppointments() {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, { action: 'undo_start_session' });
       setActiveQueueRef('');
+      showActionToast(`تم إرجاع «${patient.name}» إلى صالة الانتظار.`, 'info');
       refreshAdmin(client);
     } catch (err: any) {
       alert(err.message || 'تعذر إرجاع الحالة للصالة');
@@ -519,6 +686,8 @@ export function AdminAppointments() {
     try {
       setBusyActionRef(reference);
       await adminApi.reorderQueue(reordered.map((p) => p.reference));
+      setSkippedRefs((prev) => prev.filter((r) => r !== reference));
+      showActionToast(`تم تحديث ترتيب «${moved.name}» في صالة الانتظار.`, 'success');
       refreshAdmin(client);
     } catch (err: any) {
       alert(err.message || 'تعذر إعادة ترتيب الصالة');
@@ -534,10 +703,19 @@ export function AdminAppointments() {
       if (startNextImmediately && nextActivePatient) {
         await adminApi.decision(nextActivePatient.reference, { action: 'start_session' });
         setActiveQueueRef(nextActivePatient.reference);
+        showActionToast(
+          `تم إنهاء كشف «${patient.name}» وبدأ كشف «${nextActivePatient.name}» الآن.`,
+          'success',
+        );
       } else if (nextActivePatient) {
         setActiveQueueRef(nextActivePatient.reference);
+        showActionToast(
+          `تم إنهاء كشف «${patient.name}» وانتقل الدور إلى «${nextActivePatient.name}».`,
+          'success',
+        );
       } else {
         setActiveQueueRef('');
+        showActionToast(`تم إنهاء كشف «${patient.name}» بنجاح.`, 'success');
       }
       setSkippedRefs((prev) => prev.filter((r) => r !== patient.reference));
       refreshAdmin(client);
@@ -552,13 +730,19 @@ export function AdminAppointments() {
     try {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, { action: 'no_show' });
-      if (nextActivePatient) {
-        setActiveQueueRef(nextActivePatient.reference);
-      } else {
-        setActiveQueueRef('');
+      const wasActive = currentActivePatient?.reference === patient.reference;
+      const replacement = prioritizedQueue.find((a) => a.reference !== patient.reference) || null;
+      if (wasActive) {
+        setActiveQueueRef(replacement ? replacement.reference : '');
       }
       setSkippedRefs((prev) => prev.filter((r) => r !== patient.reference));
       setSkipModalPatient(null);
+      showActionToast(
+        wasActive && replacement
+          ? `تم تسجيل عدم حضور «${patient.name}» وانتقل الدور إلى «${replacement.name}».`
+          : `تم تسجيل عدم حضور «${patient.name}» وإغلاق الموعد.`,
+        'warning',
+      );
       refreshAdmin(client);
     } catch (err: any) {
       alert(err.message || 'تعذر تسجيل عدم الحضور');
@@ -567,24 +751,45 @@ export function AdminAppointments() {
     }
   };
 
-  const handlePostponeAndNext = async (patient: any) => {
+  const handlePostponeAndNext = async (patient: any, skipSteps?: number) => {
+    const isEndOfQueue = !skipSteps || skipSteps >= 999;
+    const wasActive = currentActivePatient?.reference === patient.reference;
+    const replacement =
+      prioritizedQueue.find((a) => a.reference !== patient.reference && !isPatientPostponed(a)) ||
+      prioritizedQueue.find((a) => a.reference !== patient.reference) ||
+      null;
+    const stepText = skipSteps === 1 ? 'دور واحد' : skipSteps === 2 ? 'دورين' : 'لآخر الدور';
     try {
       setBusyActionRef(patient.reference);
       await adminApi.decision(patient.reference, {
         action: 'skip_queue',
-        reason: 'تخطي مؤقت لتقديم الحالات الحاضرة بالصالة',
+        reason: isEndOfQueue
+          ? 'تخطي مؤقت لتقديم الحالات الحاضرة بالصالة'
+          : `تأجيل ${stepText} في طابور اليوم`,
+        ...(skipSteps ? { skipSteps } : {}),
       });
-      setSkippedRefs((prev) => [...prev, patient.reference]);
-      if (nextActivePatient) {
-        setActiveQueueRef(nextActivePatient.reference);
+      if (isEndOfQueue) {
+        setSkippedRefs((prev) =>
+          prev.includes(patient.reference) ? prev : [...prev, patient.reference],
+        );
+      } else {
+        setSkippedRefs((prev) => prev.filter((r) => r !== patient.reference));
+      }
+      if (wasActive && replacement) {
+        setActiveQueueRef(replacement.reference);
       }
       setSkipModalPatient(null);
+      showActionToast(
+        isEndOfQueue
+          ? wasActive && replacement
+            ? `تم تأجيل دور «${patient.name}» لآخر القائمة، وانتقل الدور الآن إلى «${replacement.name}».`
+            : `تم تأجيل دور «${patient.name}» لآخر القائمة مع بقاء حجزه قائماً.`
+          : `تم تأجيل دور «${patient.name}» بمقدار ${stepText} في الطابور.`,
+        'info',
+      );
       refreshAdmin(client);
-    } catch {
-      setSkippedRefs((prev) => [...prev, patient.reference]);
-      if (nextActivePatient) {
-        setActiveQueueRef(nextActivePatient.reference);
-      }
+    } catch (err: any) {
+      alert(err.message || 'تعذر تأجيل دور المريض');
       setSkipModalPatient(null);
     } finally {
       setBusyActionRef('');
@@ -596,6 +801,24 @@ export function AdminAppointments() {
   const isCustomAgendaDate = Boolean(agendaOverride);
   return (
     <>
+      {actionToast && (
+        <div
+          className={`admin-floating-toast ${actionToast.tone === 'info' ? 'is-info' : actionToast.tone === 'warning' ? 'is-warning' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          <CheckCircle2 size={17} aria-hidden="true" />
+          <span>{actionToast.text}</span>
+          <button
+            type="button"
+            className="admin-floating-toast-close"
+            onClick={() => setActionToast(null)}
+            aria-label="إغلاق الإشعار"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
       <ConsoleTitle title="المواعيد وطلبات الحجز">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Button onClick={() => setEodReportOpen(true)} kind="secondary" icon={false}>
@@ -618,26 +841,28 @@ export function AdminAppointments() {
           }}
         >
           <div className="admin-search-box">
-              <Search size={16} className="search-icon-svg" />
-              <input
-                aria-label="البحث عن موعد"
-                placeholder="اسم المريض، الهاتف، رقم الملف أو الحجز"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="admin-search-field"
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="search-clear-icon"
-                  onClick={() => setSearch('')}
-                  aria-label="مسح البحث"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          <Button type="submit" kind="outline" icon={false}>بحث</Button>
+            <Search size={16} className="search-icon-svg" />
+            <input
+              aria-label="البحث عن موعد"
+              placeholder="اسم المريض، الهاتف، رقم الملف أو الحجز"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="admin-search-field"
+            />
+            {search && (
+              <button
+                type="button"
+                className="search-clear-icon"
+                onClick={() => setSearch('')}
+                aria-label="مسح البحث"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <Button type="submit" kind="outline" icon={false}>
+            بحث
+          </Button>
         </form>
       </section>
 
@@ -655,7 +880,9 @@ export function AdminAppointments() {
               <div className="today-chamber-titles">
                 <div className="today-chamber-title-line">
                   <h2 className="today-chamber-heading">
-                    {agendaDate === todayStr ? 'جدول مواعيد اليوم • المطلوب منك اليوم' : `جدول مواعيد: ${dateLabel(agendaDate)}`}
+                    {agendaDate === todayStr
+                      ? 'جدول مواعيد اليوم • المطلوب منك اليوم'
+                      : `جدول مواعيد: ${dateLabel(agendaDate)}`}
                   </h2>
                   <span className="today-chamber-count-badge">
                     <span className="today-agenda-pulse-dot" />
@@ -678,18 +905,31 @@ export function AdminAppointments() {
                 <div className="today-chamber-sub-line">
                   <span className="today-chamber-date-tag">
                     <Calendar size={13} />
-                    <span>{dateLabel(agendaDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    <span>
+                      {dateLabel(agendaDate, {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </span>
                   </span>
                   <span className="today-chamber-sep">•</span>
                   <div className="today-chamber-capacity-inline">
                     <Gauge size={13} />
                     <span>
-                      سعة {agendaDate === todayStr ? 'اليوم' : 'المحدد'}: <strong>{effectiveAgendaLimit} حالة</strong>
+                      سعة {agendaDate === todayStr ? 'اليوم' : 'المحدد'}:{' '}
+                      <strong>{effectiveAgendaLimit} حالة</strong>
                       {isCustomAgendaDate && <span className="today-custom-badge"> (مخصصة)</span>}
                     </span>
                     <span className="today-chamber-sep">•</span>
                     <span>
-                      المتبقي: <strong className={agendaRemainingSeats <= 3 ? 'text-urgent' : 'text-emerald'}>{agendaRemainingSeats} مقعد</strong>
+                      المتبقي:{' '}
+                      <strong
+                        className={agendaRemainingSeats <= 3 ? 'text-urgent' : 'text-emerald'}
+                      >
+                        {agendaRemainingSeats} مقعد
+                      </strong>
                     </span>
                     <button
                       type="button"
@@ -750,7 +990,10 @@ export function AdminAppointments() {
                 title={agendaCollapsed ? 'فتح وعرض جدول مرضى اليوم' : 'إخفاء وطي جدول مرضى اليوم'}
               >
                 <span>{agendaCollapsed ? 'عرض المرضى' : 'إخفاء المرضى'}</span>
-                <ChevronDown size={15} className={`collapse-icon ${agendaCollapsed ? 'is-flipped' : ''}`} />
+                <ChevronDown
+                  size={15}
+                  className={`collapse-icon ${agendaCollapsed ? 'is-flipped' : ''}`}
+                />
               </button>
             </div>
           </div>
@@ -770,7 +1013,8 @@ export function AdminAppointments() {
             <div className="acb-content">
               <span className="acb-dot" />
               <span className="acb-text">
-                تم إخفاء قائمة المرضى مؤقتاً ({agendaBookedCount} حالات مسجلة) • اضغطي هنا أو على السهم لإعادة فتح القائمة
+                تم إخفاء قائمة المرضى مؤقتاً ({agendaBookedCount} حالات مسجلة) • اضغطي هنا أو على
+                السهم لإعادة فتح القائمة
               </span>
             </div>
             <span className="acb-action">
@@ -782,897 +1026,1185 @@ export function AdminAppointments() {
           <>
             {/* Date Picker Popover Panel */}
             {datePickerPopoverOpen && (
-          <div className="agenda-datepicker-popover">
-            <div className="agenda-popover-header">
-              <div className="agenda-popover-title">
-                <CalendarDays size={18} />
-                <span>تحديد اليوم المطلوب عرضه في جدول المواعيد</span>
-              </div>
-              <button
-                type="button"
-                className="agenda-popover-close"
-                onClick={() => setDatePickerPopoverOpen(false)}
-                aria-label="إغلاق"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Quick Day Number Input (e.g. Type "20" or "15") & Custom Arabic DatePicker */}
-            <div className="agenda-day-jump-row">
-              <div className="agenda-jump-subrow">
-                <span className="agenda-jump-label">
-                  <Zap size={16} />
-                  اكتب رقم اليوم (مثال 15 أو 20):
-                </span>
-                <div className="agenda-jump-input-group">
-                  <input
-                    type="number"
-                    min={1}
-                    max={31}
-                    placeholder="20"
-                    value={quickDayInput}
-                    onChange={(e) => setQuickDayInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleJumpDay();
-                      }
-                    }}
-                    className="agenda-jump-input"
-                    dir="ltr"
-                  />
+              <div className="agenda-datepicker-popover">
+                <div className="agenda-popover-header">
+                  <div className="agenda-popover-title">
+                    <CalendarDays size={18} />
+                    <span>تحديد اليوم المطلوب عرضه في جدول المواعيد</span>
+                  </div>
                   <button
                     type="button"
-                    className="agenda-jump-btn"
-                    onClick={() => handleJumpDay()}
-                    title="الانتقال الفوري إلى اليوم المحدد"
+                    className="agenda-popover-close"
+                    onClick={() => setDatePickerPopoverOpen(false)}
+                    aria-label="إغلاق"
                   >
-                    <Zap size={14} />
-                    <span>انتقال سريع</span>
+                    <X size={18} />
                   </button>
                 </div>
-              </div>
 
-              {/* Integrated Custom Luxury Arabic DatePicker */}
-              <div className="agenda-custom-picker-section">
-                <span className="agenda-jump-label">أو اختاري مباشرة من التقويم:</span>
-                <div className="agenda-datepicker-holder">
-                  <DatePicker
-                    value={agendaDate}
-                    onChange={(newDate) => {
-                      if (newDate) {
-                        setAgendaDate(newDate);
-                        setDatePickerPopoverOpen(false);
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Quick 7-Day Shortcuts */}
-            <div className="agenda-shortcuts-grid">
-              <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>أيام سريعة:</span>
-              {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
-                const d = addDays(todayStr, offset);
-                const isSelectedDay = d === agendaDate;
-                const isTodayD = d === todayStr;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    className={`agenda-day-chip ${isSelectedDay ? 'is-chosen' : ''}`}
-                    onClick={() => {
-                      setAgendaDate(d);
-                      setDatePickerPopoverOpen(false);
-                    }}
-                  >
-                    <span>{isTodayD ? 'اليوم' : offset === 1 ? 'غداً' : dateLabel(d, { weekday: 'short' })}</span>
-                    <span className="chip-count" dir="ltr">{d.split('-')[2]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {agendaQuery.isPending ? (
-          <Loading />
-        ) : !agendaQuery.data?.appointments.length ? (
-          <div className="today-empty-state">
-            <Calendar size={24} color="#3c7348" />
-            <strong>لا توجد مواعيد مسجلة ليوم {dateLabel(agendaDate)} حتى الآن</strong>
-            <small>جدول هذا اليوم مريح وهادئ، تظهر الحجوزات المؤكدة هنا فور تسجيلها أو حجزها.</small>
-          </div>
-        ) : (
-          <>
-            {/* Future / Past Day Preview Notice */}
-            {!isTodayAgenda && (
-              <div className="agenda-future-preview-banner">
-                <div className="afpb-info">
-                  <CalendarDays size={18} />
-                  <span>
-                    {agendaDate > todayStr
-                      ? `معاينة جدول مواعيد قادمة ليوم ${dateLabel(agendaDate)} (${agendaBookedCount} مواعيد مسجلة)`
-                      : `أرشيف مواعيد سابقة ليوم ${dateLabel(agendaDate)}`}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-back-to-today"
-                  onClick={() => setAgendaDate(todayStr)}
-                  title="العودة لمتابعة كشوفات اليوم المباشرة"
-                >
-                  <RotateCcw size={14} />
-                  <span>العودة لمواعيد اليوم ({dateLabel(todayStr, { weekday: 'short' })})</span>
-                </button>
-              </div>
-            )}
-
-            {/* Doctor Shift & Schedule Drift Control Bar */}
-            {isTodayAgenda && (
-              <DoctorShiftBar
-                shift={doctorShiftQuery.data?.shift}
-                drift={clinicDriftQuery.data}
-                isToday={isTodayAgenda}
-                onStartShift={handleStartShift}
-                onEndShift={handleEndShift}
-                onOpenPauseModal={() => setPauseModalOpen(true)}
-                onResumeShift={handleResumeShift}
-                isBusy={shiftBusy}
-                firstBookedTime={firstBookedTime}
-              />
-            )}
-
-            {/* Daily Time-Pulse Bento KPI Strip (نبض الوقت الفعلي لليوم) */}
-            {isTodayAgenda && agendaAppointments.length > 0 && (
-              <div className="clinic-time-pulse-bar" aria-label="ملخص الوقت الفعلي بالعيادة">
-                <div className="ctp-card">
-                  <span className="ctp-icon is-start" aria-hidden="true">
-                    <Clock size={15} />
-                  </span>
-                  <div className="ctp-body">
-                    <span className="ctp-label">بداية الكشف الفعلي</span>
-                    <strong className="ctp-value" dir="auto">
-                      {todayTimeMetrics.actualStartLabel || 'لم يبدأ بعد'}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="ctp-card">
-                  <span className="ctp-icon is-avg" aria-hidden="true">
-                    <Timer size={15} />
-                  </span>
-                  <div className="ctp-body">
-                    <span className="ctp-label">متوسط مدة الكشف</span>
-                    <strong className="ctp-value">
-                      {todayTimeMetrics.avgDurationMins !== null
-                        ? `${todayTimeMetrics.avgDurationMins} دقيقة`
-                        : 'بعد أول كشف'}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="ctp-card is-accent">
-                  <span className="ctp-icon is-lobby" aria-hidden="true">
-                    <UserCheck size={15} />
-                  </span>
-                  <div className="ctp-body">
-                    <span className="ctp-label">في الصالة الآن</span>
-                    <strong className="ctp-value is-highlight">
-                      {todayTimeMetrics.waitingCount} حالة
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="ctp-card">
-                  <span className="ctp-icon is-pending" aria-hidden="true">
-                    <Users size={15} />
-                  </span>
-                  <div className="ctp-body">
-                    <span className="ctp-label">لم يصلوا بعد</span>
-                    <strong className="ctp-value">{todayTimeMetrics.notArrivedCount} حالة</strong>
-                  </div>
-                </div>
-
-                {todayTimeMetrics.estimatedEndLabel && (
-                  <div className="ctp-card is-eta-card">
-                    <span className="ctp-icon is-eta" aria-hidden="true">
-                      <Timer size={15} />
+                {/* Quick Day Number Input (e.g. Type "20" or "15") & Custom Arabic DatePicker */}
+                <div className="agenda-day-jump-row">
+                  <div className="agenda-jump-subrow">
+                    <span className="agenda-jump-label">
+                      <Zap size={16} />
+                      اكتب رقم اليوم (مثال 15 أو 20):
                     </span>
-                    <div className="ctp-body">
-                      <span className="ctp-label">الانتهاء المتوقع</span>
-                      <strong className="ctp-value is-eta">
-                        ~ {todayTimeMetrics.estimatedEndLabel}
-                      </strong>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Live Clinic Chamber (غرفة الكشف الحية ومسار الدور التلقائي - خاص باليوم فقط) */}
-            {isTodayAgenda && currentActivePatient && (
-              <div className={`live-clinic-chamber ${isSessionRunning ? 'is-running' : ''}`}>
-                <div className="live-chamber-header">
-                  <div className="live-pulse-badge">
-                    <span className="live-pulse-dot-green" aria-hidden="true" />
-                    <span>
-                      {isSessionRunning
-                        ? 'غرفة الكشف الحية • جلسة جارية الآن'
-                        : 'غرفة الكشف الحية • جاهز لاستقبال الحالة التالية'}
-                    </span>
-                  </div>
-                  <div className="live-queue-stats" role="status" aria-atomic="true">
-                    <span className="live-stat-pill is-primary">
-                      الدور الحالي: {completedAppointments.length + 1} من {agendaAppointments.length}
-                    </span>
-                    <span className="live-stat-pill is-completed">
-                      {completedAppointments.length} مكتملة
-                    </span>
-                    <span className="live-stat-pill">
-                      {waitingPatients.length} بالصالة
-                    </span>
-                    {noShowAppointments.length > 0 && (
-                      <span className="live-stat-pill is-noshow">
-                        {noShowAppointments.length} لم يحضر
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="live-chamber-body">
-                  <div className="live-chamber-patient-info">
-                    <span className="live-chamber-avatar" aria-hidden="true">
-                      {currentActivePatient.name.slice(0, 1)}
-                    </span>
-                    <div className="live-chamber-details">
-                      <div className="live-chamber-name-row">
-                        <h3 className="live-chamber-name">{currentActivePatient.name}</h3>
-                        <span className="live-chamber-badge-service">
-                          {currentActivePatient.serviceTitle}
-                        </span>
-                        {typeof currentActivePatient.age === 'number' && currentActivePatient.age > 0 && (
-                          <span className="live-chamber-badge-file" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
-                            {currentActivePatient.age} سنة
-                          </span>
-                        )}
-                        {currentActivePatient.fileNumber && (
-                          <span className="live-chamber-badge-file">
-                            ملف #{currentActivePatient.fileNumber}
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            background: currentActivePatient.bookingSource === 'admin' ? '#f0fdf4' : '#eff6ff',
-                            color: currentActivePatient.bookingSource === 'admin' ? '#166534' : '#1d4ed8',
-                            fontWeight: 750,
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            border: `1px solid ${currentActivePatient.bookingSource === 'admin' ? '#bbf7d0' : '#bfdbfe'}`,
-                          }}
-                        >
-                          {currentActivePatient.bookingSource === 'admin' ? 'تسجيل إداري' : 'حجز من الموقع'}
-                        </span>
-                        {!isSessionRunning && (
-                          <span
-                            className={`live-lobby-stage-badge ${
-                              currentActivePatient.arrivedAt ? 'is-arrived' : 'is-pending-arrival'
-                            }`}
-                          >
-                            {currentActivePatient.arrivedAt
-                              ? `بالصالة منذ ${elapsedMinutesSince(currentActivePatient.arrivedAt)} د`
-                              : 'لم يسجل وصول بعد'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="live-chamber-meta">
-                        <span className="live-chamber-time-highlight">
-                          <Clock size={13} aria-hidden="true" />
-                          ميعاد الحجز: {timeLabel(currentActivePatient.time)}
-                        </span>
-                        {currentActivePatient.arrivedAt && (
-                          <span>• وصل: {formatCairoClock(currentActivePatient.arrivedAt)}</span>
-                        )}
-                        {currentActivePatient.sessionStartedAt && (
-                          <span>• بدأ: {formatCairoClock(currentActivePatient.sessionStartedAt)}</span>
-                        )}
-                        <span dir="ltr">• {currentActivePatient.phone}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {isSessionRunning && currentActivePatient.sessionStartedAt && (() => {
-                    const mins = elapsedMinutesSince(currentActivePatient.sessionStartedAt);
-                    const timerState = mins >= 25 ? 'is-overtime' : mins >= 15 ? 'is-long' : 'is-normal';
-                    const timerStatusText =
-                      mins >= 25 ? 'تجاوز 25 د' : mins >= 15 ? 'جلسة مطوّلة' : 'مدة طبيعية';
-                    return (
-                      <div
-                        className={`live-stopwatch-card ${timerState}`}
-                        aria-label={`مدة الكشف الحالية ${mins} دقيقة`}
+                    <div className="agenda-jump-input-group">
+                      <input
+                        type="number"
+                        min={1}
+                        max={31}
+                        placeholder="20"
+                        value={quickDayInput}
+                        onChange={(e) => setQuickDayInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleJumpDay();
+                          }
+                        }}
+                        className="agenda-jump-input"
+                        dir="ltr"
+                      />
+                      <button
+                        type="button"
+                        className="agenda-jump-btn"
+                        onClick={() => handleJumpDay()}
+                        title="الانتقال الفوري إلى اليوم المحدد"
                       >
-                        <div className="lsc-top">
-                          <Timer size={14} aria-hidden="true" />
-                          <span>مدة الكشف الحالية</span>
-                        </div>
-                        <div className="lsc-digits" dir="ltr">
-                          {formatTimerMMSS(currentActivePatient.sessionStartedAt)}
-                        </div>
-                        <span className="lsc-state-label">{timerStatusText}</span>
-                      </div>
+                        <Zap size={14} />
+                        <span>انتقال سريع</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Integrated Custom Luxury Arabic DatePicker */}
+                  <div className="agenda-custom-picker-section">
+                    <span className="agenda-jump-label">أو اختاري مباشرة من التقويم:</span>
+                    <div className="agenda-datepicker-holder">
+                      <DatePicker
+                        value={agendaDate}
+                        onChange={(newDate) => {
+                          if (newDate) {
+                            setAgendaDate(newDate);
+                            setDatePickerPopoverOpen(false);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick 7-Day Shortcuts */}
+                <div className="agenda-shortcuts-grid">
+                  <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>
+                    أيام سريعة:
+                  </span>
+                  {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+                    const d = addDays(todayStr, offset);
+                    const isSelectedDay = d === agendaDate;
+                    const isTodayD = d === todayStr;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`agenda-day-chip ${isSelectedDay ? 'is-chosen' : ''}`}
+                        onClick={() => {
+                          setAgendaDate(d);
+                          setDatePickerPopoverOpen(false);
+                        }}
+                      >
+                        <span>
+                          {isTodayD
+                            ? 'اليوم'
+                            : offset === 1
+                              ? 'غداً'
+                              : dateLabel(d, { weekday: 'short' })}
+                        </span>
+                        <span className="chip-count" dir="ltr">
+                          {d.split('-')[2]}
+                        </span>
+                      </button>
                     );
-                  })()}
+                  })}
+                </div>
+              </div>
+            )}
 
-                  <div className="live-chamber-actions">
-                    {isSessionRunning ? (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-live-complete-next"
-                          disabled={busyActionRef === currentActivePatient.reference}
-                          onClick={() => void handleCompleteAndNext(currentActivePatient, false)}
-                          title="إنهاء الكشف الحالي وحفظ المدة الفعلية وإغلاق الزيارة كمكتملة"
-                        >
-                          <CheckCircle2 size={16} />
-                          <span>
-                            {busyActionRef === currentActivePatient.reference
-                              ? 'جارِ إنهاء الكشف...'
-                              : 'إنهاء الكشف'}
-                          </span>
-                        </button>
-                        {nextActivePatient && nextActivePatient.arrivedAt && (
-                          <button
-                            type="button"
-                            className="btn-live-complete-and-start"
-                            disabled={busyActionRef === currentActivePatient.reference}
-                            onClick={() => void handleCompleteAndNext(currentActivePatient, true)}
-                            title="إنهاء الكشف الحالي وبدء عداد الحالة التالية المنتظرة في الصالة فوراً"
-                          >
-                            <Play size={14} />
-                            <span>إنهاء وبدء التالي</span>
-                            <ArrowLeft size={14} />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn-live-undo-start"
-                          disabled={busyActionRef === currentActivePatient.reference}
-                          onClick={() => void handleUndoStartSession(currentActivePatient)}
-                          title="إيقاف العداد وإرجاع الحالة إلى صالة الانتظار"
-                        >
-                          <Undo2 size={14} />
-                          <span>إرجاع للصالة</span>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-live-complete-next"
-                          disabled={busyActionRef === currentActivePatient.reference}
-                          onClick={() => void handleStartSession(currentActivePatient)}
-                          title="دخول المريض غرفة الكشف وتشغيل العداد الحي"
-                        >
-                          <Play size={15} />
-                          <span>
-                            {busyActionRef === currentActivePatient.reference
-                              ? 'جارِ البدء...'
-                              : 'بدء الكشف الآن'}
-                          </span>
-                        </button>
-                        {!currentActivePatient.arrivedAt && (
-                          <button
-                            type="button"
-                            className="btn-live-checkin"
-                            disabled={busyActionRef === currentActivePatient.reference}
-                            onClick={() => void handleCheckIn(currentActivePatient)}
-                            title="تسجيل وصول المريض لصالة الانتظار"
-                          >
-                            <UserCheck size={14} />
-                            <span>وصل العيادة</span>
-                          </button>
-                        )}
-                      </>
-                    )}
-
+            {agendaQuery.isPending ? (
+              <Loading />
+            ) : !agendaQuery.data?.appointments.length ? (
+              <div className="today-empty-state">
+                <Calendar size={24} color="#3c7348" />
+                <strong>لا توجد مواعيد مسجلة ليوم {dateLabel(agendaDate)} حتى الآن</strong>
+                <small>
+                  جدول هذا اليوم مريح وهادئ، تظهر الحجوزات المؤكدة هنا فور تسجيلها أو حجزها.
+                </small>
+              </div>
+            ) : (
+              <>
+                {/* Future / Past Day Preview Notice */}
+                {!isTodayAgenda && (
+                  <div className="agenda-future-preview-banner">
+                    <div className="afpb-info">
+                      <CalendarDays size={18} />
+                      <span>
+                        {agendaDate > todayStr
+                          ? `معاينة جدول مواعيد قادمة ليوم ${dateLabel(agendaDate)} (${agendaBookedCount} مواعيد مسجلة)`
+                          : `أرشيف مواعيد سابقة ليوم ${dateLabel(agendaDate)}`}
+                      </span>
+                    </div>
                     <button
                       type="button"
-                      className="btn-live-skip-next"
-                      disabled={busyActionRef === currentActivePatient.reference}
-                      onClick={() => setSkipModalPatient(currentActivePatient)}
-                      title="تخطي هذه الحالة إذا لم تحضر أو تأجيلها لنهاية الطابور"
+                      className="btn-back-to-today"
+                      onClick={() => setAgendaDate(todayStr)}
+                      title="العودة لمتابعة كشوفات اليوم المباشرة"
                     >
-                      <FastForward size={14} />
-                      <span>تخطي</span>
-                    </button>
-
-                    <div className="live-tools-group">
-                      <button
-                        type="button"
-                        className="btn-live-tool"
-                        onClick={() => setPrescriptionPatient({ name: currentActivePatient.name, phone: currentActivePatient.whatsapp || currentActivePatient.phone })}
-                        title="تحرير روشتة دايت سريعة"
-                      >
-                        <Printer size={14} />
-                        <span>روشتة دايت</span>
-                      </button>
-
-                      <a
-                        href={whatsappUrl(
-                          currentActivePatient.whatsapp || currentActivePatient.phone,
-                          `أهلاً بك ${currentActivePatient.name}، معك د. رنا الشوري - مركز المستقبل بخصوص موعدك اليوم.`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-live-tool"
-                        title="مراسلة عبر واتساب"
-                      >
-                        <WhatsAppIcon size={14} color="#166534" />
-                        <span>واتساب</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {nextActivePatient && (
-                  <div className={`live-chamber-next-bar ${nextActivePatient.arrivedAt ? 'is-arrived' : ''}`}>
-                    <div className="live-next-identity">
-                      <span className="live-next-avatar" aria-hidden="true">
-                        {nextActivePatient.name.slice(0, 1)}
+                      <RotateCcw size={14} />
+                      <span>
+                        العودة لمواعيد اليوم ({dateLabel(todayStr, { weekday: 'short' })})
                       </span>
-                      <div className="live-next-stack">
-                        <div className="live-next-row-top">
-                          <span className={`live-next-tag ${nextActivePatient.arrivedAt ? 'is-arrived' : 'is-scheduled'}`}>
-                            {nextActivePatient.arrivedAt ? (
-                              <UserCheck size={11} aria-hidden="true" />
-                            ) : (
-                              <Clock size={11} aria-hidden="true" />
-                            )}
-                            <span>{nextActivePatient.arrivedAt ? 'التالي بالصالة' : 'التالي بالجدول'}</span>
-                          </span>
-                          <strong className="live-next-name">{nextActivePatient.name}</strong>
-                          <span className={`live-next-status-pill ${nextActivePatient.arrivedAt ? 'is-arrived' : 'is-pending'}`}>
-                            {nextActivePatient.arrivedAt
-                              ? `بالصالة منذ ${elapsedMinutesSince(nextActivePatient.arrivedAt)} د`
-                              : 'لم يصل بعد'}
-                          </span>
-                        </div>
-                        <div className="live-next-row-sub">
-                          <span className="live-next-time-pill">
-                            <Clock size={11} aria-hidden="true" />
-                            <span>{timeLabel(nextActivePatient.time)}</span>
-                          </span>
-                          <span className="live-next-service">{nextActivePatient.serviceTitle}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="live-next-actions">
-                      {!nextActivePatient.arrivedAt && (
-                        <button
-                          type="button"
-                          className="btn-live-next-checkin"
-                          disabled={busyActionRef === nextActivePatient.reference}
-                          onClick={() => void handleCheckIn(nextActivePatient)}
-                          title="تسجيل وصول هذه الحالة لصالة الانتظار"
-                        >
-                          <UserCheck size={13} aria-hidden="true" />
-                          <span>وصل الصالة</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-live-advance-next"
-                        disabled={busyActionRef === nextActivePatient.reference}
-                        onClick={() => void handleStartSession(nextActivePatient)}
-                        title="بدء كشف هذه الحالة لتدخل غرفة الكشف وتشغيل العداد الآن"
-                      >
-                        <Play size={12} aria-hidden="true" />
-                        <span>بدء كشفها الآن</span>
-                        <ArrowLeft size={12} aria-hidden="true" />
-                      </button>
-                    </div>
+                    </button>
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* Celebratory Banner when all confirmed cases are done - ONLY on Today */}
-            {isTodayAgenda && !currentActivePatient && confirmedAppointments.length === 0 && completedAppointments.length > 0 && (
-              <div className="live-all-done-banner">
-                <div className="lcad-left">
-                  <div className="lcad-icon-wrap">
-                    <CheckCircle2 size={24} />
-                  </div>
-                  <div className="lcad-text">
-                    <strong>اكتملت جميع كشوفات اليوم بنجاح ({completedAppointments.length} حالات مكتملة)</strong>
-                    <p>
-                      {todayTimeMetrics.avgDurationMins !== null
-                        ? `تم تسجيل كافة الزيارات بمتوسط ${todayTimeMetrics.avgDurationMins} دقيقة للكشف وتحديث التحليلات بالكامل.`
-                        : 'تم تسجيل كافة الزيارات وتحديث التحليلات وحسابات اليوم بالكامل.'}
-                    </p>
-                  </div>
-                </div>
-                <Link to="/admin/dashboard" className="lcad-analytics-btn">
-                  <span>عرض إحصائيات وأرباح اليوم</span>
-                  <ChevronLeft size={15} />
-                </Link>
-              </div>
-            )}
+                {/* Doctor Shift & Schedule Drift Control Bar */}
+                {isTodayAgenda && (
+                  <DoctorShiftBar
+                    shift={doctorShiftQuery.data?.shift}
+                    drift={clinicDriftQuery.data}
+                    isToday={isTodayAgenda}
+                    onOpenDay={handleOpenDay}
+                    onStartShift={handleStartShift}
+                    onEndShift={handleEndShift}
+                    onResetShift={handleResetShift}
+                    canResetShift={completedAppointments.length === 0 && !isSessionRunning}
+                    onOpenPauseModal={() => setPauseModalOpen(true)}
+                    onResumeShift={handleResumeShift}
+                    isBusy={shiftBusy}
+                    firstBookedTime={firstBookedTime}
+                  />
+                )}
 
-            {/* Today Agenda / Cases Queue Panel (Matching Awaiting Outcome Queue UI/UX PRO MAX) */}
-            {agendaAppointments.length > 0 && (() => {
-              const baseCards = agendaQuery.data.appointments.filter((a) => {
-                if (['expired', 'cancelled', 'rejected'].includes(a.status)) return false;
-                if (isTodayAgenda && currentActivePatient && a.reference === currentActivePatient.reference) {
-                  return false;
-                }
-                if (isTodayAgenda) {
-                  if (lobbyFilter === 'waiting') return a.status === 'confirmed' && Boolean(a.arrivedAt && !a.sessionStartedAt);
-                  if (lobbyFilter === 'booked') return a.status === 'confirmed' && !a.arrivedAt && !a.sessionStartedAt;
-                  if (lobbyFilter === 'completed') return a.status === 'completed';
-                }
-                return true;
-              });
-
-              // Order Today cards: Waiting in Lobby (arrivedAt ASC) -> Booked not arrived (time ASC) -> Completed/No-Show
-              const visibleAgendaCards = isTodayAgenda
-                ? [...baseCards].sort((x, y) => {
-                    const rank = (item: typeof x) => {
-                      if (item.status === 'confirmed' && item.arrivedAt) return 0;
-                      if (item.status === 'confirmed') return 1;
-                      if (item.status === 'completed') return 2;
-                      return 3;
-                    };
-                    const rDiff = rank(x) - rank(y);
-                    if (rDiff !== 0) return rDiff;
-                    if (rank(x) === 0 && x.arrivedAt && y.arrivedAt) {
-                      const xOrder = x.queueSortKey ?? x.queueOrder ?? new Date(x.arrivedAt).getTime();
-                      const yOrder = y.queueSortKey ?? y.queueOrder ?? new Date(y.arrivedAt).getTime();
-                      return xOrder - yOrder;
-                    }
-                    return x.time.localeCompare(y.time);
-                  })
-                : baseCards;
-
-              const totalValid = agendaAppointments.filter((a) => !['expired', 'cancelled', 'rejected'].includes(a.status)).length;
-
-              return (
-                <section className="today-agenda-panel" aria-labelledby="today-agenda-heading">
-                  {/* Top Accent Gradient Line */}
-                  <div className="today-agenda-accent-line" />
-
-                  {/* Header Tier */}
-                  <header className="today-agenda-header">
-                    <div className="today-agenda-header-main">
-                      <div className="today-agenda-icon-box" aria-hidden="true">
-                        <Users size={22} />
-                      </div>
-                      <div className="today-agenda-titles">
-                        <div className="today-agenda-title-row">
-                          <h2 id="today-agenda-heading">
-                            {isTodayAgenda ? 'قائمة حالات اليوم' : `جدول مواعيد (${dateLabel(agendaDate, { day: 'numeric', month: 'short' })})`}
-                          </h2>
-                          <span className="today-agenda-pulse-badge">
-                            <span className="today-agenda-pulse-dot" />
-                            <span>
-                              {totalValid} {isTodayAgenda ? 'حالة مسجلة اليوم' : 'موعد مسجل'}
-                            </span>
-                          </span>
-                        </div>
-                        <p className="today-agenda-desc">
-                          {isTodayAgenda
-                            ? 'متابعة تسجيل وصول المرضى لصالة الانتظار، إدارة أسبقية الدخول لغرفة الكشف، وتحرير الروشتات والتفاصيل فوراً.'
-                            : 'استعراض مواعيد اليوم المحدد، التفاصيل والروشتات والتحضير للعيادة.'}
-                        </p>
+                {/* Daily Time-Pulse Bento KPI Strip (نبض الوقت الفعلي لليوم) */}
+                {isTodayAgenda && agendaAppointments.length > 0 && (
+                  <div className="clinic-time-pulse-bar" aria-label="ملخص الوقت الفعلي بالعيادة">
+                    <div className="ctp-card">
+                      <span className="ctp-icon is-start" aria-hidden="true">
+                        <Clock size={15} />
+                      </span>
+                      <div className="ctp-body">
+                        <span className="ctp-label">بداية الكشف الفعلي</span>
+                        <strong className="ctp-value" dir="auto">
+                          {todayTimeMetrics.actualStartLabel || 'لم يبدأ بعد'}
+                        </strong>
                       </div>
                     </div>
-                  </header>
 
-                  {/* Filter Tabs Tier */}
-                  {isTodayAgenda && (
-                    <div className="awaiting-filter-tabs-bar">
-                      <div className="awaiting-tabs-group" role="tablist" aria-label="تصفية طابور اليوم">
-                        {[
-                          {
-                            key: 'all' as const,
-                            label: 'الكل',
-                            icon: CalendarDays,
-                            count: totalValid,
-                          },
-                          { key: 'waiting' as const, label: 'في الصالة الآن', icon: UserCheck, count: waitingPatients.length },
-                          { key: 'booked' as const, label: 'لم يصلوا بعد', icon: Clock, count: notArrivedPatients.length },
-                          { key: 'completed' as const, label: 'مكتملة', icon: CheckCircle2, count: completedAppointments.length },
-                        ].map((f) => {
-                          const TabIcon = f.icon;
-                          return (
-                            <button
-                              key={f.key}
-                              type="button"
-                              role="tab"
-                              aria-selected={lobbyFilter === f.key}
-                              className={`awaiting-tab-pill ${lobbyFilter === f.key ? 'is-active' : ''}`}
-                              onClick={() => setLobbyFilter(f.key)}
-                            >
-                              <TabIcon size={13} aria-hidden="true" />
-                              <span>{f.label}</span>
-                              <span className="tab-pill-count">{f.count}</span>
-                            </button>
-                          );
-                        })}
+                    <div className="ctp-card">
+                      <span className="ctp-icon is-avg" aria-hidden="true">
+                        <Timer size={15} />
+                      </span>
+                      <div className="ctp-body">
+                        <span className="ctp-label">متوسط مدة الكشف</span>
+                        <strong className="ctp-value">
+                          {todayTimeMetrics.avgDurationMins !== null
+                            ? `${todayTimeMetrics.avgDurationMins} دقيقة`
+                            : 'بعد أول كشف'}
+                        </strong>
                       </div>
+                    </div>
 
-                      <div className="awaiting-view-stat">
-                        <span>
-                          عرض {visibleAgendaCards.length} من أصل {totalValid} حالة
+                    <div className="ctp-card is-accent">
+                      <span className="ctp-icon is-lobby" aria-hidden="true">
+                        <UserCheck size={15} />
+                      </span>
+                      <div className="ctp-body">
+                        <span className="ctp-label">في الصالة الآن</span>
+                        <strong className="ctp-value is-highlight">
+                          {todayTimeMetrics.waitingCount} حالة
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="ctp-card">
+                      <span className="ctp-icon is-pending" aria-hidden="true">
+                        <Users size={15} />
+                      </span>
+                      <div className="ctp-body">
+                        <span className="ctp-label">لم يصلوا بعد</span>
+                        <strong className="ctp-value">
+                          {todayTimeMetrics.notArrivedCount} حالة
+                        </strong>
+                      </div>
+                    </div>
+
+                    {todayTimeMetrics.estimatedEndLabel && (
+                      <div className="ctp-card is-eta-card">
+                        <span className="ctp-icon is-eta" aria-hidden="true">
+                          <Timer size={15} />
                         </span>
+                        <div className="ctp-body">
+                          <span className="ctp-label">الانتهاء المتوقع</span>
+                          <strong className="ctp-value is-eta">
+                            ~ {todayTimeMetrics.estimatedEndLabel}
+                          </strong>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
+                )}
 
-                  {/* Cards List or Empty State */}
-                  {visibleAgendaCards.length === 0 ? (
-                    <div className="today-agenda-empty-tab">
-                      <CheckCircle2 size={24} color="#059669" />
-                      <p>لا توجد حالات في هذا التبويب حالياً.</p>
-                    </div>
-                  ) : (
-                    <ul className="today-agenda-cards-list" role="list">
-                      {visibleAgendaCards.map((a) => {
-                        const isCurrentRoom = isTodayAgenda && a.reference === currentActivePatient?.reference;
-                        const isWaitingInLobby = isTodayAgenda && a.status === 'confirmed' && Boolean(a.arrivedAt && !a.sessionStartedAt);
-                        const waitingIdx = isWaitingInLobby
-                          ? waitingPatients.findIndex((w) => w.reference === a.reference)
-                          : -1;
-                        const initial = a.name.trim().slice(0, 1) || 'م';
+                {/* Live Clinic Chamber (غرفة الكشف الحية ومسار الدور التلقائي - خاص باليوم فقط) */}
+                {isTodayAgenda && isShiftEnded && !isSessionRunning
+                  ? confirmedAppointments.length > 0 && (
+                      <div className="live-clinic-chamber is-shift-ended">
+                        <div className="live-chamber-header">
+                          <div className="live-pulse-badge is-ended">
+                            <span className="live-pulse-dot-ended" aria-hidden="true" />
+                            <span>غرفة الكشف الحية • انتهى عمل اليوم</span>
+                          </div>
+                          <div className="live-queue-stats" role="status" aria-atomic="true">
+                            <span className="live-stat-pill is-completed">
+                              {completedAppointments.length} مكتملة
+                            </span>
+                            {waitingPatients.length > 0 && (
+                              <span className="live-stat-pill">
+                                {waitingPatients.length} بالصالة
+                              </span>
+                            )}
+                            {notArrivedPatients.length > 0 && (
+                              <span className="live-stat-pill">
+                                {notArrivedPatients.length} لم يصلوا
+                              </span>
+                            )}
+                            {noShowAppointments.length > 0 && (
+                              <span className="live-stat-pill is-noshow">
+                                {noShowAppointments.length} لم يحضر
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="live-chamber-ended-body">
+                          <div className="live-ended-summary">
+                            <strong>
+                              تم تسجيل انتهاء عمل العيادة لهذا اليوم وإيقاف العدادات الحية
+                            </strong>
+                            <p>
+                              {waitingPatients.length + notArrivedPatients.length > 0
+                                ? `يتبقى ${waitingPatients.length + notArrivedPatients.length} حالة مؤكدة لم تبدأ جلساتها؛ يمكنك مراجعة تقرير نهاية اليوم أو إعادة فتح اليوم لاستقبال كشوفات إضافية.`
+                                : 'يمكنك مراجعة تقرير نهاية اليوم أو إعادة فتح اليوم في حال الرغبة باستقبال كشوفات إضافية.'}
+                            </p>
+                          </div>
+                          <div className="live-chamber-ended-actions">
+                            <button
+                              type="button"
+                              className="btn-live-tool"
+                              onClick={() => setEodReportOpen(true)}
+                            >
+                              <FileText size={14} aria-hidden="true" />
+                              <span>تقرير نهاية اليوم</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-live-complete-next"
+                              disabled={shiftBusy}
+                              onClick={() => void handleStartShift()}
+                            >
+                              <Play size={14} aria-hidden="true" />
+                              <span>إعادة فتح اليوم</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  : isTodayAgenda &&
+                    currentActivePatient && (
+                      <div
+                        className={`live-clinic-chamber ${isSessionRunning ? 'is-running' : ''}`}
+                      >
+                        <div className="live-chamber-header">
+                          <div className="live-pulse-badge">
+                            <span className="live-pulse-dot-green" aria-hidden="true" />
+                            <span>
+                              {isSessionRunning
+                                ? 'غرفة الكشف الحية • جلسة جارية الآن'
+                                : 'غرفة الكشف الحية • جاهز لاستقبال الحالة التالية'}
+                            </span>
+                          </div>
+                          <div className="live-queue-stats" role="status" aria-atomic="true">
+                            <span className="live-stat-pill is-primary">
+                              الدور الحالي: {completedAppointments.length + 1} من{' '}
+                              {agendaAppointments.length}
+                            </span>
+                            <span className="live-stat-pill is-completed">
+                              {completedAppointments.length} مكتملة
+                            </span>
+                            <span className="live-stat-pill">{waitingPatients.length} بالصالة</span>
+                            {noShowAppointments.length > 0 && (
+                              <span className="live-stat-pill is-noshow">
+                                {noShowAppointments.length} لم يحضر
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
-                        return (
-                          <li
-                            key={a.reference}
-                            className={`today-agenda-card-item ${selected === a.reference ? 'is-selected' : ''} ${isCurrentRoom ? 'is-live-in-room' : ''} ${isWaitingInLobby ? 'is-waiting-lobby' : ''}`}
-                          >
-                            <div className="today-agenda-card-grid">
-                              {/* Col 1: Patient Identity */}
-                              <div className="today-agenda-patient-cell">
-                                <div className="today-agenda-avatar-box" aria-hidden="true">
-                                  <span>{initial}</span>
-                                </div>
-                                <div className="today-agenda-patient-info">
-                                  <div className="today-agenda-name-row">
-                                    <strong className="today-agenda-patient-name">{a.name}</strong>
-                                    {a.fileNumber && (
-                                      <span className="today-tag-file">
-                                        ملف <bdi dir="ltr">#{a.fileNumber}</bdi>
-                                      </span>
-                                    )}
-                                    {typeof a.age === 'number' && a.age > 0 && (
-                                      <span className="today-tag-age">السن: {a.age}</span>
-                                    )}
-                                    <span className={`today-tag-source ${a.bookingSource === 'admin' ? 'is-admin' : 'is-web'}`}>
-                                      {a.bookingSource === 'admin' ? 'تسجيل إداري' : 'حجز من الموقع'}
+                        <div className="live-chamber-body">
+                          <div className="live-chamber-patient-info">
+                            <span className="live-chamber-avatar" aria-hidden="true">
+                              {currentActivePatient.name.slice(0, 1)}
+                            </span>
+                            <div className="live-chamber-details">
+                              <div className="live-chamber-name-row">
+                                <h3 className="live-chamber-name">{currentActivePatient.name}</h3>
+                                {typeof currentActivePatient.turnNumber === 'number' &&
+                                  currentActivePatient.turnNumber > 0 && (
+                                    <span className="awaiting-badge-turn">
+                                      دور <bdi dir="ltr">#{currentActivePatient.turnNumber}</bdi>
                                     </span>
-                                    {a.serviceId === 'followup' && (
-                                      <span className="today-tag-followup">إعادة</span>
-                                    )}
-                                  </div>
-                                  <div className="today-agenda-sub-row">
-                                    <span className="today-agenda-service-title">{a.serviceTitle}</span>
-                                    <a
-                                      href={whatsappUrl(
-                                        a.whatsapp || a.phone,
-                                        `أهلاً بحضرتك ${a.name}، معك مركز المستقبل للتغذية بخصوص موعد ${a.serviceTitle} ${agendaDate === todayStr ? 'اليوم' : 'يوم ' + dateLabel(agendaDate)} الساعة ${timeLabel(a.time)}.`
-                                      )}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="today-agenda-wa-link"
-                                      title="مراسلة عبر واتساب مباشرة"
+                                  )}
+                                <span className="live-chamber-badge-service">
+                                  {currentActivePatient.serviceTitle}
+                                </span>
+                                {typeof currentActivePatient.age === 'number' &&
+                                  currentActivePatient.age > 0 && (
+                                    <span
+                                      className="live-chamber-badge-file"
+                                      style={{
+                                        background: '#ecfdf5',
+                                        color: '#065f46',
+                                        borderColor: '#a7f3d0',
+                                      }}
                                     >
-                                      <WhatsAppIcon size={13} color="#15803d" />
-                                      <span>واتساب</span>
-                                    </a>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Col 2: Timing & Queue Status (Matching AwaitingOutcomeQueue) */}
-                              <div className="awaiting-timing-cell">
-                                <div className="awaiting-time-badges">
-                                  <span className="awaiting-badge-time">
-                                    <Clock size={13} />
-                                    <span>{timeLabel(a.time)}</span>
-                                  </span>
-                                  <span className="awaiting-badge-date">
-                                    <Calendar size={13} />
-                                    <span>{agendaDate === todayStr ? 'اليوم' : dateLabel(agendaDate, { weekday: 'short', day: 'numeric' })}</span>
-                                  </span>
-                                </div>
-
-                                <div className="awaiting-urgency-row">
-                                  {a.status === 'completed' ? (
-                                    <span className="awaiting-urgency-chip is-completed">
-                                      <CheckCircle2 size={13} />
-                                      <span>حضر وتم الكشف{a.actualDurationMinutes ? ` (${a.actualDurationMinutes} د)` : ''}</span>
-                                    </span>
-                                  ) : isWaitingInLobby ? (
-                                    <span className="awaiting-urgency-chip is-waiting">
-                                      <UserCheck size={13} />
-                                      <span>دور #{waitingIdx + 1} بالصالة{a.arrivedAt ? ` (${elapsedMinutesSince(a.arrivedAt)} د)` : ''}</span>
-                                    </span>
-                                  ) : isCurrentRoom ? (
-                                    <span className="awaiting-urgency-chip is-inroom">
-                                      <span className="chip-dot-green" />
-                                      <span>داخل الكشف الآن</span>
-                                    </span>
-                                  ) : isTodayAgenda && a.status === 'confirmed' ? (
-                                    <span className="awaiting-urgency-chip is-unarrived">
-                                      <Clock size={12} />
-                                      <span>بانتظار الوصول</span>
-                                    </span>
-                                  ) : (
-                                    <span className="awaiting-urgency-chip is-past">
-                                      <span>{agendaDate > todayStr ? 'موعد قادم' : 'موعد سابق'}</span>
+                                      {currentActivePatient.age} سنة
                                     </span>
                                   )}
-                                </div>
-
-                                {a.waitingPrediction && a.status === 'confirmed' && !isCurrentRoom && !isWaitingInLobby && (
-                                  <div className="today-waiting-subtext">
-                                    <span>
-                                      {a.waitingPrediction.awaitingDoctor
-                                        ? `ميعاده ${a.waitingPrediction.estimatedStartTime} · الحساب يبدأ لما الدكتورة توصل`
-                                        : `متوقع الدخول: ~ ${a.waitingPrediction.estimatedStartTime}`}
-                                    </span>
-                                  </div>
+                                {currentActivePatient.fileNumber && (
+                                  <span className="live-chamber-badge-file">
+                                    ملف #{currentActivePatient.fileNumber}
+                                  </span>
                                 )}
-                              </div>
-
-                              {/* Col 3: Actions Cell */}
-                              <div className="today-agenda-actions-cell">
-                                <div className="today-agenda-actions-group">
-                                  {a.status === 'confirmed' && (
-                                    <>
-                                      {isTodayAgenda ? (
-                                        isCurrentRoom ? (
-                                          <div className="today-active-room-indicator">
-                                            <span className="live-pulse-dot-green" />
-                                            <span>داخل غرفة الكشف</span>
-                                          </div>
-                                        ) : !a.arrivedAt ? (
-                                          <>
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-checkin"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => void handleCheckIn(a)}
-                                              title="تسجيل وصول المريض لصالة الانتظار"
-                                            >
-                                              <UserCheck size={14} aria-hidden="true" />
-                                              <span>وصل العيادة</span>
-                                            </button>
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-start-secondary"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => void handleStartSession(a)}
-                                              title="دخول المريض غرفة الكشف وتشغيل العداد الآن"
-                                            >
-                                              <Play size={13} aria-hidden="true" />
-                                              <span>بدء الكشف</span>
-                                            </button>
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-skip"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => setSkipModalPatient(a)}
-                                              title="تخطي أو تأجيل المريض"
-                                            >
-                                              <FastForward size={13} aria-hidden="true" />
-                                              <span>تخطي</span>
-                                            </button>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-start-now"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => void handleStartSession(a)}
-                                              title="دخول المريض غرفة الكشف وتشغيل العداد الآن"
-                                            >
-                                              <Play size={14} aria-hidden="true" />
-                                              <span>بدء الكشف الآن</span>
-                                            </button>
-                                            {waitingPatients.length > 1 && (
-                                              <div className="today-agenda-reorder-group" title="ترتيب الدور بالصالة">
-                                                <button
-                                                  type="button"
-                                                  className="btn-today-agenda-reorder"
-                                                  disabled={busyActionRef === a.reference || waitingIdx <= 0}
-                                                  onClick={() => void handleMoveWaiting(a.reference, 'up')}
-                                                  title="تقديم خطوة في دور الصالة"
-                                                  aria-label="تقديم في الدور"
-                                                >
-                                                  <ArrowUp size={13} aria-hidden="true" />
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  className="btn-today-agenda-reorder"
-                                                  disabled={
-                                                    busyActionRef === a.reference ||
-                                                    waitingIdx === -1 ||
-                                                    waitingIdx >= waitingPatients.length - 1
-                                                  }
-                                                  onClick={() => void handleMoveWaiting(a.reference, 'down')}
-                                                  title="تأخير خطوة في دور الصالة"
-                                                  aria-label="تأخير في الدور"
-                                                >
-                                                  <ArrowDown size={13} aria-hidden="true" />
-                                                </button>
-                                              </div>
-                                            )}
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-undo"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => void handleUndoCheckIn(a)}
-                                              title="تراجع عن تسجيل الوصول"
-                                            >
-                                              <Undo2 size={13} aria-hidden="true" />
-                                              <span>تراجع</span>
-                                            </button>
-                                            <button
-                                              type="button"
-                                              className="btn-today-agenda-action is-skip"
-                                              disabled={busyActionRef === a.reference}
-                                              onClick={() => setSkipModalPatient(a)}
-                                              title="تخطي أو تأجيل المريض"
-                                            >
-                                              <FastForward size={13} aria-hidden="true" />
-                                              <span>تخطي</span>
-                                            </button>
-                                          </>
-                                        )
-                                      ) : null}
-                                    </>
-                                  )}
-
-                                {['confirmed', 'completed'].includes(a.status) && (
-                                  <button
-                                    type="button"
-                                    className="btn-today-agenda-action is-rx"
-                                    onClick={() => setPrescriptionPatient({ name: a.name, phone: a.whatsapp || a.phone })}
-                                    title="تحرير روشتة الدايت والنظام الغذائي للمريض"
-                                  >
-                                    <Printer size={13} aria-hidden="true" />
-                                    <span>روشتة دايت</span>
-                                  </button>
-                                )}
-
-                                <button
-                                  type="button"
-                                  className="btn-today-agenda-action is-details"
-                                  onClick={() => setSelected(a.reference)}
-                                  title="عرض كافة تفاصيل الحجز"
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    background:
+                                      currentActivePatient.bookingSource === 'admin'
+                                        ? '#f0fdf4'
+                                        : '#eff6ff',
+                                    color:
+                                      currentActivePatient.bookingSource === 'admin'
+                                        ? '#166534'
+                                        : '#1d4ed8',
+                                    fontWeight: 750,
+                                    padding: '2px 8px',
+                                    borderRadius: '6px',
+                                    border: `1px solid ${currentActivePatient.bookingSource === 'admin' ? '#bbf7d0' : '#bfdbfe'}`,
+                                  }}
                                 >
-                                  <span>تفاصيل الموعد</span>
-                                  <ChevronLeft size={14} aria-hidden="true" />
-                                </button>
+                                  {currentActivePatient.bookingSource === 'admin'
+                                    ? 'تسجيل إداري'
+                                    : 'حجز من الموقع'}
+                                </span>
+                                {!isSessionRunning && (
+                                  <span
+                                    className={`live-lobby-stage-badge ${
+                                      currentActivePatient.arrivedAt
+                                        ? 'is-arrived'
+                                        : 'is-pending-arrival'
+                                    }`}
+                                  >
+                                    {currentActivePatient.arrivedAt
+                                      ? `بالصالة منذ ${elapsedMinutesSince(currentActivePatient.arrivedAt)} د`
+                                      : 'لم يسجل وصول بعد'}
+                                  </span>
+                                )}
+                                {isPatientPostponed(currentActivePatient) && (
+                                  <span className="today-tag-postponed">
+                                    <Clock size={11} aria-hidden="true" />
+                                    <span>مؤجل لآخر الدور</span>
+                                  </span>
+                                )}
+                              </div>
+                              <div className="live-chamber-meta">
+                                <span className="live-chamber-time-highlight">
+                                  <Clock size={13} aria-hidden="true" />
+                                  {currentActivePatient.isQueueOnly
+                                    ? slotDisplay(currentActivePatient)
+                                    : `ميعاد الحجز: ${slotDisplay(currentActivePatient)}`}
+                                </span>
+                                {currentActivePatient.arrivedAt && (
+                                  <span>
+                                    • وصل: {formatCairoClock(currentActivePatient.arrivedAt)}
+                                  </span>
+                                )}
+                                {currentActivePatient.sessionStartedAt && (
+                                  <span>
+                                    • بدأ: {formatCairoClock(currentActivePatient.sessionStartedAt)}
+                                  </span>
+                                )}
+                                <span dir="ltr">• {currentActivePatient.phone}</span>
                               </div>
                             </div>
                           </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                </section>
-              );
-            })()}
-          </>
-        )}
+
+                          {isSessionRunning &&
+                            currentActivePatient.sessionStartedAt &&
+                            (() => {
+                              const mins = elapsedMinutesSince(
+                                currentActivePatient.sessionStartedAt,
+                              );
+                              const timerState =
+                                mins >= 25 ? 'is-overtime' : mins >= 15 ? 'is-long' : 'is-normal';
+                              const timerStatusText =
+                                mins >= 25
+                                  ? 'تجاوز 25 د'
+                                  : mins >= 15
+                                    ? 'جلسة مطوّلة'
+                                    : 'مدة طبيعية';
+                              return (
+                                <div
+                                  className={`live-stopwatch-card ${timerState}`}
+                                  aria-label={`مدة الكشف الحالية ${mins} دقيقة`}
+                                >
+                                  <div className="lsc-top">
+                                    <Timer size={14} aria-hidden="true" />
+                                    <span>مدة الكشف الحالية</span>
+                                  </div>
+                                  <div className="lsc-digits" dir="ltr">
+                                    {formatTimerMMSS(currentActivePatient.sessionStartedAt)}
+                                  </div>
+                                  <span className="lsc-state-label">{timerStatusText}</span>
+                                </div>
+                              );
+                            })()}
+
+                          <div className="live-chamber-actions">
+                            {isSessionRunning ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-live-complete-next"
+                                  disabled={busyActionRef === currentActivePatient.reference}
+                                  onClick={() =>
+                                    void handleCompleteAndNext(currentActivePatient, false)
+                                  }
+                                  title="إنهاء الكشف الحالي وحفظ المدة الفعلية وإغلاق الزيارة كمكتملة"
+                                >
+                                  <CheckCircle2 size={16} />
+                                  <span>
+                                    {busyActionRef === currentActivePatient.reference
+                                      ? 'جارِ إنهاء الكشف...'
+                                      : 'إنهاء الكشف'}
+                                  </span>
+                                </button>
+                                {nextActivePatient && nextActivePatient.arrivedAt && (
+                                  <button
+                                    type="button"
+                                    className="btn-live-complete-and-start"
+                                    disabled={busyActionRef === currentActivePatient.reference}
+                                    onClick={() =>
+                                      void handleCompleteAndNext(currentActivePatient, true)
+                                    }
+                                    title="إنهاء الكشف الحالي وبدء عداد الحالة التالية المنتظرة في الصالة فوراً"
+                                  >
+                                    <Play size={14} />
+                                    <span>إنهاء وبدء التالي</span>
+                                    <ArrowLeft size={14} />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn-live-undo-start"
+                                  disabled={busyActionRef === currentActivePatient.reference}
+                                  onClick={() => void handleUndoStartSession(currentActivePatient)}
+                                  title="إيقاف العداد وإرجاع الحالة إلى صالة الانتظار"
+                                >
+                                  <Undo2 size={14} />
+                                  <span>إرجاع للصالة</span>
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-live-complete-next"
+                                  disabled={busyActionRef === currentActivePatient.reference}
+                                  onClick={() => void handleStartSession(currentActivePatient)}
+                                  title="دخول المريض غرفة الكشف وتشغيل العداد الحي"
+                                >
+                                  <Play size={15} />
+                                  <span>
+                                    {busyActionRef === currentActivePatient.reference
+                                      ? 'جارِ البدء...'
+                                      : 'بدء الكشف الآن'}
+                                  </span>
+                                </button>
+                                {!currentActivePatient.arrivedAt && (
+                                  <button
+                                    type="button"
+                                    className="btn-live-checkin"
+                                    disabled={busyActionRef === currentActivePatient.reference}
+                                    onClick={() => void handleCheckIn(currentActivePatient)}
+                                    title="تسجيل وصول المريض لصالة الانتظار"
+                                  >
+                                    <UserCheck size={14} />
+                                    <span>وصل العيادة</span>
+                                  </button>
+                                )}
+                              </>
+                            )}
+
+                            <button
+                              type="button"
+                              className="btn-live-skip-next"
+                              disabled={busyActionRef === currentActivePatient.reference}
+                              onClick={() => setSkipModalPatient(currentActivePatient)}
+                              title="تخطي هذه الحالة إذا لم تحضر أو تأجيلها لنهاية الطابور"
+                            >
+                              <FastForward size={14} />
+                              <span>تخطي</span>
+                            </button>
+
+                            <div className="live-tools-group">
+                              <button
+                                type="button"
+                                className="btn-live-tool"
+                                onClick={() =>
+                                  setPrescriptionPatient({
+                                    name: currentActivePatient.name,
+                                    phone:
+                                      currentActivePatient.whatsapp || currentActivePatient.phone,
+                                  })
+                                }
+                                title="تحرير روشتة دايت سريعة"
+                              >
+                                <Printer size={14} />
+                                <span>روشتة دايت</span>
+                              </button>
+
+                              <a
+                                href={whatsappUrl(
+                                  currentActivePatient.whatsapp || currentActivePatient.phone,
+                                  `أهلاً بك ${currentActivePatient.name}، معك د. رنا الشوري - مركز المستقبل بخصوص موعدك اليوم.`,
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-live-tool"
+                                title="مراسلة عبر واتساب"
+                              >
+                                <WhatsAppIcon size={14} color="#166534" />
+                                <span>واتساب</span>
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+
+                        {nextActivePatient && (
+                          <div
+                            className={`live-chamber-next-bar ${nextActivePatient.arrivedAt ? 'is-arrived' : ''}`}
+                          >
+                            <div className="live-next-identity">
+                              <span className="live-next-avatar" aria-hidden="true">
+                                {nextActivePatient.name.slice(0, 1)}
+                              </span>
+                              <div className="live-next-stack">
+                                <div className="live-next-row-top">
+                                  <span
+                                    className={`live-next-tag ${nextActivePatient.arrivedAt ? 'is-arrived' : 'is-scheduled'}`}
+                                  >
+                                    {nextActivePatient.arrivedAt ? (
+                                      <UserCheck size={11} aria-hidden="true" />
+                                    ) : (
+                                      <Clock size={11} aria-hidden="true" />
+                                    )}
+                                    <span>
+                                      {nextActivePatient.arrivedAt
+                                        ? 'التالي بالصالة'
+                                        : 'التالي بالجدول'}
+                                    </span>
+                                  </span>
+                                  <strong className="live-next-name">
+                                    {nextActivePatient.name}
+                                  </strong>
+                                  {typeof nextActivePatient.turnNumber === 'number' &&
+                                    nextActivePatient.turnNumber > 0 && (
+                                      <span className="awaiting-badge-turn">
+                                        دور <bdi dir="ltr">#{nextActivePatient.turnNumber}</bdi>
+                                      </span>
+                                    )}
+                                  <span
+                                    className={`live-next-status-pill ${nextActivePatient.arrivedAt ? 'is-arrived' : 'is-pending'}`}
+                                  >
+                                    {nextActivePatient.arrivedAt
+                                      ? `بالصالة منذ ${elapsedMinutesSince(nextActivePatient.arrivedAt)} د`
+                                      : 'لم يصل بعد'}
+                                  </span>
+                                </div>
+                                <div className="live-next-row-sub">
+                                  <span className="live-next-time-pill">
+                                    <Clock size={11} aria-hidden="true" />
+                                    <span>{slotDisplay(nextActivePatient)}</span>
+                                  </span>
+                                  <span className="live-next-service">
+                                    {nextActivePatient.serviceTitle}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="live-next-actions">
+                              {!nextActivePatient.arrivedAt && (
+                                <button
+                                  type="button"
+                                  className="btn-live-next-checkin"
+                                  disabled={busyActionRef === nextActivePatient.reference}
+                                  onClick={() => void handleCheckIn(nextActivePatient)}
+                                  title="تسجيل وصول هذه الحالة لصالة الانتظار"
+                                >
+                                  <UserCheck size={13} aria-hidden="true" />
+                                  <span>وصل الصالة</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn-live-advance-next"
+                                disabled={busyActionRef === nextActivePatient.reference}
+                                onClick={() => void handleStartSession(nextActivePatient)}
+                                title="بدء كشف هذه الحالة لتدخل غرفة الكشف وتشغيل العداد الآن"
+                              >
+                                <Play size={12} aria-hidden="true" />
+                                <span>بدء كشفها الآن</span>
+                                <ArrowLeft size={12} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                {/* Celebratory Banner when all confirmed cases are done - ONLY on Today */}
+                {isTodayAgenda &&
+                  !currentActivePatient &&
+                  confirmedAppointments.length === 0 &&
+                  completedAppointments.length > 0 && (
+                    <div className="live-all-done-banner">
+                      <div className="lcad-left">
+                        <div className="lcad-icon-wrap">
+                          <CheckCircle2 size={24} />
+                        </div>
+                        <div className="lcad-text">
+                          <strong>
+                            اكتملت جميع كشوفات اليوم بنجاح ({completedAppointments.length} حالات
+                            مكتملة)
+                          </strong>
+                          <p>
+                            {todayTimeMetrics.avgDurationMins !== null
+                              ? `تم تسجيل كافة الزيارات بمتوسط ${todayTimeMetrics.avgDurationMins} دقيقة للكشف وتحديث التحليلات بالكامل.`
+                              : 'تم تسجيل كافة الزيارات وتحديث التحليلات وحسابات اليوم بالكامل.'}
+                          </p>
+                        </div>
+                      </div>
+                      {isDirector ? (
+                        <Link to="/admin/dashboard" className="lcad-analytics-btn">
+                          <span>عرض إحصائيات وأرباح اليوم</span>
+                          <ChevronLeft size={15} />
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setEodReportOpen(true)}
+                          className="lcad-analytics-btn"
+                        >
+                          <span>عرض تقرير نهاية اليوم</span>
+                          <ChevronLeft size={15} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                {/* Today Agenda / Cases Queue Panel (Matching Awaiting Outcome Queue UI/UX PRO MAX) */}
+                {agendaAppointments.length > 0 &&
+                  (() => {
+                    const baseCards = agendaQuery.data.appointments.filter((a) => {
+                      if (['expired', 'cancelled', 'rejected'].includes(a.status)) return false;
+                      // Only exclude from the list below while actively inside the live consultation room.
+                      // Before any session starts, Patient #1 stays visible in Today's list so numbering begins at #1.
+                      if (
+                        isTodayAgenda &&
+                        isSessionRunning &&
+                        currentActivePatient &&
+                        a.reference === currentActivePatient.reference
+                      ) {
+                        return false;
+                      }
+                      if (isTodayAgenda) {
+                        if (lobbyFilter === 'waiting')
+                          return (
+                            a.status === 'confirmed' && Boolean(a.arrivedAt && !a.sessionStartedAt)
+                          );
+                        if (lobbyFilter === 'booked')
+                          return a.status === 'confirmed' && !a.arrivedAt && !a.sessionStartedAt;
+                        if (lobbyFilter === 'completed') return a.status === 'completed';
+                      }
+                      return true;
+                    });
+
+                    // Order Today cards: Waiting in Lobby (normal -> postponed) -> Booked not arrived (normal -> postponed) -> Completed/No-Show
+                    const visibleAgendaCards = isTodayAgenda
+                      ? [...baseCards].sort((x, y) => {
+                          const rank = (item: typeof x) => {
+                            if (item.status === 'confirmed' && item.arrivedAt) return 0;
+                            if (item.status === 'confirmed') return 1;
+                            if (item.status === 'completed') return 2;
+                            return 3;
+                          };
+                          const rDiff = rank(x) - rank(y);
+                          if (rDiff !== 0) return rDiff;
+                          const xSkip = isPatientPostponed(x) ? 1 : 0;
+                          const ySkip = isPatientPostponed(y) ? 1 : 0;
+                          if (xSkip !== ySkip) return xSkip - ySkip;
+                          if (xSkip && ySkip) {
+                            const xOrder = x.queueSortKey ?? x.queueOrder ?? 0;
+                            const yOrder = y.queueSortKey ?? y.queueOrder ?? 0;
+                            if (xOrder !== yOrder) return xOrder - yOrder;
+                          }
+                          if (rank(x) === 0 && x.arrivedAt && y.arrivedAt) {
+                            const xOrder =
+                              x.queueSortKey ?? x.queueOrder ?? new Date(x.arrivedAt).getTime();
+                            const yOrder =
+                              y.queueSortKey ?? y.queueOrder ?? new Date(y.arrivedAt).getTime();
+                            return xOrder - yOrder;
+                          }
+                          return x.time.localeCompare(y.time);
+                        })
+                      : baseCards;
+
+                    const totalValid = agendaAppointments.filter(
+                      (a) => !['expired', 'cancelled', 'rejected'].includes(a.status),
+                    ).length;
+
+                    return (
+                      <section
+                        className="today-agenda-panel"
+                        aria-labelledby="today-agenda-heading"
+                      >
+                        {/* Top Accent Gradient Line */}
+                        <div className="today-agenda-accent-line" />
+
+                        {/* Header Tier */}
+                        <header className="today-agenda-header">
+                          <div className="today-agenda-header-main">
+                            <div className="today-agenda-icon-box" aria-hidden="true">
+                              <Users size={22} />
+                            </div>
+                            <div className="today-agenda-titles">
+                              <div className="today-agenda-title-row">
+                                <h2 id="today-agenda-heading">
+                                  {isTodayAgenda
+                                    ? 'قائمة حالات اليوم'
+                                    : `جدول مواعيد (${dateLabel(agendaDate, { day: 'numeric', month: 'short' })})`}
+                                </h2>
+                                <span className="today-agenda-pulse-badge">
+                                  <span className="today-agenda-pulse-dot" />
+                                  <span>
+                                    {totalValid} {isTodayAgenda ? 'حالة مسجلة اليوم' : 'موعد مسجل'}
+                                  </span>
+                                </span>
+                              </div>
+                              <p className="today-agenda-desc">
+                                {isTodayAgenda
+                                  ? 'متابعة تسجيل وصول المرضى لصالة الانتظار، إدارة أسبقية الدخول لغرفة الكشف، وتحرير الروشتات والتفاصيل فوراً.'
+                                  : 'استعراض مواعيد اليوم المحدد، التفاصيل والروشتات والتحضير للعيادة.'}
+                              </p>
+                            </div>
+                          </div>
+                        </header>
+
+                        {/* Filter Tabs Tier */}
+                        {isTodayAgenda && (
+                          <div className="awaiting-filter-tabs-bar">
+                            <div
+                              className="awaiting-tabs-group"
+                              role="tablist"
+                              aria-label="تصفية طابور اليوم"
+                            >
+                              {[
+                                {
+                                  key: 'all' as const,
+                                  label: 'الكل',
+                                  icon: CalendarDays,
+                                  count: totalValid,
+                                },
+                                {
+                                  key: 'waiting' as const,
+                                  label: 'في الصالة الآن',
+                                  icon: UserCheck,
+                                  count: waitingPatients.length,
+                                },
+                                {
+                                  key: 'booked' as const,
+                                  label: 'لم يصلوا بعد',
+                                  icon: Clock,
+                                  count: notArrivedPatients.length,
+                                },
+                                {
+                                  key: 'completed' as const,
+                                  label: 'مكتملة',
+                                  icon: CheckCircle2,
+                                  count: completedAppointments.length,
+                                },
+                              ].map((f) => {
+                                const TabIcon = f.icon;
+                                return (
+                                  <button
+                                    key={f.key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={lobbyFilter === f.key}
+                                    className={`awaiting-tab-pill ${lobbyFilter === f.key ? 'is-active' : ''}`}
+                                    onClick={() => setLobbyFilter(f.key)}
+                                  >
+                                    <TabIcon size={13} aria-hidden="true" />
+                                    <span>{f.label}</span>
+                                    <span className="tab-pill-count">{f.count}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div className="awaiting-view-stat">
+                              <span>
+                                عرض {visibleAgendaCards.length} من أصل {totalValid} حالة
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Cards List or Empty State */}
+                        {visibleAgendaCards.length === 0 ? (
+                          <div className="today-agenda-empty-tab">
+                            <CheckCircle2 size={24} color="#059669" />
+                            <p>لا توجد حالات في هذا التبويب حالياً.</p>
+                          </div>
+                        ) : (
+                          <ul className="today-agenda-cards-list" role="list">
+                            {visibleAgendaCards.map((a) => {
+                              const isCurrentRoom =
+                                isTodayAgenda && Boolean(a.sessionStartedAt && !a.sessionEndedAt);
+                              const isWaitingInLobby =
+                                isTodayAgenda &&
+                                a.status === 'confirmed' &&
+                                Boolean(a.arrivedAt && !a.sessionStartedAt);
+                              const waitingIdx = isWaitingInLobby
+                                ? waitingPatients.findIndex((w) => w.reference === a.reference)
+                                : -1;
+                              const initial = a.name.trim().slice(0, 1) || 'م';
+
+                              return (
+                                <li
+                                  key={a.reference}
+                                  className={`today-agenda-card-item ${selected === a.reference ? 'is-selected' : ''} ${isCurrentRoom ? 'is-live-in-room' : ''} ${isWaitingInLobby ? 'is-waiting-lobby' : ''}`}
+                                >
+                                  <div className="today-agenda-card-grid">
+                                    {/* Col 1: Patient Identity */}
+                                    <div className="today-agenda-patient-cell">
+                                      <div className="today-agenda-avatar-box" aria-hidden="true">
+                                        <span>{initial}</span>
+                                      </div>
+                                      <div className="today-agenda-patient-info">
+                                        <div className="today-agenda-name-row">
+                                          <strong className="today-agenda-patient-name">
+                                            {a.name}
+                                          </strong>
+                                          {a.fileNumber && (
+                                            <span className="today-tag-file">
+                                              ملف <bdi dir="ltr">#{a.fileNumber}</bdi>
+                                            </span>
+                                          )}
+                                          {typeof a.age === 'number' && a.age > 0 && (
+                                            <span className="today-tag-age">السن: {a.age}</span>
+                                          )}
+                                          <span
+                                            className={`today-tag-source ${a.bookingSource === 'admin' ? 'is-admin' : 'is-web'}`}
+                                          >
+                                            {a.bookingSource === 'admin'
+                                              ? 'تسجيل إداري'
+                                              : 'حجز من الموقع'}
+                                          </span>
+                                          {a.serviceId === 'followup' && (
+                                            <span className="today-tag-followup">إعادة</span>
+                                          )}
+                                          {isPatientPostponed(a) && a.status === 'confirmed' && (
+                                            <span className="today-tag-postponed">
+                                              <Clock size={11} aria-hidden="true" />
+                                              <span>مؤجل لآخر الدور</span>
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="today-agenda-sub-row">
+                                          <span className="today-agenda-service-title">
+                                            {a.serviceTitle}
+                                          </span>
+                                          <a
+                                            href={whatsappUrl(
+                                              a.whatsapp || a.phone,
+                                              `أهلاً بحضرتك ${a.name}، معك مركز المستقبل للتغذية بخصوص موعد ${a.serviceTitle} ${agendaDate === todayStr ? 'اليوم' : 'يوم ' + dateLabel(agendaDate)} (${a.isQueueOnly ? slotDisplay(a) : `الساعة ${timeLabel(a.time)}`}).`,
+                                            )}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="today-agenda-wa-link"
+                                            title="مراسلة عبر واتساب مباشرة"
+                                          >
+                                            <WhatsAppIcon size={13} color="#15803d" />
+                                            <span>واتساب</span>
+                                          </a>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Col 2: Timing & Queue Status (Matching AwaitingOutcomeQueue) */}
+                                    <div className="awaiting-timing-cell">
+                                      <div className="awaiting-time-badges">
+                                        {!a.isQueueOnly &&
+                                          typeof a.turnNumber === 'number' &&
+                                          a.turnNumber > 0 && (
+                                            <span className="awaiting-badge-turn">
+                                              دور <bdi dir="ltr">#{a.turnNumber}</bdi>
+                                            </span>
+                                          )}
+                                        <span className="awaiting-badge-time">
+                                          <Clock size={13} />
+                                          <span>{slotDisplay(a)}</span>
+                                        </span>
+                                        <span className="awaiting-badge-date">
+                                          <Calendar size={13} />
+                                          <span>
+                                            {agendaDate === todayStr
+                                              ? 'اليوم'
+                                              : dateLabel(agendaDate, {
+                                                  weekday: 'short',
+                                                  day: 'numeric',
+                                                })}
+                                          </span>
+                                        </span>
+                                      </div>
+
+                                      <div className="awaiting-urgency-row">
+                                        {a.status === 'completed' ? (
+                                          <span className="awaiting-urgency-chip is-completed">
+                                            <CheckCircle2 size={13} />
+                                            <span>
+                                              حضر وتم الكشف
+                                              {a.actualDurationMinutes
+                                                ? ` (${a.actualDurationMinutes} د)`
+                                                : ''}
+                                            </span>
+                                          </span>
+                                        ) : isWaitingInLobby ? (
+                                          <span className="awaiting-urgency-chip is-waiting">
+                                            <UserCheck size={13} />
+                                            <span>
+                                              دور #{waitingIdx + 1} بالصالة
+                                              {a.arrivedAt
+                                                ? ` (${elapsedMinutesSince(a.arrivedAt)} د)`
+                                                : ''}
+                                            </span>
+                                          </span>
+                                        ) : isCurrentRoom ? (
+                                          <span className="awaiting-urgency-chip is-inroom">
+                                            <span className="chip-dot-green" />
+                                            <span>داخل الكشف الآن</span>
+                                          </span>
+                                        ) : isTodayAgenda && a.status === 'confirmed' ? (
+                                          <span className="awaiting-urgency-chip is-unarrived">
+                                            <Clock size={12} />
+                                            <span>بانتظار الوصول</span>
+                                          </span>
+                                        ) : (
+                                          <span className="awaiting-urgency-chip is-past">
+                                            <span>
+                                              {agendaDate > todayStr ? 'موعد قادم' : 'موعد سابق'}
+                                            </span>
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {a.waitingPrediction &&
+                                        a.status === 'confirmed' &&
+                                        !isCurrentRoom &&
+                                        !isWaitingInLobby && (
+                                          <div className="today-waiting-subtext">
+                                            <span>
+                                              {a.waitingPrediction.awaitingDoctor
+                                                ? `ميعاده ${a.waitingPrediction.estimatedStartTime} · الحساب يبدأ عند «الدكتورة وصلت»`
+                                                : `متوقع الدخول: ~ ${a.waitingPrediction.estimatedStartTime}`}
+                                            </span>
+                                          </div>
+                                        )}
+                                    </div>
+
+                                    {/* Col 3: Actions Cell */}
+                                    <div className="today-agenda-actions-cell">
+                                      <div className="today-agenda-actions-group">
+                                        {a.status === 'confirmed' && (
+                                          <>
+                                            {isTodayAgenda ? (
+                                              isCurrentRoom ? (
+                                                <div className="today-active-room-indicator">
+                                                  <span className="live-pulse-dot-green" />
+                                                  <span>داخل غرفة الكشف</span>
+                                                </div>
+                                              ) : !a.arrivedAt ? (
+                                                <>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-checkin"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => void handleCheckIn(a)}
+                                                    title="تسجيل وصول المريض لصالة الانتظار"
+                                                  >
+                                                    <UserCheck size={14} aria-hidden="true" />
+                                                    <span>وصل العيادة</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-start-secondary"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => void handleStartSession(a)}
+                                                    title="دخول المريض غرفة الكشف وتشغيل العداد الآن"
+                                                  >
+                                                    <Play size={13} aria-hidden="true" />
+                                                    <span>بدء الكشف</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-skip"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => setSkipModalPatient(a)}
+                                                    title="تخطي أو تأجيل المريض"
+                                                  >
+                                                    <FastForward size={13} aria-hidden="true" />
+                                                    <span>تخطي</span>
+                                                  </button>
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-start-now"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => void handleStartSession(a)}
+                                                    title="دخول المريض غرفة الكشف وتشغيل العداد الآن"
+                                                  >
+                                                    <Play size={14} aria-hidden="true" />
+                                                    <span>بدء الكشف الآن</span>
+                                                  </button>
+                                                  {waitingPatients.length > 1 && (
+                                                    <div
+                                                      className="today-agenda-reorder-group"
+                                                      title="ترتيب الدور بالصالة"
+                                                    >
+                                                      <button
+                                                        type="button"
+                                                        className="btn-today-agenda-reorder"
+                                                        disabled={
+                                                          busyActionRef === a.reference ||
+                                                          waitingIdx <= 0
+                                                        }
+                                                        onClick={() =>
+                                                          void handleMoveWaiting(a.reference, 'up')
+                                                        }
+                                                        title="تقديم خطوة في دور الصالة"
+                                                        aria-label="تقديم في الدور"
+                                                      >
+                                                        <ArrowUp size={13} aria-hidden="true" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        className="btn-today-agenda-reorder"
+                                                        disabled={
+                                                          busyActionRef === a.reference ||
+                                                          waitingIdx === -1 ||
+                                                          waitingIdx >= waitingPatients.length - 1
+                                                        }
+                                                        onClick={() =>
+                                                          void handleMoveWaiting(
+                                                            a.reference,
+                                                            'down',
+                                                          )
+                                                        }
+                                                        title="تأخير خطوة في دور الصالة"
+                                                        aria-label="تأخير في الدور"
+                                                      >
+                                                        <ArrowDown size={13} aria-hidden="true" />
+                                                      </button>
+                                                    </div>
+                                                  )}
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-undo"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => void handleUndoCheckIn(a)}
+                                                    title="تراجع عن تسجيل الوصول"
+                                                  >
+                                                    <Undo2 size={13} aria-hidden="true" />
+                                                    <span>تراجع</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-today-agenda-action is-skip"
+                                                    disabled={busyActionRef === a.reference}
+                                                    onClick={() => setSkipModalPatient(a)}
+                                                    title="تخطي أو تأجيل المريض"
+                                                  >
+                                                    <FastForward size={13} aria-hidden="true" />
+                                                    <span>تخطي</span>
+                                                  </button>
+                                                </>
+                                              )
+                                            ) : null}
+                                          </>
+                                        )}
+
+                                        {['confirmed', 'completed'].includes(a.status) && (
+                                          <button
+                                            type="button"
+                                            className="btn-today-agenda-action is-rx"
+                                            onClick={() =>
+                                              setPrescriptionPatient({
+                                                name: a.name,
+                                                phone: a.whatsapp || a.phone,
+                                              })
+                                            }
+                                            title="تحرير روشتة الدايت والنظام الغذائي للمريض"
+                                          >
+                                            <Printer size={13} aria-hidden="true" />
+                                            <span>روشتة دايت</span>
+                                          </button>
+                                        )}
+
+                                        <button
+                                          type="button"
+                                          className="btn-today-agenda-action is-details"
+                                          onClick={() => setSelected(a.reference)}
+                                          title="عرض كافة تفاصيل الحجز"
+                                        >
+                                          <span>تفاصيل الموعد</span>
+                                          <ChevronLeft size={14} aria-hidden="true" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </section>
+                    );
+                  })()}
+              </>
+            )}
           </>
         )}
       </section>
@@ -1695,7 +2227,10 @@ export function AdminAppointments() {
 
       <div className={'booking-console-grid ' + (current ? 'has-detail' : '')}>
         {/* قائمة المواعيد: same visual language as "today" and "awaiting outcome" (header, tabs, cards) */}
-        <section className="awaiting-outcome-panel appointments-list-panel" aria-labelledby="appointments-list-heading">
+        <section
+          className="awaiting-outcome-panel appointments-list-panel"
+          aria-labelledby="appointments-list-heading"
+        >
           <div className="awaiting-panel-accent-line is-brand" />
 
           <header className="awaiting-panel-header">
@@ -1718,7 +2253,8 @@ export function AdminAppointments() {
                   </span>
                 </div>
                 <p className="awaiting-header-desc">
-                  كل الحجوزات من الموقع والعيادة في مكان واحد. صفّي بالحالة أو التاريخ أو الخدمة، وافتحي أي موعد لمراجعته.
+                  كل الحجوزات من الموقع والعيادة في مكان واحد. صفّي بالحالة أو التاريخ أو الخدمة،
+                  وافتحي أي موعد لمراجعته.
                 </p>
               </div>
             </div>
@@ -1738,96 +2274,108 @@ export function AdminAppointments() {
 
           {/* Status tabs */}
           <div className="awaiting-filter-tabs-bar">
-            <div className="awaiting-tabs-group appointments-list-tabs" role="tablist" aria-label="تصفية حالة الحجز">
-            {[
-              {
-                key: '',
-                label: 'كل المواعيد',
-                icon: CalendarDays,
-                count: counts?.total ?? appointmentsQuery.data?.total ?? 0,
-              },
-              {
-                key: 'today',
-                label: 'مواعيد اليوم',
-                icon: Activity,
-                count: counts?.todayTotal ?? counts?.confirmedToday ?? agendaQuery.data?.appointments.length ?? 0,
-              },
-              {
-                key: 'pending',
-                label: 'طلبات جديدة',
-                icon: Clock,
-                count: counts?.pending ?? 0,
-                isAlert: Boolean(counts?.pending && counts.pending > 0),
-              },
-              {
-                key: 'confirmed',
-                label: 'مواعيد مؤكدة',
-                icon: CheckCircle2,
-                count: counts?.confirmedTotal ?? 0,
-              },
-              {
-                key: 'completed',
-                label: 'مكتملة',
-                icon: Check,
-                count: counts?.completedTotal ?? 0,
-              },
-              ...(counts?.changes || changes
-                ? [
-                    {
-                      key: 'changes',
-                      label: 'طلبات التغيير',
-                      icon: RefreshCw,
-                      count: counts?.changes ?? 0,
-                      isAlert: Boolean(counts?.changes && counts.changes > 0),
-                    },
-                  ]
-                : []),
-            ].map((tab) => {
-              const isTodayTab = tab.key === 'today';
-              const isChangesTab = tab.key === 'changes';
-              const isActive = isTodayTab
-                ? date === todayStr && !changes
-                : isChangesTab
-                  ? changes
-                  : !isTodayTab && !isChangesTab && status === tab.key && date !== todayStr && !changes;
-              const IconComp = tab.icon;
+            <div
+              className="awaiting-tabs-group appointments-list-tabs"
+              role="tablist"
+              aria-label="تصفية حالة الحجز"
+            >
+              {[
+                {
+                  key: '',
+                  label: 'كل المواعيد',
+                  icon: CalendarDays,
+                  count: counts?.total ?? appointmentsQuery.data?.total ?? 0,
+                },
+                {
+                  key: 'today',
+                  label: 'مواعيد اليوم',
+                  icon: Activity,
+                  count:
+                    counts?.todayTotal ??
+                    counts?.confirmedToday ??
+                    agendaQuery.data?.appointments.length ??
+                    0,
+                },
+                {
+                  key: 'pending',
+                  label: 'طلبات جديدة',
+                  icon: Clock,
+                  count: counts?.pending ?? 0,
+                  isAlert: Boolean(counts?.pending && counts.pending > 0),
+                },
+                {
+                  key: 'confirmed',
+                  label: 'مواعيد مؤكدة',
+                  icon: CheckCircle2,
+                  count: counts?.confirmedTotal ?? 0,
+                },
+                {
+                  key: 'completed',
+                  label: 'مكتملة',
+                  icon: Check,
+                  count: counts?.completedTotal ?? 0,
+                },
+                ...(counts?.changes || changes
+                  ? [
+                      {
+                        key: 'changes',
+                        label: 'طلبات التغيير',
+                        icon: RefreshCw,
+                        count: counts?.changes ?? 0,
+                        isAlert: Boolean(counts?.changes && counts.changes > 0),
+                      },
+                    ]
+                  : []),
+              ].map((tab) => {
+                const isTodayTab = tab.key === 'today';
+                const isChangesTab = tab.key === 'changes';
+                const isActive = isTodayTab
+                  ? date === todayStr && !changes
+                  : isChangesTab
+                    ? changes
+                    : !isTodayTab &&
+                      !isChangesTab &&
+                      status === tab.key &&
+                      date !== todayStr &&
+                      !changes;
+                const IconComp = tab.icon;
 
-              return (
-                <button
-                  type="button"
-                  key={tab.key}
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`awaiting-tab-pill ${isActive ? 'is-active' : ''}`}
-                  onClick={() => {
-                    if (isTodayTab) {
-                      setDate(todayStr);
-                      setStatus('');
-                      setChanges(false);
-                      setPage(1);
-                    } else if (isChangesTab) {
-                      setChanges(true);
-                      setStatus('');
-                      if (date === todayStr) setDate('');
-                      setPage(1);
-                    } else {
-                      if (date === todayStr) setDate('');
-                      setStatus(tab.key);
-                      setChanges(false);
-                      setPage(1);
-                    }
-                  }}
-                >
-                  <IconComp size={13} />
-                  <span>{tab.label}</span>
-                  {typeof tab.count === 'number' && (
-                    <span className={`tab-pill-count ${tab.isAlert ? 'is-alert' : ''}`}>
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    type="button"
+                    key={tab.key}
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`awaiting-tab-pill ${isActive ? 'is-active' : ''}`}
+                    onClick={() => {
+                      if (isTodayTab) {
+                        setDate(todayStr);
+                        setStatus('');
+                        setChanges(false);
+                        setPage(1);
+                      } else if (isChangesTab) {
+                        setChanges(true);
+                        setStatus('');
+                        if (date === todayStr) setDate('');
+                        setPage(1);
+                      } else {
+                        if (date === todayStr) setDate('');
+                        setStatus(tab.key);
+                        setChanges(false);
+                        setPage(1);
+                      }
+                    }}
+                  >
+                    <IconComp size={13} />
+                    <span>{tab.label}</span>
+                    {typeof tab.count === 'number' && (
+                      <span className={`tab-pill-count ${tab.isAlert ? 'is-alert' : ''}`}>
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
             <div className="awaiting-view-stat">
               <span>
@@ -1839,220 +2387,224 @@ export function AdminAppointments() {
           </div>
 
           <div className="appointments-list-filters">
-          {/* Modern Filter & Search Controls */}
-          <div className="admin-filters-bar-modern">
-            <div className="admin-filter-chip-group">
-              <div
-                className="filter-chip-select"
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('.custom-datepicker-popup')) return;
-                  const btn = e.currentTarget.querySelector<HTMLButtonElement>('.custom-datepicker-trigger');
-                  if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
-                    btn.click();
-                  }
-                }}
-                style={{ cursor: 'pointer' }}
-              >
-                <span className="chip-label">التاريخ:</span>
-                <DatePicker
-                  value={date}
-                  onChange={(d) => {
-                    setDate(d);
-                    setPage(1);
+            {/* Modern Filter & Search Controls */}
+            <div className="admin-filters-bar-modern">
+              <div className="admin-filter-chip-group">
+                <div
+                  className="filter-chip-select"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('.custom-datepicker-popup')) return;
+                    const btn = e.currentTarget.querySelector<HTMLButtonElement>(
+                      '.custom-datepicker-trigger',
+                    );
+                    if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                      btn.click();
+                    }
                   }}
-                />
-              </div>
-
-              {/* Custom High-End Service Filter Dropdown */}
-              <div className="admin-custom-dropdown align-end" ref={serviceDropdownRef}>
-                <button
-                  type="button"
-                  className={`admin-dropdown-trigger ${serviceDropdownOpen ? 'is-open' : ''} ${service ? 'has-value' : ''}`}
-                  onClick={() => {
-                    setServiceDropdownOpen(!serviceDropdownOpen);
-                    setStatusDropdownOpen(false);
-                  }}
-                  aria-expanded={serviceDropdownOpen}
-                  title={
-                    service
-                      ? services.data?.services.find((s) => s.id === service)?.title || 'خدمة محددة'
-                      : 'كل الخدمات الطبية'
-                  }
+                  style={{ cursor: 'pointer' }}
                 >
-                  <Stethoscope size={15} className="dropdown-trigger-icon" />
-                  <span className="dropdown-trigger-label">
-                    {service
-                      ? services.data?.services.find((s) => s.id === service)?.title || 'خدمة محددة'
-                      : 'كل الخدمات الطبية'}
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={`dropdown-chevron ${serviceDropdownOpen ? 'is-rotated' : ''}`}
+                  <span className="chip-label">التاريخ:</span>
+                  <DatePicker
+                    value={date}
+                    onChange={(d) => {
+                      setDate(d);
+                      setPage(1);
+                    }}
                   />
-                </button>
+                </div>
 
-                {serviceDropdownOpen && (
-                  <div className="dropdown-menu-popover" role="menu">
-                    <div className="dropdown-popover-header">
-                      <span>تصفية حسب الخدمة الطبية</span>
-                      {service && (
+                {/* Custom High-End Service Filter Dropdown */}
+                <div className="admin-custom-dropdown align-end" ref={serviceDropdownRef}>
+                  <button
+                    type="button"
+                    className={`admin-dropdown-trigger ${serviceDropdownOpen ? 'is-open' : ''} ${service ? 'has-value' : ''}`}
+                    onClick={() => {
+                      setServiceDropdownOpen(!serviceDropdownOpen);
+                      setStatusDropdownOpen(false);
+                    }}
+                    aria-expanded={serviceDropdownOpen}
+                    title={
+                      service
+                        ? services.data?.services.find((s) => s.id === service)?.title ||
+                          'خدمة محددة'
+                        : 'كل الخدمات الطبية'
+                    }
+                  >
+                    <Stethoscope size={15} className="dropdown-trigger-icon" />
+                    <span className="dropdown-trigger-label">
+                      {service
+                        ? services.data?.services.find((s) => s.id === service)?.title ||
+                          'خدمة محددة'
+                        : 'كل الخدمات الطبية'}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={`dropdown-chevron ${serviceDropdownOpen ? 'is-rotated' : ''}`}
+                    />
+                  </button>
+
+                  {serviceDropdownOpen && (
+                    <div className="dropdown-menu-popover" role="menu">
+                      <div className="dropdown-popover-header">
+                        <span>تصفية حسب الخدمة الطبية</span>
+                        {service && (
+                          <button
+                            type="button"
+                            className="popover-clear-btn"
+                            onClick={() => {
+                              setService('');
+                              setPage(1);
+                              setServiceDropdownOpen(false);
+                            }}
+                          >
+                            عرض الكل
+                          </button>
+                        )}
+                      </div>
+                      <div className="dropdown-options-list">
                         <button
                           type="button"
-                          className="popover-clear-btn"
+                          className={`dropdown-option-item ${!service ? 'is-selected' : ''}`}
                           onClick={() => {
                             setService('');
                             setPage(1);
                             setServiceDropdownOpen(false);
                           }}
                         >
-                          عرض الكل
+                          <span className="option-title-text">كل الخدمات الطبية</span>
+                          {!service && <Check size={14} className="option-check-icon" />}
                         </button>
-                      )}
-                    </div>
-                    <div className="dropdown-options-list">
-                      <button
-                        type="button"
-                        className={`dropdown-option-item ${!service ? 'is-selected' : ''}`}
-                        onClick={() => {
-                          setService('');
-                          setPage(1);
-                          setServiceDropdownOpen(false);
-                        }}
-                      >
-                        <span className="option-title-text">كل الخدمات الطبية</span>
-                        {!service && <Check size={14} className="option-check-icon" />}
-                      </button>
 
-                      {services.data?.services.map((s) => {
-                        const isChosen = service === s.id;
-                        return (
-                          <button
-                            type="button"
-                            key={s.id}
-                            className={`dropdown-option-item ${isChosen ? 'is-selected' : ''}`}
-                            onClick={() => {
-                              setService(s.id);
-                              setPage(1);
-                              setServiceDropdownOpen(false);
-                            }}
-                          >
-                            <div className="option-details-wrap">
-                              <span className="option-title-text">{s.title}</span>
-                              <div className="option-meta-tags">
-                                <span className="option-meta-pill">{s.duration} دقيقة</span>
-                                <span className="option-price-pill">{s.price} ج.م</span>
+                        {services.data?.services.map((s) => {
+                          const isChosen = service === s.id;
+                          return (
+                            <button
+                              type="button"
+                              key={s.id}
+                              className={`dropdown-option-item ${isChosen ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                setService(s.id);
+                                setPage(1);
+                                setServiceDropdownOpen(false);
+                              }}
+                            >
+                              <div className="option-details-wrap">
+                                <span className="option-title-text">{s.title}</span>
+                                <div className="option-meta-tags">
+                                  <span className="option-meta-pill">{s.duration} دقيقة</span>
+                                  <span className="option-price-pill">{s.price} ج.م</span>
+                                </div>
                               </div>
-                            </div>
-                            {isChosen && <Check size={14} className="option-check-icon" />}
-                          </button>
-                        );
-                      })}
+                              {isChosen && <Check size={14} className="option-check-icon" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
-              {/* Custom High-End Status Filter Dropdown */}
-              <div className="admin-custom-dropdown align-end" ref={statusDropdownRef}>
-                <button
-                  type="button"
-                  className={`admin-dropdown-trigger ${statusDropdownOpen ? 'is-open' : ''} ${status ? 'has-value' : ''}`}
-                  onClick={() => {
-                    setStatusDropdownOpen(!statusDropdownOpen);
-                    setServiceDropdownOpen(false);
-                  }}
-                  aria-expanded={statusDropdownOpen}
-                >
-                  <span
-                    className="dropdown-status-dot"
-                    style={{
-                      backgroundColor:
-                        STATUS_OPTIONS.find((opt) => opt.key === status)?.dotColor || '#94a3b8',
+                {/* Custom High-End Status Filter Dropdown */}
+                <div className="admin-custom-dropdown align-end" ref={statusDropdownRef}>
+                  <button
+                    type="button"
+                    className={`admin-dropdown-trigger ${statusDropdownOpen ? 'is-open' : ''} ${status ? 'has-value' : ''}`}
+                    onClick={() => {
+                      setStatusDropdownOpen(!statusDropdownOpen);
+                      setServiceDropdownOpen(false);
                     }}
-                  />
-                  <span className="dropdown-trigger-label">
-                    {STATUS_OPTIONS.find((opt) => opt.key === status)?.label || 'كل الحالات'}
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={`dropdown-chevron ${statusDropdownOpen ? 'is-rotated' : ''}`}
-                  />
-                </button>
+                    aria-expanded={statusDropdownOpen}
+                  >
+                    <span
+                      className="dropdown-status-dot"
+                      style={{
+                        backgroundColor:
+                          STATUS_OPTIONS.find((opt) => opt.key === status)?.dotColor || '#94a3b8',
+                      }}
+                    />
+                    <span className="dropdown-trigger-label">
+                      {STATUS_OPTIONS.find((opt) => opt.key === status)?.label || 'كل الحالات'}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={`dropdown-chevron ${statusDropdownOpen ? 'is-rotated' : ''}`}
+                    />
+                  </button>
 
-                {statusDropdownOpen && (
-                  <div className="dropdown-menu-popover" role="menu">
-                    <div className="dropdown-popover-header">
-                      <span>تصفية حسب حالة الحجز</span>
-                      {status && (
-                        <button
-                          type="button"
-                          className="popover-clear-btn"
-                          onClick={() => {
-                            setStatus('');
-                            setChanges(false);
-                            setPage(1);
-                            setStatusDropdownOpen(false);
-                          }}
-                        >
-                          عرض الكل
-                        </button>
-                      )}
-                    </div>
-                    <div className="dropdown-options-list">
-                      {STATUS_OPTIONS.map((opt) => {
-                        const isChosen = status === opt.key;
-                        return (
+                  {statusDropdownOpen && (
+                    <div className="dropdown-menu-popover" role="menu">
+                      <div className="dropdown-popover-header">
+                        <span>تصفية حسب حالة الحجز</span>
+                        {status && (
                           <button
                             type="button"
-                            key={opt.key}
-                            className={`dropdown-option-item ${isChosen ? 'is-selected' : ''}`}
+                            className="popover-clear-btn"
                             onClick={() => {
-                              setStatus(opt.key);
+                              setStatus('');
                               setChanges(false);
                               setPage(1);
                               setStatusDropdownOpen(false);
                             }}
                           >
-                            <div className="option-status-row">
-                              <span
-                                className="option-status-circle"
-                                style={{ backgroundColor: opt.dotColor }}
-                              />
-                              <div>
-                                <span className="option-title-text">{opt.label}</span>
-                                {opt.subLabel && (
-                                  <small className="option-subtext">{opt.subLabel}</small>
-                                )}
-                              </div>
-                            </div>
-                            {isChosen && <Check size={14} className="option-check-icon" />}
+                            عرض الكل
                           </button>
-                        );
-                      })}
+                        )}
+                      </div>
+                      <div className="dropdown-options-list">
+                        {STATUS_OPTIONS.map((opt) => {
+                          const isChosen = status === opt.key;
+                          return (
+                            <button
+                              type="button"
+                              key={opt.key}
+                              className={`dropdown-option-item ${isChosen ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                setStatus(opt.key);
+                                setChanges(false);
+                                setPage(1);
+                                setStatusDropdownOpen(false);
+                              }}
+                            >
+                              <div className="option-status-row">
+                                <span
+                                  className="option-status-circle"
+                                  style={{ backgroundColor: opt.dotColor }}
+                                />
+                                <div>
+                                  <span className="option-title-text">{opt.label}</span>
+                                  {opt.subLabel && (
+                                    <small className="option-subtext">{opt.subLabel}</small>
+                                  )}
+                                </div>
+                              </div>
+                              {isChosen && <Check size={14} className="option-check-icon" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
+                </div>
+
+                {(date || service || status || search || changes) && (
+                  <button
+                    type="button"
+                    className="admin-reset-pills-btn"
+                    onClick={() => {
+                      setDate('');
+                      setService('');
+                      setStatus('');
+                      setSearch('');
+                      setChanges(false);
+                      setPage(1);
+                    }}
+                  >
+                    <RotateCcw size={13} />
+                    <span>مسح الفلاتر</span>
+                  </button>
                 )}
               </div>
-
-              {(date || service || status || search || changes) && (
-                <button
-                  type="button"
-                  className="admin-reset-pills-btn"
-                  onClick={() => {
-                    setDate('');
-                    setService('');
-                    setStatus('');
-                    setSearch('');
-                    setChanges(false);
-                    setPage(1);
-                  }}
-                >
-                  <RotateCcw size={13} />
-                  <span>مسح الفلاتر</span>
-                </button>
-              )}
             </div>
-          </div>
           </div>
 
           {appointmentsQuery.isPending ? (
@@ -2091,16 +2643,13 @@ export function AdminAppointments() {
                                 ملف <bdi dir="ltr">#{a.fileNumber}</bdi>
                               </span>
                             ) : null}
-                            <span className="awaiting-file-tag is-ref" title="كود الحجز">
-                              <bdi dir="ltr">#{a.reference}</bdi>
-                            </span>
                           </div>
                           <div className="awaiting-patient-sub-row">
                             <span className="awaiting-service-name">{a.serviceTitle}</span>
                             <a
                               href={whatsappUrl(
                                 a.whatsapp || a.phone,
-                                `أهلاً بحضرتك ${a.name}، معك عيادة د. رنا ياسر الشوري بخصوص موعد ${a.serviceTitle} يوم ${dateLabel(a.date)} الساعة ${timeLabel(a.time)} في مركز المستقبل للتغذية.`,
+                                `أهلاً بحضرتك ${a.name}، معك عيادة د. رنا ياسر الشوري بخصوص موعد ${a.serviceTitle} يوم ${dateLabel(a.date)} (${a.isQueueOnly ? slotDisplay(a) : `الساعة ${timeLabel(a.time)}`}) في مركز المستقبل للتغذية.`,
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -2112,7 +2661,9 @@ export function AdminAppointments() {
                             </a>
                           </div>
                           <div className="appointment-meta-row">
-                            <span className={`appointment-meta-chip ${a.bookingSource === 'admin' ? 'is-clinic' : 'is-web'}`}>
+                            <span
+                              className={`appointment-meta-chip ${a.bookingSource === 'admin' ? 'is-clinic' : 'is-web'}`}
+                            >
                               {a.bookingSource === 'admin' ? 'سجّلته العيادة' : 'من الموقع'}
                             </span>
                             {!a.userId && <span className="appointment-meta-chip">بدون حساب</span>}
@@ -2142,16 +2693,24 @@ export function AdminAppointments() {
                         <div className="awaiting-time-badges">
                           <span className="awaiting-badge-time">
                             <Clock size={13} />
-                            <span>{timeLabel(a.time)}</span>
+                            <span>{slotDisplay(a)}</span>
                           </span>
                           <span className="awaiting-badge-date">
                             <Calendar size={13} />
-                            <span>{dateLabel(a.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                            <span>
+                              {dateLabel(a.date, {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                              })}
+                            </span>
                           </span>
                         </div>
                         <div className="awaiting-urgency-row">
                           <StatusBadge status={a.status} />
-                          <span className={`awaiting-urgency-chip ${isToday ? 'is-today' : 'is-past'}`}>
+                          <span
+                            className={`awaiting-urgency-chip ${isToday ? 'is-today' : 'is-past'}`}
+                          >
                             {isToday && <span className="chip-dot" />}
                             <span>{relativeDateLabel(a.date)}</span>
                           </span>
@@ -2174,8 +2733,18 @@ export function AdminAppointments() {
                             aria-pressed={isOpen}
                             title="عرض تفاصيل الموعد واتخاذ القرار"
                           >
-                            {a.status === 'pending' ? <CheckCircle2 size={15} /> : <Zap size={14} />}
-                            <span>{a.status === 'pending' ? 'راجعي الطلب' : isOpen ? 'مفتوح' : 'التفاصيل'}</span>
+                            {a.status === 'pending' ? (
+                              <CheckCircle2 size={15} />
+                            ) : (
+                              <Zap size={14} />
+                            )}
+                            <span>
+                              {a.status === 'pending'
+                                ? 'راجعي الطلب'
+                                : isOpen
+                                  ? 'مفتوح'
+                                  : 'التفاصيل'}
+                            </span>
                             <ChevronLeft size={13} className="details-chevron" />
                           </button>
                           <button
@@ -2285,10 +2854,29 @@ export function AdminAppointments() {
               setManual(false);
               setQuickBookingPatient(null);
             }}
-            onDone={() => {
+            onDone={(booked) => {
               setManual(false);
               setQuickBookingPatient(null);
               refreshAdmin(client);
+              if (booked?.name) {
+                const whenLabel = booked.queueOnly
+                  ? 'بطابور اليوم'
+                  : booked.time
+                    ? `الساعة ${timeLabel(booked.time)}`
+                    : '';
+                const dayLabel = dateLabel(booked.date, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                });
+                const arrivalSuffix = booked.arrivedNow ? ' — وتم تسجيل حضوره بصالة الانتظار' : '';
+                showActionToast(
+                  `تم تأكيد وتسجيل موعد «${booked.name}» (${dayLabel}${whenLabel ? ` · ${whenLabel}` : ''})${arrivalSuffix} بنجاح.`,
+                  'success',
+                );
+              } else {
+                showActionToast('تم تأكيد وتسجيل الموعد في السيستم بنجاح.', 'success');
+              }
             }}
           />
         )}
@@ -2323,21 +2911,50 @@ export function AdminAppointments() {
         {skipModalPatient && (
           <div className="skip-modal-content">
             <p style={{ margin: 0, fontSize: '13.5px', color: '#334155', lineHeight: 1.6 }}>
-              المريض <strong>{skipModalPatient.name}</strong> (موعده الساعة {timeLabel(skipModalPatient.time)}) لم يدخل الكشف حتى الآن. اختاري الإجراء المطلوب:
+              المريض <strong>{skipModalPatient.name}</strong> ({slotDisplay(skipModalPatient)}) لم
+              يدخل الكشف حتى الآن. اختاري الإجراء المطلوب:
             </p>
 
             <div className="skip-modal-choice-box">
               <button
                 type="button"
                 className="btn-skip-choice is-postpone"
-                onClick={() => handlePostponeAndNext(skipModalPatient)}
+                onClick={() => handlePostponeAndNext(skipModalPatient, 1)}
+              >
+                <div className="skip-choice-icon">
+                  <FastForward size={18} />
+                </div>
+                <div className="skip-choice-text">
+                  <strong>تأجيل دور واحد (يدخل بعد الحالة الجاية مباشرة)</strong>
+                  <span>يتبدّل دوره خطوة واحدة للخلف عشان اللي جاهز يدخل مكانه.</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="btn-skip-choice is-postpone"
+                onClick={() => handlePostponeAndNext(skipModalPatient, 2)}
+              >
+                <div className="skip-choice-icon">
+                  <FastForward size={18} />
+                </div>
+                <div className="skip-choice-text">
+                  <strong>تأجيل دورين (يدخل بعد حالتين)</strong>
+                  <span>يتأخر خطوتين في الطابور بدل ما يترمي لآخر اليوم كله.</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="btn-skip-choice is-postpone"
+                onClick={() => handlePostponeAndNext(skipModalPatient, 999)}
               >
                 <div className="skip-choice-icon">
                   <Clock size={20} />
                 </div>
                 <div className="skip-choice-text">
-                  <strong>تأجيل لآخر الدور وتخطي للآن (المريض متأخر في الطريق)</strong>
-                  <span>يظل حجزه قائماً، وينتقل الدور فوراً للمريض التالي بالانتظار لكسب الوقت.</span>
+                  <strong>تأجيل لآخر الدور وتخطي للآن (المريض متأخر جداً)</strong>
+                  <span>يظل حجزه قائماً وينزل لنهاية طابور اليوم.</span>
                 </div>
               </button>
 
@@ -2351,7 +2968,7 @@ export function AdminAppointments() {
                 </div>
                 <div className="skip-choice-text">
                   <strong>تسجيل عدم حضور نهائياً (لم يحضر) واستدعاء التالي</strong>
-                  <span>يُغلق الموعد كـ "لم يحضر" ويُسجل في إحصائيات اليوم، وينتقل الدور للمريض التالي.</span>
+                  <span>يُغلق الموعد كـ "لم يحضر" ويُفك حجز دوره، وينتقل الدور للمريض التالي.</span>
                 </div>
               </button>
             </div>

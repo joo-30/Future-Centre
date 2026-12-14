@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   console.log('🚀 Auditing Upgraded Enterprise Admin Sidebar...');
@@ -21,7 +22,7 @@ async function main() {
     await page.waitForTimeout(1000);
   } else {
     const phoneInput = page.locator('input[type="tel"]');
-    if (await phoneInput.count() > 0) {
+    if ((await phoneInput.count()) > 0) {
       await phoneInput.fill('01000000000');
       await page.fill('input[type="password"]', 'Admin@123456');
       await page.click('button[type="submit"]');
@@ -44,7 +45,7 @@ async function main() {
     const item = navItems.nth(i);
     const text = (await item.innerText()).replace(/\n/g, ' ').trim();
     const box = await item.boundingBox();
-    const isActive = await item.evaluate(el => el.classList.contains('active'));
+    const isActive = await item.evaluate((el) => el.classList.contains('active'));
     itemDetails.push({ text, isActive, height: box?.height, width: box?.width });
   }
   console.table(itemDetails);

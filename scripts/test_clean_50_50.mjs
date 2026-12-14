@@ -89,11 +89,12 @@ async function testClean5050() {
           display: block !important;
         }
       }
-    `
+    `,
   });
 
   await page.waitForTimeout(600);
-  const shotPath = 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/test_clean_50_50_laptop.png';
+  const shotPath =
+    'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/test_clean_50_50_laptop.png';
   await page.screenshot({ path: shotPath });
   console.log('Saved test 50/50 screenshot:', shotPath);
 

@@ -3,7 +3,7 @@ import fs from 'fs';
 // 1. Copy the perfect portrait image to concept_2_nutrition_vitality.jpg
 fs.copyFileSync(
   'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_centered_portrait_1794729536846.jpg',
-  'E:/Future Center/Future-Center/client/public/assets/concept_2_nutrition_vitality.jpg'
+  'E:/Future Center/Future-Center/client/public/assets/concept_2_nutrition_vitality.jpg',
 );
 console.log('Copied perfect image to concept_2_nutrition_vitality.jpg');
 
@@ -95,7 +95,10 @@ const desktopRules = `
 `;
 
 // Replace desktop media block in auth.css
-css = css.replace(/\/\* ==========================================================================\s*DESKTOP & LAPTOP EDITORIAL SPLIT VIEW[\s\S]*?@media \(min-width: 921px\) \{[\s\S]*?\}\s*\}/, desktopRules);
+css = css.replace(
+  /\/\* ==========================================================================\s*DESKTOP & LAPTOP EDITORIAL SPLIT VIEW[\s\S]*?@media \(min-width: 921px\) \{[\s\S]*?\}\s*\}/,
+  desktopRules,
+);
 
 // If not matched, replace the start of .access-page
 if (!css.includes('DESKTOP & LAPTOP BALANCED 50/50 EDITORIAL SPLIT')) {
@@ -103,13 +106,16 @@ if (!css.includes('DESKTOP & LAPTOP BALANCED 50/50 EDITORIAL SPLIT')) {
 }
 
 // Make sure mobile showcase is also clean
-css = css.replace(/\.mob-showcase-img\s*\{[\s\S]*?\}/, `.mob-showcase-img {
+css = css.replace(
+  /\.mob-showcase-img\s*\{[\s\S]*?\}/,
+  `.mob-showcase-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 60%;
   display: block;
-}`);
+}`,
+);
 
 fs.writeFileSync(cssPath, css, 'utf8');
 console.log('auth.css updated with clean 50/50 balanced layout!');

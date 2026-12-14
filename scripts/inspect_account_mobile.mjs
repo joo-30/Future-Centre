@@ -5,7 +5,7 @@ const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
-  
+
   // 1. Quick login as patient
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });
   const userBtn = await page.$('.quick-login-panel button:has-text("User")');
@@ -25,15 +25,17 @@ async function main() {
     return {
       personHTML: person?.innerHTML,
       personRect: person?.getBoundingClientRect(),
-      navButtons: nav ? Array.from(nav.querySelectorAll('button')).map(b => ({
-        text: b.innerText,
-        rect: b.getBoundingClientRect(),
-        cs: {
-          display: getComputedStyle(b).display,
-          width: getComputedStyle(b).width,
-          whiteSpace: getComputedStyle(b).whiteSpace,
-        }
-      })) : [],
+      navButtons: nav
+        ? Array.from(nav.querySelectorAll('button')).map((b) => ({
+            text: b.innerText,
+            rect: b.getBoundingClientRect(),
+            cs: {
+              display: getComputedStyle(b).display,
+              width: getComputedStyle(b).width,
+              whiteSpace: getComputedStyle(b).whiteSpace,
+            },
+          }))
+        : [],
       settingsHTML: settings?.innerHTML,
       summaryHTML: summary?.innerHTML,
     };

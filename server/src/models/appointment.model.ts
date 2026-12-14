@@ -25,6 +25,7 @@ export interface AppointmentRecord {
   overlapOverridden?: boolean;
   turnNumber?: number | null;
   turnSpan?: number;
+  isQueueOnly?: boolean;
   price: number | null;
   name: string;
   phone: string;
@@ -77,6 +78,7 @@ const apptSchema = new Schema<AppointmentRecord>(
     overlapOverridden: { type: Boolean, default: false },
     turnNumber: { type: Number, default: null },
     turnSpan: { type: Number, default: 1 },
+    isQueueOnly: { type: Boolean, default: false },
     price: Number,
     name: String,
     phone: { type: String, select: false },

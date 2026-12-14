@@ -360,7 +360,10 @@ const newProfileBlock = `/* ====================================================
   }
 }`;
 
-css = css.replace(oldProfileBlock.replace(/\r?\n/g, '\r\n'), newProfileBlock.replace(/\n/g, '\r\n'));
+css = css.replace(
+  oldProfileBlock.replace(/\r?\n/g, '\r\n'),
+  newProfileBlock.replace(/\n/g, '\r\n'),
+);
 
 // Clean up duplicate media query at bottom if present
 const oldMedia = `  .clinic-doctor-profile {

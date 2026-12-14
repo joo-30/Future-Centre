@@ -118,6 +118,7 @@ export function AppointmentActions({
             status={a.status}
             qrToken={a.qrToken}
             turnNumber={a.turnNumber}
+            isQueueOnly={a.isQueueOnly}
           />
         ) : mode === 'cancel' ? (
           <p>سيصبح الوقت متاحًا للآخرين بعد الإلغاء.</p>

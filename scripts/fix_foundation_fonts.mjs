@@ -18,12 +18,18 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}`
+}`,
 );
 
 // Replace any remaining Plex in foundation.css
-found = found.replaceAll('font-family: Plex, Arial, sans-serif', "font-family: 'Alexandria', sans-serif");
-found = found.replaceAll('font-family: Alex, Plex, sans-serif', "font-family: 'Alexandria', sans-serif");
+found = found.replaceAll(
+  'font-family: Plex, Arial, sans-serif',
+  "font-family: 'Alexandria', sans-serif",
+);
+found = found.replaceAll(
+  'font-family: Alex, Plex, sans-serif',
+  "font-family: 'Alexandria', sans-serif",
+);
 
 fs.writeFileSync(foundFile, found, 'utf8');
 console.log('Fixed foundation.css font');
@@ -32,7 +38,10 @@ console.log('Fixed foundation.css font');
 const homeCssFile = 'Future-Centre/client/src/styles/reference/home.css';
 let homeCss = fs.readFileSync(homeCssFile, 'utf8');
 homeCss = homeCss.replaceAll('font-family: Plex;', "font-family: 'Alexandria', sans-serif;");
-homeCss = homeCss.replaceAll('font-family: Plex, sans-serif;', "font-family: 'Alexandria', sans-serif;");
+homeCss = homeCss.replaceAll(
+  'font-family: Plex, sans-serif;',
+  "font-family: 'Alexandria', sans-serif;",
+);
 fs.writeFileSync(homeCssFile, homeCss, 'utf8');
 console.log('Fixed home.css fonts');
 
@@ -42,7 +51,9 @@ let authCss = fs.readFileSync(authCssFile, 'utf8').replace(/\r\n/g, '\n');
 
 // Add global font-family rule to auth.css
 if (!authCss.includes("font-family: 'Alexandria'")) {
-  authCss = "/* Primary UI Font */\nhtml, body, .access-page, input, button, select, textarea { font-family: 'Alexandria', sans-serif !important; }\n\n" + authCss;
+  authCss =
+    "/* Primary UI Font */\nhtml, body, .access-page, input, button, select, textarea { font-family: 'Alexandria', sans-serif !important; }\n\n" +
+    authCss;
 }
 
 // 320px polish block

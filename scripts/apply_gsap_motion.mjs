@@ -10,7 +10,7 @@ let storiesCode = fs.readFileSync(storiesPath, 'utf8');
 if (!storiesCode.includes('useGSAP')) {
   storiesCode = storiesCode.replace(
     "import { useCallback, useEffect, useMemo, useState } from 'react';",
-    "import { useCallback, useEffect, useMemo, useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../../lib/motion';"
+    "import { useCallback, useEffect, useMemo, useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../../lib/motion';",
   );
 
   storiesCode = storiesCode.replace(
@@ -57,12 +57,12 @@ if (!storiesCode.includes('useGSAP')) {
       );
     },
     { scope: sectionRef, dependencies: [stories.length] }
-  );`
+  );`,
   );
 
   storiesCode = storiesCode.replace(
     '<section className="stories-section" id="stories" aria-label="قصص وتجارب النجاح">',
-    '<section ref={sectionRef} className="stories-section" id="stories" aria-label="قصص وتجارب النجاح">'
+    '<section ref={sectionRef} className="stories-section" id="stories" aria-label="قصص وتجارب النجاح">',
   );
 
   fs.writeFileSync(storiesPath, storiesCode, 'utf8');
@@ -76,7 +76,7 @@ let quizCode = fs.readFileSync(quizPath, 'utf8');
 if (!quizCode.includes('isReducedMotion')) {
   quizCode = quizCode.replace(
     "import { useState } from 'react';",
-    "import { useEffect, useRef, useState } from 'react';\nimport { gsap, isReducedMotion } from '../../../lib/motion';"
+    "import { useEffect, useRef, useState } from 'react';\nimport { gsap, isReducedMotion } from '../../../lib/motion';",
   );
 
   quizCode = quizCode.replace(
@@ -91,17 +91,17 @@ if (!quizCode.includes('isReducedMotion')) {
       { opacity: 0.7, y: 8 },
       { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }
     );
-  }, [step, isCompleted]);`
+  }, [step, isCompleted]);`,
   );
 
   quizCode = quizCode.replace(
     '<div className="quiz-card">',
-    '<div ref={quizCardRef} className="quiz-card">'
+    '<div ref={quizCardRef} className="quiz-card">',
   );
 
   quizCode = quizCode.replace(
     '<div className="quiz-result-card">',
-    '<div ref={quizCardRef} className="quiz-result-card">'
+    '<div ref={quizCardRef} className="quiz-result-card">',
   );
 
   fs.writeFileSync(quizPath, quizCode, 'utf8');
@@ -115,7 +115,7 @@ let progCode = fs.readFileSync(progPath, 'utf8');
 if (!progCode.includes('useGSAP')) {
   progCode = progCode.replace(
     "import { useState } from 'react';",
-    "import { useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';"
+    "import { useRef, useState } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';",
   );
 
   progCode = progCode.replace(
@@ -131,12 +131,12 @@ if (!progCode.includes('useGSAP')) {
         .fromTo('.program-detail-card', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.1 }, '-=0.35');
     },
     { scope: mainRef, dependencies: [data] }
-  );`
+  );`,
   );
 
   progCode = progCode.replace(
     '<main className="public-page">',
-    '<main ref={mainRef} className="public-page">'
+    '<main ref={mainRef} className="public-page">',
   );
 
   fs.writeFileSync(progPath, progCode, 'utf8');
@@ -150,7 +150,7 @@ let aboutCode = fs.readFileSync(aboutPath, 'utf8');
 if (!aboutCode.includes('useGSAP')) {
   aboutCode = aboutCode.replace(
     "import { Leaf } from 'lucide-react';",
-    "import { Leaf } from 'lucide-react';\nimport { useRef } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';"
+    "import { Leaf } from 'lucide-react';\nimport { useRef } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';",
   );
 
   aboutCode = aboutCode.replace(
@@ -183,12 +183,12 @@ if (!aboutCode.includes('useGSAP')) {
       );
     },
     { scope: mainRef }
-  );`
+  );`,
   );
 
   aboutCode = aboutCode.replace(
     '<main className="public-page">',
-    '<main ref={mainRef} className="public-page">'
+    '<main ref={mainRef} className="public-page">',
   );
 
   fs.writeFileSync(aboutPath, aboutCode, 'utf8');
@@ -202,7 +202,7 @@ let contactCode = fs.readFileSync(contactPath, 'utf8');
 if (!contactCode.includes('useGSAP')) {
   contactCode = contactCode.replace(
     "import { MapPin } from 'lucide-react';",
-    "import { MapPin } from 'lucide-react';\nimport { useRef } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';"
+    "import { MapPin } from 'lucide-react';\nimport { useRef } from 'react';\nimport { gsap, isReducedMotion, useGSAP } from '../../lib/motion';",
   );
 
   contactCode = contactCode.replace(
@@ -218,12 +218,12 @@ if (!contactCode.includes('useGSAP')) {
         .fromTo('.contact-page-grid .panel', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12 }, '-=0.35');
     },
     { scope: mainRef, dependencies: [data] }
-  );`
+  );`,
   );
 
   contactCode = contactCode.replace(
     '<main className="public-page">',
-    '<main ref={mainRef} className="public-page">'
+    '<main ref={mainRef} className="public-page">',
   );
 
   fs.writeFileSync(contactPath, contactCode, 'utf8');

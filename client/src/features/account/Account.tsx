@@ -45,12 +45,17 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../components/Auth';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { WhatsAppIcon } from '../../components/icons/WhatsAppIcon';
+import { AccountSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
-import { Button, ButtonLink, ErrorState, Loading, Modal } from '../../components/ui';
+import { Button, ButtonLink, ErrorState, Modal } from '../../components/ui';
 import { useCatalog } from '../../hooks/useCatalog';
 import { dateLabel, timeLabel, today, whatsappUrl } from '../../lib/api';
 import { accountApi, authApi } from '../../lib/portal-api';
-import { getPushPermission, requestAndSubscribePush, sendTestExternalPush } from '../../lib/push-manager';
+import {
+  getPushPermission,
+  requestAndSubscribePush,
+  sendTestExternalPush,
+} from '../../lib/push-manager';
 import {
   isNotificationSoundEnabled,
   playNotificationChime,
@@ -168,7 +173,8 @@ export function Account() {
         setToast({
           type: 'success',
           message: 'تم تفعيل إشعارات الهاتف بنجاح! 🔔',
-          subMessage: 'ستصلكِ الآن تنبيهات النظام مباشرة على شاشة هاتفك عند صدور أي روشتة أو موعد جديد.',
+          subMessage:
+            'ستصلكِ الآن تنبيهات النظام مباشرة على شاشة هاتفك عند صدور أي روشتة أو موعد جديد.',
         });
       } else if (res.permission === 'denied') {
         setToast({
@@ -242,21 +248,19 @@ export function Account() {
     type: 'success' | 'warning' | 'error';
     message: string;
     subMessage?: string;
+    pendingBookingReference?: string;
   } | null>(() => {
     const st = location.state as {
       bookingSuccess?: boolean;
-      trackingToken?: string;
       reference?: string;
       serviceTitle?: string;
-      date?: string;
-      time?: string;
     } | null;
-    if (st?.bookingSuccess) {
-      const idLabel = st.reference ? `#${st.reference}` : (st.trackingToken ? `#${st.trackingToken.slice(0, 8)}` : '');
+    if (st?.bookingSuccess && st.reference) {
       return {
         type: 'warning',
+        pendingBookingReference: st.reference,
         message: 'تم استلام طلبك — يرجى انتظار تأكيد الحجز ⏳',
-        subMessage: `${idLabel ? `طلبك برقم ${idLabel} ` : 'طلبك '}${st.serviceTitle ? `(${st.serviceTitle}) ` : ''}قيد مراجعة العيادة حالياً. سيتواصل معكِ فريق المركز هاتفياً أو عبر واتساب لتأكيد الموعد النهائي قبل التوجه للعيادة.`,
+        subMessage: `طلبك برقم #${st.reference} ${st.serviceTitle ? `(${st.serviceTitle}) ` : ''}قيد مراجعة العيادة حالياً. سيتواصل معكِ فريق المركز هاتفياً أو عبر واتساب لتأكيد الموعد النهائي قبل التوجه للعيادة.`,
       };
     }
     return null;
@@ -273,7 +277,11 @@ export function Account() {
       const nav = navScrollRef.current;
       const activeBounds = activeBtn.getBoundingClientRect();
       const navBounds = nav?.getBoundingClientRect();
-      if (nav && navBounds && (activeBounds.left < navBounds.left || activeBounds.right > navBounds.right)) {
+      if (
+        nav &&
+        navBounds &&
+        (activeBounds.left < navBounds.left || activeBounds.right > navBounds.right)
+      ) {
         nav.scrollBy({ left: activeBounds.left - navBounds.left });
       }
     }
@@ -294,7 +302,10 @@ export function Account() {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
       requestAnimationFrame(() => {
-        if (document.activeElement === document.body || document.activeElement?.closest('#member-drawer')) {
+        if (
+          document.activeElement === document.body ||
+          document.activeElement?.closest('#member-drawer')
+        ) {
           trigger?.focus({ preventScroll: true });
         }
       });
@@ -304,24 +315,29 @@ export function Account() {
 
   useGSAP(
     () => {
-      if (!accountPageRef.current || isReducedMotion() || accountQuery.isPending || !accountQuery.data) return;
+      if (
+        !accountPageRef.current ||
+        isReducedMotion() ||
+        accountQuery.isPending ||
+        !accountQuery.data
+      )
+        return;
       const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
       tl.fromTo(
         '.member-heading',
         { opacity: 0, y: -8 },
-        { opacity: 1, y: 0, duration: 0.45 }
-      )
-        .fromTo(
-          '.member-overview-grid > *, .member-quick-actions, .account-latest-plan-banner',
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 },
-          '-=0.2'
-        );
+        { opacity: 1, y: 0, duration: 0.45 },
+      ).fromTo(
+        '.member-overview-grid > *, .member-quick-actions, .account-latest-plan-banner',
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 },
+        '-=0.2',
+      );
     },
-    { scope: accountPageRef, dependencies: [tab, accountQuery.isPending] }
+    { scope: accountPageRef, dependencies: [tab, accountQuery.isPending] },
   );
 
-  if (accountQuery.isPending) return <Loading />;
+  if (accountQuery.isPending) return <AccountSkeleton />;
   if (accountQuery.error || !accountQuery.data)
     return (
       <ErrorState
@@ -330,6 +346,14 @@ export function Account() {
       />
     );
   const appointments = accountQuery.data.appointments;
+  const showToast =
+    toast &&
+    (!toast.pendingBookingReference ||
+      appointments.some(
+        (appointment) =>
+          appointment.reference === toast.pendingBookingReference &&
+          appointment.status === 'pending',
+      ));
   const todayDate = today();
   const isOpenStatus = (status: string) => ['pending', 'confirmed'].includes(status);
   // An appointment is upcoming only while it is still open AND its day has not passed.
@@ -415,7 +439,10 @@ export function Account() {
   };
 
   const printPatientPrescription = (rx: PrescriptionPublic) => {
-    const logoSrc = typeof window !== 'undefined' ? `${window.location.origin}/assets/brand-mark.png` : '/assets/brand-mark.png';
+    const logoSrc =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/assets/brand-mark.png`
+        : '/assets/brand-mark.png';
     const isMobile =
       typeof window !== 'undefined' &&
       (window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
@@ -789,7 +816,7 @@ export function Account() {
 
   return (
     <main ref={accountPageRef} className="member-page">
-      {toast && (
+      {showToast && (
         <div className={`app-floating-toast ${toast.type}`} role="status" aria-live="polite">
           <div className="app-toast-left-wrap">
             <span className="app-toast-icon-circle">
@@ -822,22 +849,28 @@ export function Account() {
           </div>
           <h1>أهلًا {user?.name.split(' ')[0]}</h1>
         </div>
-        {tab !== 'overview' && <div className="account-top-cta-row">
-          <Link to="/booking" className="btn-heading-book">
-            <Plus size={16} />
-            <span>احجزي موعدًا جديدًا</span>
-          </Link>
-        </div>}
+        {tab !== 'overview' && (
+          <div className="account-top-cta-row">
+            <Link to="/booking" className="btn-heading-book">
+              <Plus size={16} />
+              <span>احجزي موعدًا جديدًا</span>
+            </Link>
+          </div>
+        )}
       </div>
       {tab === 'overview' && (
         <section className="member-next-visit" aria-labelledby="next-visit-title">
           <CalendarDays size={24} aria-hidden="true" />
           <div className="member-next-visit-copy">
-            <h2 id="next-visit-title">{nextAppointment ? 'موعدك القادم' : 'لا توجد مواعيد قادمة'}</h2>
+            <h2 id="next-visit-title">
+              {nextAppointment ? 'موعدك القادم' : 'لا توجد مواعيد قادمة'}
+            </h2>
             {nextAppointment && (
               <>
                 <p>{nextAppointment.serviceTitle}</p>
-                <p>{dateLabel(nextAppointment.date)} · {timeLabel(nextAppointment.time)}</p>
+                <p>
+                  {dateLabel(nextAppointment.date)} · {timeLabel(nextAppointment.time)}
+                </p>
               </>
             )}
           </div>
@@ -849,7 +882,9 @@ export function Account() {
               </button>
             </div>
           ) : (
-            <Link to="/booking" className="btn-heading-book">احجزي موعدًا <ArrowLeft size={16} aria-hidden="true" /></Link>
+            <Link to="/booking" className="btn-heading-book">
+              احجزي موعدًا <ArrowLeft size={16} aria-hidden="true" />
+            </Link>
           )}
         </section>
       )}
@@ -858,19 +893,29 @@ export function Account() {
           <div className="member-person">
             <div className="member-person-top">
               <div className="avatar-wrap">
-                <span className="avatar-large">{user?.name ? user.name.trim().slice(0, 1) : 'م'}</span>
+                <span className="avatar-large">
+                  {user?.name ? user.name.trim().slice(0, 1) : 'م'}
+                </span>
                 <span className="avatar-status-dot" title="الحساب متصل ونشط" />
               </div>
               <div className="member-person-details">
                 <strong>{user?.name || 'مريضة المركز'}</strong>
                 <div className="member-person-pills">
                   <div className="member-phone-pill">
-                    <bdi dir="ltr">{user?.phone ? (user.phone.startsWith('+20') ? '0' + user.phone.slice(3) : user.phone) : ''}</bdi>
+                    <bdi dir="ltr">
+                      {user?.phone
+                        ? user.phone.startsWith('+20')
+                          ? '0' + user.phone.slice(3)
+                          : user.phone
+                        : ''}
+                    </bdi>
                   </div>
                   {user?.fileNumber && (
                     <div className="member-file-pill" title="رقم ملفك الطبي الدائم">
                       <span className="file-lbl">الملف الطبي:</span>
-                      <strong className="file-val" dir="ltr">#{user.fileNumber}</strong>
+                      <strong className="file-val" dir="ltr">
+                        #{user.fileNumber}
+                      </strong>
                     </div>
                   )}
                 </div>
@@ -922,9 +967,7 @@ export function Account() {
                     </span>
                     <span className="tab-label desktop-only">{label}</span>
                     <span className="tab-label mobile-only">{shortLabel}</span>
-                    {count !== null && count > 0 && (
-                      <span className="tab-count-pill">{count}</span>
-                    )}
+                    {count !== null && count > 0 && <span className="tab-count-pill">{count}</span>}
                     <ArrowLeft size={14} className="tab-chevron" />
                   </button>
                 );
@@ -1010,9 +1053,12 @@ export function Account() {
                       <Bell size={18} />
                     </span>
                     <div className="notif-banner-text">
-                      <strong>لديكِ {accountQuery.data.unreadNotificationsCount} إشعار جديد بحاجة للمتابعة</strong>
+                      <strong>
+                        لديكِ {accountQuery.data.unreadNotificationsCount} إشعار جديد بحاجة للمتابعة
+                      </strong>
                       <p>
-                        {accountQuery.data.notifications?.find((n) => !n.read)?.title || 'تنبيه جديد بشأن خطتكِ الغذائية أو موعدك'}
+                        {accountQuery.data.notifications?.find((n) => !n.read)?.title ||
+                          'تنبيه جديد بشأن خطتكِ الغذائية أو موعدك'}
                       </p>
                     </div>
                   </div>
@@ -1038,7 +1084,9 @@ export function Account() {
                   <div className="kpi-number">{upcoming.length}</div>
                   <div className="kpi-title">مواعيد قادمة</div>
                   <div className="kpi-meta">
-                    {upcoming[0] ? `أقرب كشف: ${dateLabel(upcoming[0].date)}` : 'لا توجد مواعيد قادمة'}
+                    {upcoming[0]
+                      ? `أقرب كشف: ${dateLabel(upcoming[0].date)}`
+                      : 'لا توجد مواعيد قادمة'}
                   </div>
                 </div>
 
@@ -1057,9 +1105,7 @@ export function Account() {
                   <div className="kpi-number">{rxList.length}</div>
                   <div className="kpi-title">روشتات معتمدة</div>
                   <div className="kpi-meta">
-                    {rxList[0]
-                      ? `أحدث خطة: ${dateLabel(rxList[0].date)}`
-                      : 'بانتظار اعتماد خطتك'}
+                    {rxList[0] ? `أحدث خطة: ${dateLabel(rxList[0].date)}` : 'بانتظار اعتماد خطتك'}
                   </div>
                 </div>
 
@@ -1114,7 +1160,9 @@ export function Account() {
                       <FileText size={15} />
                       <span>أحدث خطة غذائية معتمدة</span>
                     </span>
-                    <strong className="alp-goal">{rxList[0].goal || 'خطة غذائية ومتابعة مخصصة'}</strong>
+                    <strong className="alp-goal">
+                      {rxList[0].goal || 'خطة غذائية ومتابعة مخصصة'}
+                    </strong>
                     <span className="alp-date">تاريخ الاعتماد: {dateLabel(rxList[0].date)}</span>
                   </div>
                   <button
@@ -1128,12 +1176,19 @@ export function Account() {
                 </div>
               )}
 
-              <div className="member-quick-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <div
+                className="member-quick-actions"
+                style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}
+              >
                 <ButtonLink to="/booking" className="btn-action-primary">
                   <Plus size={18} />
                   <span>حجز موعد كشف جديد</span>
                 </ButtonLink>
-                <ButtonLink to="/booking?service=followup" kind="outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <ButtonLink
+                  to="/booking?service=followup"
+                  kind="outline"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                >
                   <RotateCcw size={16} />
                   <span>حجز إعادة كشف ومتابعة (70 ج.م)</span>
                 </ButtonLink>
@@ -1142,17 +1197,30 @@ export function Account() {
           )}
           {(tab === 'appointments' || tab === 'history') && (
             <section>
-              <div className="section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div
+                className="section-heading"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}
+              >
                 <div>
                   <h2>{tab === 'history' ? 'سجل زياراتك' : 'مواعيدك القادمة'}</h2>
                   <span>{selected.length} موعد</span>
                 </div>
-                <ButtonLink to="/booking" kind="outline" style={{ fontSize: '13.5px', padding: '6px 14px', gap: '6px' }}>
+                <ButtonLink
+                  to="/booking"
+                  kind="outline"
+                  style={{ fontSize: '13.5px', padding: '6px 14px', gap: '6px' }}
+                >
                   <Plus size={16} />
                   حجز موعد جديد
                 </ButtonLink>
               </div>
-              
+
               {selected.length === 0 ? (
                 <div className="portal-empty">
                   <CalendarDays />
@@ -1166,126 +1234,151 @@ export function Account() {
                 selected.map((a) => {
                   const awaitingUpdate = isAwaitingClinicUpdate(a);
                   return (
-                  <article
-                    className={`member-appointment ${a.status === 'pending' && !awaitingUpdate ? 'is-pending' : ''}`}
-                    key={a.reference}
-                  >
-                    <div className="appointment-date">
-                      <b>{dateLabel(a.date, { day: 'numeric' })}</b>
-                      <span>{dateLabel(a.date, { month: 'short' })}</span>
-                    </div>
-                    <div className="appointment-info">
-                      <div className="between appointment-header-row">
-                        <div className="appointment-title-block">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <h3>{a.serviceTitle}</h3>
-                            {a.serviceId === 'followup' && (
-                              <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>إعادة كشف</span>
+                    <article
+                      className={`member-appointment ${a.status === 'pending' && !awaitingUpdate ? 'is-pending' : ''}`}
+                      key={a.reference}
+                    >
+                      <div className="appointment-date">
+                        <b>{dateLabel(a.date, { day: 'numeric' })}</b>
+                        <span>{dateLabel(a.date, { month: 'short' })}</span>
+                      </div>
+                      <div className="appointment-info">
+                        <div className="between appointment-header-row">
+                          <div className="appointment-title-block">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <h3>{a.serviceTitle}</h3>
+                              {a.serviceId === 'followup' && (
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    padding: '1px 6px',
+                                    borderRadius: '4px',
+                                    background: '#e0f2fe',
+                                    color: '#0369a1',
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  إعادة كشف
+                                </span>
+                              )}
+                            </div>
+                            {a.status === 'pending' && !awaitingUpdate && (
+                              <span className="appointment-pending-chip">
+                                <Clock size={12} />
+                                <span>بانتظار تأكيد العيادة</span>
+                              </span>
                             )}
                           </div>
-                          {a.status === 'pending' && !awaitingUpdate && (
-                            <span className="appointment-pending-chip">
-                              <Clock size={12} />
-                              <span>بانتظار تأكيد العيادة</span>
+                          {awaitingUpdate ? (
+                            <span className="state-badge state-awaiting-update">
+                              <i />
+                              في انتظار تحديث المركز
                             </span>
+                          ) : (
+                            <StatusBadge status={a.status} />
                           )}
                         </div>
-                        {awaitingUpdate ? (
-                          <span className="state-badge state-awaiting-update">
-                            <i />
-                            في انتظار تحديث المركز
+                        <div className="appointment-meta-pills">
+                          <span className="meta-pill">
+                            <CalendarDays size={14} />
+                            {dateLabel(a.date)}
                           </span>
-                        ) : (
-                          <StatusBadge status={a.status} />
+                          <span className="meta-pill">
+                            <Clock size={14} />
+                            {timeLabel(a.time)}
+                          </span>
+                          <span className="meta-pill venue">
+                            <MapPin size={14} />{' '}
+                            {catalog?.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'}
+                          </span>
+                        </div>
+                        {/* Prominent Booking Reference Card */}
+                        <div className="appointment-reference-card">
+                          <div className="ref-card-main">
+                            <div className="ref-badge-tag">
+                              <Ticket size={14} />
+                              <span>كود الحجز المعتمد</span>
+                            </div>
+                            <div className="ref-number-wrap">
+                              <span className="ref-hash">#</span>
+                              <strong className="ref-digits" dir="ltr">
+                                {a.reference}
+                              </strong>
+                            </div>
+                            <button
+                              type="button"
+                              className={`ref-copy-btn ${copiedRef === a.reference ? 'is-copied' : ''}`}
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(a.reference);
+                                  setCopiedRef(a.reference);
+                                  setTimeout(() => setCopiedRef(null), 2500);
+                                } catch {
+                                  // fallback
+                                }
+                              }}
+                              title="نسخ رقم الحجز للاستفسار"
+                              aria-label="نسخ رقم الحجز"
+                            >
+                              {copiedRef === a.reference ? (
+                                <>
+                                  <Check size={14} />
+                                  <span>تم النسخ! ✓</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={14} />
+                                  <span>نسخ الرقم</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <div className="ref-card-notice">
+                            <p>
+                              📌 <strong>احتفظي برقم الحجز:</strong> هذا هو كودكِ الخاص للاستفسار
+                              والمتابعة مع سكرتارية المركز أو الطبيبة في أي وقت.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Prominent Pending Warning Banner right on the card */}
+                        {a.status === 'pending' && !awaitingUpdate && (
+                          <div className="appointment-pending-card-alert">
+                            <div className="pending-card-alert-header">
+                              <Clock size={16} className="pending-icon-pulse" />
+                              <strong>طلب الموعد قيد المراجعة — يرجى انتظار تأكيد الحجز</strong>
+                            </div>
+                            <p>
+                              تم استلام طلبك بنجاح. سيتواصل معكِ فريق المركز هاتفياً أو عبر واتساب
+                              لتأكيد الموعد النهائي قبل التوجه للعيادة.
+                            </p>
+                          </div>
                         )}
-                      </div>
-                      <div className="appointment-meta-pills">
-                        <span className="meta-pill">
-                          <CalendarDays size={14} />
-                          {dateLabel(a.date)}
-                        </span>
-                        <span className="meta-pill">
-                          <Clock size={14} />
-                          {timeLabel(a.time)}
-                        </span>
-                        <span className="meta-pill venue">
-                          <MapPin size={14} /> {catalog?.clinic.address || 'كفر الزيات، شارع الجيش عند توكيل أورنج'}
-                        </span>
-                      </div>
-                      {/* Prominent Booking Reference Card */}
-                      <div className="appointment-reference-card">
-                        <div className="ref-card-main">
-                          <div className="ref-badge-tag">
-                            <Ticket size={14} />
-                            <span>كود الحجز المعتمد</span>
-                          </div>
-                          <div className="ref-number-wrap">
-                            <span className="ref-hash">#</span>
-                            <strong className="ref-digits" dir="ltr">{a.reference}</strong>
-                          </div>
-                          <button
-                            type="button"
-                            className={`ref-copy-btn ${copiedRef === a.reference ? 'is-copied' : ''}`}
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(a.reference);
-                                setCopiedRef(a.reference);
-                                setTimeout(() => setCopiedRef(null), 2500);
-                              } catch {
-                                // fallback
-                              }
+
+                        {a.reschedule && (
+                          <p
+                            className="field-hint"
+                            style={{
+                              color: '#c2410c',
+                              background: '#fff7ed',
+                              padding: '8px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid #ffedd5',
                             }}
-                            title="نسخ رقم الحجز للاستفسار"
-                            aria-label="نسخ رقم الحجز"
                           >
-                            {copiedRef === a.reference ? (
-                              <>
-                                <Check size={14} />
-                                <span>تم النسخ! ✓</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy size={14} />
-                                <span>نسخ الرقم</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <div className="ref-card-notice">
-                          <p>
-                            📌 <strong>احتفظي برقم الحجز:</strong> هذا هو كودكِ الخاص للاستفسار والمتابعة مع سكرتارية المركز أو الطبيبة في أي وقت.
+                            تغيير مقترح إلى {dateLabel(a.reschedule.date)} ·{' '}
+                            {timeLabel(a.reschedule.time)}، بانتظار اعتماد المركز.
                           </p>
-                        </div>
+                        )}
+                        {!awaitingUpdate && <AppointmentActions appointment={a} onDone={reload} />}
+                        <details className="member-history">
+                          <summary>سجل تحديثات الموعد</summary>
+                          {a.history.map((h, i) => (
+                            <p key={i}>{h.message}</p>
+                          ))}
+                        </details>
                       </div>
-
-                      {/* Prominent Pending Warning Banner right on the card */}
-                      {a.status === 'pending' && !awaitingUpdate && (
-                        <div className="appointment-pending-card-alert">
-                          <div className="pending-card-alert-header">
-                            <Clock size={16} className="pending-icon-pulse" />
-                            <strong>طلب الموعد قيد المراجعة — يرجى انتظار تأكيد الحجز</strong>
-                          </div>
-                          <p>
-                            تم استلام طلبك بنجاح. سيتواصل معكِ فريق المركز هاتفياً أو عبر واتساب لتأكيد الموعد النهائي قبل التوجه للعيادة.
-                          </p>
-                        </div>
-                      )}
-
-                      {a.reschedule && (
-                        <p className="field-hint" style={{ color: '#c2410c', background: '#fff7ed', padding: '8px 12px', borderRadius: '8px', border: '1px solid #ffedd5' }}>
-                          تغيير مقترح إلى {dateLabel(a.reschedule.date)} ·{' '}
-                          {timeLabel(a.reschedule.time)}، بانتظار اعتماد المركز.
-                        </p>
-                      )}
-                      {!awaitingUpdate && <AppointmentActions appointment={a} onDone={reload} />}
-                      <details className="member-history">
-                        <summary>سجل تحديثات الموعد</summary>
-                        {a.history.map((h, i) => (
-                          <p key={i}>{h.message}</p>
-                        ))}
-                      </details>
-                    </div>
-                  </article>
+                    </article>
                   );
                 })
               )}
@@ -1315,7 +1408,9 @@ export function Account() {
                             className="rx-card-logo-img"
                           />
                           <div>
-                            <div className="rx-card-clinic-title">مركز المستقبل للتغذية العلاجية</div>
+                            <div className="rx-card-clinic-title">
+                              مركز المستقبل للتغذية العلاجية
+                            </div>
                             <div className="rx-doctor-tag">إشراف: دكتورة د. رنا ياسر الشوري</div>
                           </div>
                         </div>
@@ -1334,7 +1429,9 @@ export function Account() {
                       {/* Goal banner */}
                       {rx.goal && (
                         <div className="rx-goal-banner">
-                          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <strong
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
                             <Target size={15} />
                             الهدف العلاجي:
                           </strong>
@@ -1379,7 +1476,10 @@ export function Account() {
                       {/* Meals Schedule */}
                       <div className="rx-meals-accordion">
                         <div className="meal-row">
-                          <span className="meal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            className="meal-title"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
                             <Sunrise size={15} />
                             الإفطار
                           </span>
@@ -1387,7 +1487,10 @@ export function Account() {
                         </div>
                         {rx.snack1 && (
                           <div className="meal-row snack">
-                            <span className="meal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <span
+                              className="meal-title"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                            >
                               <Apple size={15} />
                               سناك 1
                             </span>
@@ -1395,7 +1498,10 @@ export function Account() {
                           </div>
                         )}
                         <div className="meal-row">
-                          <span className="meal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            className="meal-title"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
                             <Sun size={15} />
                             الغداء
                           </span>
@@ -1403,7 +1509,10 @@ export function Account() {
                         </div>
                         {rx.snack2 && (
                           <div className="meal-row snack">
-                            <span className="meal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <span
+                              className="meal-title"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                            >
                               <Coffee size={15} />
                               سناك 2
                             </span>
@@ -1411,7 +1520,10 @@ export function Account() {
                           </div>
                         )}
                         <div className="meal-row">
-                          <span className="meal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            className="meal-title"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
                             <Moon size={15} />
                             العشاء
                           </span>
@@ -1423,7 +1535,9 @@ export function Account() {
                       <div className="rx-guidelines-bar">
                         {rx.waterIntake && (
                           <div className="guide-item">
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            <span
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                            >
                               <Droplets size={14} />
                               الماء:
                             </span>
@@ -1432,7 +1546,9 @@ export function Account() {
                         )}
                         {rx.supplements && (
                           <div className="guide-item">
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            <span
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                            >
                               <Pill size={14} />
                               المكملات:
                             </span>
@@ -1443,7 +1559,9 @@ export function Account() {
 
                       {rx.instructions && (
                         <div className="rx-instructions-note">
-                          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <strong
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
                             <AlertCircle size={15} />
                             توجيهات الطبيب:
                           </strong>
@@ -1486,7 +1604,9 @@ export function Account() {
                   <div>
                     <h3>روشتاتك وبرامجك الغذائية المعتمدة.</h3>
                     <p>
-                      عند إعداد دكتورة د. رنا ياسر الشورى لخطتك الغذائية، ستظهر الروشتة هنا تلقائياً بتفاصيل الوجبات اليومية والمقاييس مع إمكانية طباعتها أو تحميلها كـ PDF في أي وقت.
+                      عند إعداد دكتورة د. رنا ياسر الشورى لخطتك الغذائية، ستظهر الروشتة هنا تلقائياً
+                      بتفاصيل الوجبات اليومية والمقاييس مع إمكانية طباعتها أو تحميلها كـ PDF في أي
+                      وقت.
                     </p>
                   </div>
                 </div>
@@ -1551,8 +1671,7 @@ export function Account() {
                 <div>
                   {(() => {
                     const latest = accountQuery.data.inbody[0];
-                    const oldest =
-                      accountQuery.data.inbody[accountQuery.data.inbody.length - 1];
+                    const oldest = accountQuery.data.inbody[accountQuery.data.inbody.length - 1];
                     const weightDiff =
                       accountQuery.data.inbody.length > 1
                         ? Math.round((latest.weight - oldest.weight) * 10) / 10
@@ -1635,7 +1754,9 @@ export function Account() {
 
                   {tab === 'inbody' && accountQuery.data.inbody.length > 1 && (
                     <div className="inbody-history-list" style={{ marginTop: '24px' }}>
-                      <h3 style={{ fontSize: '18px', marginBottom: '14px', color: 'var(--forest)' }}>
+                      <h3
+                        style={{ fontSize: '18px', marginBottom: '14px', color: 'var(--forest)' }}
+                      >
                         سجل الفحوصات السابقة
                       </h3>
                       {accountQuery.data.inbody.slice(1).map((record) => (
@@ -1676,7 +1797,8 @@ export function Account() {
                   <div>
                     <h3>سجل فحوصاتك وقياسات الـ InBody.</h3>
                     <p>
-                      عند زيارتك للمركز وإجراء فحص الـ InBody، سيقوم الطبيب بتسجيل قياساتك وستظهر هنا تلقائياً لمتابعة تطور وزنك ونزول الدهون.
+                      عند زيارتك للمركز وإجراء فحص الـ InBody، سيقوم الطبيب بتسجيل قياساتك وستظهر
+                      هنا تلقائياً لمتابعة تطور وزنك ونزول الدهون.
                     </p>
                   </div>
                 </div>
@@ -1686,12 +1808,22 @@ export function Account() {
 
           {tab === 'notifications' && (
             <section className="account-notifications-panel">
-              <div className="section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div
+                className="section-heading"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}
+              >
                 <div>
                   <h2>مركز الإشعارات والتنبيهات</h2>
                   <span>
                     {(accountQuery.data.notifications || []).length} إشعار مسجل
-                    {(accountQuery.data.unreadNotificationsCount || 0) > 0 && ` • ${accountQuery.data.unreadNotificationsCount} غير مقروء`}
+                    {(accountQuery.data.unreadNotificationsCount || 0) > 0 &&
+                      ` • ${accountQuery.data.unreadNotificationsCount} غير مقروء`}
                   </span>
                 </div>
                 {(accountQuery.data.unreadNotificationsCount || 0) > 0 && (
@@ -1715,13 +1847,18 @@ export function Account() {
                   </div>
                   <div>
                     <div className="push-setup-title-row">
-                      <strong className="push-setup-title">إشعارات الهاتف الخارجية (Push Notifications)</strong>
-                      <span className={`push-setup-pill ${pushPerm === 'granted' ? 'is-granted' : 'is-idle'}`}>
+                      <strong className="push-setup-title">
+                        إشعارات الهاتف الخارجية (Push Notifications)
+                      </strong>
+                      <span
+                        className={`push-setup-pill ${pushPerm === 'granted' ? 'is-granted' : 'is-idle'}`}
+                      >
                         {pushPerm === 'granted' ? 'مفعلة ونشطة على هاتفك ✅' : 'غير مفعلة 🔔'}
                       </span>
                     </div>
                     <p className="push-setup-desc">
-                      تصلكِ تنبيهات فورية على شاشة القفل وستارة إشعارات هاتفك عند نشر الروشتة أو تأكيد مواعيدك حتى عند إغلاق التطبيق.
+                      تصلكِ تنبيهات فورية على شاشة القفل وستارة إشعارات هاتفك عند نشر الروشتة أو
+                      تأكيد مواعيدك حتى عند إغلاق التطبيق.
                     </p>
                   </div>
                 </div>
@@ -1735,7 +1872,8 @@ export function Account() {
                       setToast({
                         type: 'success',
                         message: 'تم تشغيل نغمة مركز المستقبل 🎵',
-                        subMessage: 'هذه النغمة الطبية الهادئة تصدر تلقائياً عند وصول أي إشعار جديد.',
+                        subMessage:
+                          'هذه النغمة الطبية الهادئة تصدر تلقائياً عند وصول أي إشعار جديد.',
                       });
                     }}
                     title="استمع إلى نغمة إشعارات مركز المستقبل"
@@ -1753,7 +1891,9 @@ export function Account() {
                       setToast({
                         type: next ? 'success' : 'warning',
                         message: next ? 'تم تفعيل صوت التنبيهات 🔔' : 'تم كتم صوت التنبيهات 🔕',
-                        subMessage: next ? 'ستصدر نغمة مركز المستقبل عند وصول أي إشعار جديد.' : 'لن يصدر صوت عند وصول الإشعارات داخل التطبيق.',
+                        subMessage: next
+                          ? 'ستصدر نغمة مركز المستقبل عند وصول أي إشعار جديد.'
+                          : 'لن يصدر صوت عند وصول الإشعارات داخل التطبيق.',
                       });
                     }}
                     title="تفعيل أو كتم صوت التنبيهات"
@@ -1769,7 +1909,9 @@ export function Account() {
                       disabled={isEnablingPush}
                     >
                       <Bell size={16} />
-                      <span>{isEnablingPush ? 'جارِ التفعيل...' : 'تفعيل إشعارات الهاتف الآن'}</span>
+                      <span>
+                        {isEnablingPush ? 'جارِ التفعيل...' : 'تفعيل إشعارات الهاتف الآن'}
+                      </span>
                     </button>
                   ) : (
                     <button
@@ -1779,7 +1921,9 @@ export function Account() {
                       disabled={isTestingPush}
                     >
                       <Award size={16} />
-                      <span>{isTestingPush ? 'جارِ الإرسال...' : 'إرسال إشعار تجريبي لهاتفي 📲'}</span>
+                      <span>
+                        {isTestingPush ? 'جارِ الإرسال...' : 'إرسال إشعار تجريبي لهاتفي 📲'}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -1799,14 +1943,15 @@ export function Account() {
                     className={`notif-filter-pill ${notifFilter === 'unread' ? 'is-active' : ''}`}
                     onClick={() => setNotifFilter('unread')}
                   >
-                    غير مقروءة ({(accountQuery.data.unreadNotificationsCount || 0)})
+                    غير مقروءة ({accountQuery.data.unreadNotificationsCount || 0})
                   </button>
                 </div>
               )}
 
               {(() => {
                 const allList = accountQuery.data.notifications || [];
-                const filtered = notifFilter === 'unread' ? allList.filter((n) => !n.read) : allList;
+                const filtered =
+                  notifFilter === 'unread' ? allList.filter((n) => !n.read) : allList;
 
                 if (filtered.length === 0) {
                   return (
@@ -1815,7 +1960,9 @@ export function Account() {
                         <Bell size={28} />
                       </div>
                       <div className="notif-empty-title">
-                        {notifFilter === 'unread' ? 'لا توجد إشعارات غير مقروءة' : 'لا توجد أي إشعارات حتى الآن'}
+                        {notifFilter === 'unread'
+                          ? 'لا توجد إشعارات غير مقروءة'
+                          : 'لا توجد أي إشعارات حتى الآن'}
                       </div>
                       <p className="notif-empty-desc">
                         {notifFilter === 'unread'
@@ -1861,7 +2008,9 @@ export function Account() {
                           <div className="account-notif-content">
                             <div className="account-notif-header">
                               <h3 className="account-notif-title">{item.title}</h3>
-                              <time className="account-notif-time">{dateLabel(item.createdAt.slice(0, 10))}</time>
+                              <time className="account-notif-time">
+                                {dateLabel(item.createdAt.slice(0, 10))}
+                              </time>
                             </div>
                             <p className="account-notif-body">{item.body}</p>
                             {item.link && (
@@ -1872,7 +2021,9 @@ export function Account() {
                             )}
                           </div>
                         </div>
-                        {!item.read && <span className="account-notif-unread-dot" title="غير مقروء" />}
+                        {!item.read && (
+                          <span className="account-notif-unread-dot" title="غير مقروء" />
+                        )}
                       </article>
                     ))}
                   </div>
@@ -1975,11 +2126,19 @@ export function Account() {
             <span className="avatar-large">{user?.name ? user.name.trim().slice(0, 1) : 'م'}</span>
             <div className="drawer-user-info">
               <strong>{user?.name || 'مريضة المركز'}</strong>
-              <bdi dir="ltr">{user?.phone ? (user.phone.startsWith('+20') ? '0' + user.phone.slice(3) : user.phone) : ''}</bdi>
+              <bdi dir="ltr">
+                {user?.phone
+                  ? user.phone.startsWith('+20')
+                    ? '0' + user.phone.slice(3)
+                    : user.phone
+                  : ''}
+              </bdi>
               {user?.fileNumber && (
                 <div className="member-file-pill" style={{ marginTop: '4px' }}>
                   <span className="file-lbl">الملف الطبي:</span>
-                  <strong className="file-val" dir="ltr">#{user.fileNumber}</strong>
+                  <strong className="file-val" dir="ltr">
+                    #{user.fileNumber}
+                  </strong>
                 </div>
               )}
             </div>

@@ -36,7 +36,9 @@ interface AdminQrScannerModalProps {
 // Simple synthesizer beep for scan confirmation using Web Audio API
 function playScanBeep() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -90,8 +92,14 @@ export function parseQrData(raw: string): QrScanResult {
   // 4. Check for JSON payload
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
-      const parsed = JSON.parse(trimmed) as { reference?: string; ref?: string; phone?: string; id?: string };
-      if (parsed.reference || parsed.ref) result.reference = (parsed.reference || parsed.ref)!.trim().toUpperCase();
+      const parsed = JSON.parse(trimmed) as {
+        reference?: string;
+        ref?: string;
+        phone?: string;
+        id?: string;
+      };
+      if (parsed.reference || parsed.ref)
+        result.reference = (parsed.reference || parsed.ref)!.trim().toUpperCase();
       if (parsed.phone) result.phone = parsed.phone.trim();
       if (parsed.id) result.patientId = parsed.id.trim();
       return result;
@@ -191,7 +199,9 @@ async function decodeQrFromFile(file: File): Promise<string> {
     }
   }
 
-  throw new Error('لم يتم العثور على كود QR صالح في الصورة. يرجى التأكد من وضوح الكود أو استخدام الإدخال اليدوي.');
+  throw new Error(
+    'لم يتم العثور على كود QR صالح في الصورة. يرجى التأكد من وضوح الكود أو استخدام الإدخال اليدوي.',
+  );
 }
 
 export function AdminQrScannerModal({
@@ -258,7 +268,9 @@ export function AdminQrScannerModal({
       const verified = await adminApi.verifyQr(trimmed);
       if (soundEnabled) playScanBeep();
       setScannedFeedback(
-        verified.name ? `تم تأكيد تذكرة: ${verified.name}` : `تم تأكيد الحجز: ${verified.reference}`
+        verified.name
+          ? `تم تأكيد تذكرة: ${verified.name}`
+          : `تم تأكيد الحجز: ${verified.reference}`,
       );
 
       setTimeout(() => {
@@ -272,8 +284,7 @@ export function AdminQrScannerModal({
       }, 500);
     } catch (err) {
       const errMsg =
-        (err as Error).message ||
-        'رمز الـ QR غير مسجل في النظام أو تعذر التحقق من صحته.';
+        (err as Error).message || 'رمز الـ QR غير مسجل في النظام أو تعذر التحقق من صحته.';
       setCameraError(errMsg);
       setScannedFeedback(null);
     } finally {
@@ -306,13 +317,13 @@ export function AdminQrScannerModal({
           },
           () => {
             // Frame scan failure (no QR in view), ignore
-          }
+          },
         );
       } catch (err) {
         console.warn('QR Camera Start error:', err);
         if (!cancelled) {
           setCameraError(
-            'تعذر تشغيل الكاميرا. يرجى التأكد من منح الإذن للمتصفح، أو استخدمي رفع الصورة أو الإدخال اليدوي.'
+            'تعذر تشغيل الكاميرا. يرجى التأكد من منح الإذن للمتصفح، أو استخدمي رفع الصورة أو الإدخال اليدوي.',
           );
         }
       }
@@ -350,7 +361,7 @@ export function AdminQrScannerModal({
       console.warn('File QR decode failed:', err);
       setCameraError(
         (err instanceof Error ? err.message : '') ||
-          'لم يتم العثور على كود QR صالح في الصورة. يمكنكِ استخدام خيار كتابة الكود يدوياً.'
+          'لم يتم العثور على كود QR صالح في الصورة. يمكنكِ استخدام خيار كتابة الكود يدوياً.',
       );
     } finally {
       setIsFileScanning(false);
@@ -443,10 +454,16 @@ export function AdminQrScannerModal({
           {isVerifying ? (
             <div className="qr-scan-success-pane">
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-                <Loader2 size={48} className="spin-slow" style={{ color: 'var(--brand-emerald)' }} />
+                <Loader2
+                  size={48}
+                  className="spin-slow"
+                  style={{ color: 'var(--brand-emerald)' }}
+                />
               </div>
               <h4>جارٍ التحقق من التذكرة وسجلاتها...</h4>
-              <p className="scanned-raw-code">نتحقق من صلاحية التوقيع المشفر ومطابقة المريض في النظام</p>
+              <p className="scanned-raw-code">
+                نتحقق من صلاحية التوقيع المشفر ومطابقة المريض في النظام
+              </p>
             </div>
           ) : scannedFeedback ? (
             <div className="qr-scan-success-pane">
@@ -469,149 +486,168 @@ export function AdminQrScannerModal({
             </div>
           ) : null}
           <div hidden={isShowingResult}>
-              {/* Camera Tab (Kept always mounted in DOM to prevent video stream teardown crashes) */}
-              <div
-                className="qr-camera-viewport-wrap"
-                style={{ display: activeTab === 'camera' ? 'block' : 'none' }}
-              >
-                {cameraError && activeTab === 'camera' && (
-                  <div className="qr-camera-error-box" role="alert">
-                    <AlertCircle size={40} className="error-camera-icon" style={{ color: '#dc2626' }} />
-                    <p style={{ fontWeight: 600, color: '#991b1b' }}>{cameraError}</p>
-                    <div className="error-actions-row">
-                      {cameraError.includes('معلق') && (
-                        <button
-                          type="button"
-                          className="btn primary small"
-                          style={{ background: '#d97706', borderColor: '#b45309', color: '#ffffff' }}
-                          onClick={() => {
-                            handleClose();
-                            navigate('/admin');
-                          }}
-                        >
-                          <Clock size={15} />
-                          الانتقال للمواعيد المعلقة لاعتماد الطلب
-                        </button>
-                      )}
+            {/* Camera Tab (Kept always mounted in DOM to prevent video stream teardown crashes) */}
+            <div
+              className="qr-camera-viewport-wrap"
+              style={{ display: activeTab === 'camera' ? 'block' : 'none' }}
+            >
+              {cameraError && activeTab === 'camera' && (
+                <div className="qr-camera-error-box" role="alert">
+                  <AlertCircle
+                    size={40}
+                    className="error-camera-icon"
+                    style={{ color: '#dc2626' }}
+                  />
+                  <p style={{ fontWeight: 600, color: '#991b1b' }}>{cameraError}</p>
+                  <div className="error-actions-row">
+                    {cameraError.includes('معلق') && (
                       <button
                         type="button"
                         className="btn primary small"
-                        onClick={() => setCameraError('')}
-                      >
-                        <RefreshCw size={15} />
-                        إعادة المحاولة
-                      </button>
-                      <button
-                        type="button"
-                        className="btn light small"
+                        style={{ background: '#d97706', borderColor: '#b45309', color: '#ffffff' }}
                         onClick={() => {
-                          setCameraError('');
-                          setActiveTab('upload');
+                          handleClose();
+                          navigate('/admin');
                         }}
                       >
-                        <FileImage size={15} />
-                        رفع صورة
+                        <Clock size={15} />
+                        الانتقال للمواعيد المعلقة لاعتماد الطلب
                       </button>
-                      <button
-                        type="button"
-                        className="btn light small"
-                        onClick={() => {
-                          setCameraError('');
-                          setActiveTab('manual');
-                        }}
-                      >
-                        <Keyboard size={15} />
-                        كتابة الكود يدوياً
-                      </button>
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      onClick={() => setCameraError('')}
+                    >
+                      <RefreshCw size={15} />
+                      إعادة المحاولة
+                    </button>
+                    <button
+                      type="button"
+                      className="btn light small"
+                      onClick={() => {
+                        setCameraError('');
+                        setActiveTab('upload');
+                      }}
+                    >
+                      <FileImage size={15} />
+                      رفع صورة
+                    </button>
+                    <button
+                      type="button"
+                      className="btn light small"
+                      onClick={() => {
+                        setCameraError('');
+                        setActiveTab('manual');
+                      }}
+                    >
+                      <Keyboard size={15} />
+                      كتابة الكود يدوياً
+                    </button>
                   </div>
-                )}
-                  <div className="qr-live-scanner-box" style={cameraError ? { display: 'none' } : undefined}>
-                    <div id={readerElementId} className="qr-html5-camera-target" />
-                    <div className="qr-viewfinder-overlay">
-                      <div className="viewfinder-frame">
-                        <span className="vf-corner tl" />
-                        <span className="vf-corner tr" />
-                        <span className="vf-corner bl" />
-                        <span className="vf-corner br" />
-                        <div className="vf-laser-line" />
-                      </div>
-                    </div>
-                    <p className="qr-camera-tip">
-                      ضع الكود داخل المربع، سيتم التعرف عليه تلقائياً بدون الضغط على أي زر.
-                    </p>
-                  </div>
-              </div>
-
-              {/* Upload Tab */}
+                </div>
+              )}
               <div
-                className="qr-upload-pane"
-                style={{ display: activeTab === 'upload' ? 'block' : 'none' }}
+                className="qr-live-scanner-box"
+                style={cameraError ? { display: 'none' } : undefined}
               >
-                {isFileScanning ? (
-                  <div className="qr-scan-success-pane" style={{ padding: '36px 20px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-                      <Loader2 size={46} className="spin-slow" style={{ color: 'var(--brand-emerald)' }} />
-                    </div>
-                    <h4>جارٍ فحص وتحليل صورة الـ QR بدقة...</h4>
-                    <p className="scanned-raw-code">نقوم باستخراج بيانات الحجز من لقطة الشاشة</p>
+                <div id={readerElementId} className="qr-html5-camera-target" />
+                <div className="qr-viewfinder-overlay">
+                  <div className="viewfinder-frame">
+                    <span className="vf-corner tl" />
+                    <span className="vf-corner tr" />
+                    <span className="vf-corner bl" />
+                    <span className="vf-corner br" />
+                    <div className="vf-laser-line" />
                   </div>
-                ) : (
-                  <label className="qr-dropzone-box">
-                    <FileImage size={44} className="dropzone-icon" />
-                    <span className="dropzone-title">اضغطي هنا لاختيار صورة كود الـ QR</span>
-                    <small className="dropzone-sub">
-                      يقبل صور الكاميرا، لقطات الشاشة (Screenshots)، أو ملفات PNG/JPG/WebP
-                    </small>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => void handleFileUpload(e)}
-                      className="dropzone-file-input"
-                    />
-                  </label>
-                )}
-
-                {cameraError && activeTab === 'upload' && (
-                  <p className="qr-upload-error-text" role="alert" style={{ marginTop: '12px' }}>{cameraError}</p>
-                )}
+                </div>
+                <p className="qr-camera-tip">
+                  ضع الكود داخل المربع، سيتم التعرف عليه تلقائياً بدون الضغط على أي زر.
+                </p>
               </div>
+            </div>
 
-              {/* Manual Tab */}
-              <div
-                style={{ display: activeTab === 'manual' ? 'block' : 'none' }}
-              >
-                <form className="qr-manual-pane" onSubmit={handleManualSubmit}>
-                  <label className="qr-manual-label">
-                    رقم حجز المريض أو كود الاستدعاء أو الهاتف:
-                    <input
-                      type="text"
-                      dir="ltr"
-                      className="input qr-manual-input"
-                      placeholder="مثال: FC-2A3FC4AF أو 8804 أو 010xxxxxxxx"
-                      value={manualCode}
-                      onChange={(e) => setManualCode(e.target.value)}
-                      autoFocus={activeTab === 'manual'}
+            {/* Upload Tab */}
+            <div
+              className="qr-upload-pane"
+              style={{ display: activeTab === 'upload' ? 'block' : 'none' }}
+            >
+              {isFileScanning ? (
+                <div className="qr-scan-success-pane" style={{ padding: '36px 20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+                    <Loader2
+                      size={46}
+                      className="spin-slow"
+                      style={{ color: 'var(--brand-emerald)' }}
                     />
-                  </label>
-                  <button
-                    type="submit"
-                    className="btn primary qr-manual-submit-btn"
-                    disabled={!manualCode.trim()}
-                  >
-                    <CheckCircle2 size={16} />
-                    تأكيد ومطابقة الحجز
-                  </button>
-                </form>
-                {cameraError && activeTab === 'manual' && (
-                  <p className="qr-upload-error-text" style={{ marginTop: '12px' }}>{cameraError}</p>
-                )}
-              </div>
+                  </div>
+                  <h4>جارٍ فحص وتحليل صورة الـ QR بدقة...</h4>
+                  <p className="scanned-raw-code">نقوم باستخراج بيانات الحجز من لقطة الشاشة</p>
+                </div>
+              ) : (
+                <label className="qr-dropzone-box">
+                  <FileImage size={44} className="dropzone-icon" />
+                  <span className="dropzone-title">اضغطي هنا لاختيار صورة كود الـ QR</span>
+                  <small className="dropzone-sub">
+                    يقبل صور الكاميرا، لقطات الشاشة (Screenshots)، أو ملفات PNG/JPG/WebP
+                  </small>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleFileUpload(e)}
+                    className="dropzone-file-input"
+                  />
+                </label>
+              )}
 
-              <div
-                id="admin-qr-file-temp-container"
-                style={{ width: '1px', height: '1px', opacity: 0, position: 'absolute', pointerEvents: 'none' }}
-              />
+              {cameraError && activeTab === 'upload' && (
+                <p className="qr-upload-error-text" role="alert" style={{ marginTop: '12px' }}>
+                  {cameraError}
+                </p>
+              )}
+            </div>
+
+            {/* Manual Tab */}
+            <div style={{ display: activeTab === 'manual' ? 'block' : 'none' }}>
+              <form className="qr-manual-pane" onSubmit={handleManualSubmit}>
+                <label className="qr-manual-label">
+                  رقم حجز المريض أو كود الاستدعاء أو الهاتف:
+                  <input
+                    type="text"
+                    dir="ltr"
+                    className="input qr-manual-input"
+                    placeholder="مثال: FC-2A3FC4AF أو 8804 أو 010xxxxxxxx"
+                    value={manualCode}
+                    onChange={(e) => setManualCode(e.target.value)}
+                    autoFocus={activeTab === 'manual'}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn primary qr-manual-submit-btn"
+                  disabled={!manualCode.trim()}
+                >
+                  <CheckCircle2 size={16} />
+                  تأكيد ومطابقة الحجز
+                </button>
+              </form>
+              {cameraError && activeTab === 'manual' && (
+                <p className="qr-upload-error-text" style={{ marginTop: '12px' }}>
+                  {cameraError}
+                </p>
+              )}
+            </div>
+
+            <div
+              id="admin-qr-file-temp-container"
+              style={{
+                width: '1px',
+                height: '1px',
+                opacity: 0,
+                position: 'absolute',
+                pointerEvents: 'none',
+              }}
+            />
           </div>
         </div>
       </div>

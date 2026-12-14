@@ -5,7 +5,8 @@ const authPagePath = path.resolve('client/src/features/auth/AuthPage.tsx');
 let content = fs.readFileSync(authPagePath, 'utf8');
 
 // 1. Replace mobile doctor hero with mobile reception showcase
-const mobileDoctorRegex = /\{\/\* Dedicated Mobile & Tablet Doctor Hero Card \*\/\}[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/div>/;
+const mobileDoctorRegex =
+  /\{\/\* Dedicated Mobile & Tablet Doctor Hero Card \*\/\}[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/div>/;
 
 const newMobileShowcase = `{/* Dedicated Mobile Reception Showcase Banner (Clean, no text) */}
         <div className="mobile-reception-showcase" aria-label="استقبال مركز المستقبل">
@@ -27,7 +28,8 @@ if (mobileDoctorRegex.test(content)) {
   const startIdx = content.indexOf('{/* Dedicated Mobile & Tablet Doctor Hero Card */}');
   const endIdx = content.indexOf('<div className="auth-card-elevated">');
   if (startIdx !== -1 && endIdx !== -1) {
-    content = content.slice(0, startIdx) + newMobileShowcase + '\n\n        ' + content.slice(endIdx);
+    content =
+      content.slice(0, startIdx) + newMobileShowcase + '\n\n        ' + content.slice(endIdx);
     console.log('Successfully replaced using slice indices.');
   } else {
     console.error('Could not locate mobile hero section!');
@@ -35,7 +37,8 @@ if (mobileDoctorRegex.test(content)) {
 }
 
 // 2. Replace desktop aside showcase
-const desktopAsideRegex = /\{\/\* Luxury Showcase Aside - 100% Unobstructed Doctor Portrait \*\/\}[\s\S]*?<\/aside>/;
+const desktopAsideRegex =
+  /\{\/\* Luxury Showcase Aside - 100% Unobstructed Doctor Portrait \*\/\}[\s\S]*?<\/aside>/;
 
 const newDesktopAside = `{/* Luxury Showcase Aside - Clean Reception Visual (No text overlay) */}
       <aside className="access-visual" aria-label="استقبال مركز المستقبل">

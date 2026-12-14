@@ -59,7 +59,9 @@ async function runTests() {
   });
 
   console.log(`1. Created test online appointment with ref: ${testRef}`);
-  console.log(`   Initial status: appointment=${testAppt.status}, onlineStatus=${testAppt.onlineDetails?.status}`);
+  console.log(
+    `   Initial status: appointment=${testAppt.status}, onlineStatus=${testAppt.onlineDetails?.status}`,
+  );
 
   // 2. Patient Joins Online (Waiting Room)
   console.log('\n2. Testing Patient Online Join...');
@@ -79,7 +81,9 @@ async function runTests() {
   if (joinResult.onlineDetails?.sessionStartedAt) {
     throw new Error('FAILED: sessionStartedAt should NOT be set when patient merely joins.');
   }
-  console.log('   ✅ PASS: Patient join marked status as "waiting" and stopwatch did NOT start prematurely.');
+  console.log(
+    '   ✅ PASS: Patient join marked status as "waiting" and stopwatch did NOT start prematurely.',
+  );
 
   // 3. Doctor starts consultation
   console.log('\n3. Testing Doctor Starting Consultation...');
@@ -97,7 +101,9 @@ async function runTests() {
   if (!startResult.onlineDetails?.sessionStartedAt) {
     throw new Error('FAILED: Expected sessionStartedAt to be set.');
   }
-  console.log('   ✅ PASS: Doctor consultation started, sessionStartedAt recorded, status is "in_session".');
+  console.log(
+    '   ✅ PASS: Doctor consultation started, sessionStartedAt recorded, status is "in_session".',
+  );
 
   // 4. Connection drop / Interruption
   console.log('\n4. Testing Online Interruption (e.g. connection lost)...');
@@ -105,7 +111,7 @@ async function runTests() {
   const interruptResult = await interruptOnlineConsultation(
     testRef,
     'connection_lost',
-    'انقطاع مفاجئ في شبكة المريض بالمنزل'
+    'انقطاع مفاجئ في شبكة المريض بالمنزل',
   );
   console.log('   Result:', {
     onlineStatus: interruptResult.onlineDetails?.status,
@@ -151,7 +157,7 @@ async function runTests() {
   const completeResult = await completeOnlineConsultation(
     testRef,
     new Date(),
-    'تم الانتهاء بنجاح وكتابة الخطة الغذائية وإرسالها عبر الواتساب'
+    'تم الانتهاء بنجاح وكتابة الخطة الغذائية وإرسالها عبر الواتساب',
   );
   console.log('   Result:', {
     onlineStatus: completeResult.onlineDetails?.status,
@@ -199,14 +205,22 @@ async function runTests() {
   console.log(`5. No-shows (لم يحضر): ${m.noShowCount}`);
   console.log(`6. Cancellations (ملغي): ${m.cancelledCount}`);
   console.log(`7. Unresolved Pending/Waiting: ${m.unresolvedCount}`);
-  console.log(`8. Actual Realized Collections: ${m.actualCollectedRevenue} EGP (Clinic: ${m.clinicAppointmentsRevenue}, Devices: ${m.deviceSessionsCollectedRevenue}, Subs: ${m.subscriptionsCollectedRevenue})`);
+  console.log(
+    `8. Actual Realized Collections: ${m.actualCollectedRevenue} EGP (Clinic: ${m.clinicAppointmentsRevenue}, Devices: ${m.deviceSessionsCollectedRevenue}, Subs: ${m.subscriptionsCollectedRevenue})`,
+  );
   console.log(`9. Outstanding Uncollected: ${m.outstandingUncollectedAmount} EGP`);
   console.log(`10. Refunds: ${m.refundedAmount} EGP`);
-  console.log(`11. New vs Returning: New=${m.newPatientsCount}, Returning=${m.returningPatientsCount}`);
+  console.log(
+    `11. New vs Returning: New=${m.newPatientsCount}, Returning=${m.returningPatientsCount}`,
+  );
   console.log(`12. Average Wait Time: ${m.averageWaitMinutes} min`);
   console.log(`13. Average Consultation Duration: ${m.averageConsultationDurationMinutes} min`);
-  console.log(`14. Doctor Shift: Active=${m.doctorShiftActiveMinutes} min, Pauses=${m.doctorShiftPausedMinutes} min, Total=${m.doctorShiftTotalMinutes} min`);
-  console.log(`15. Completed Online Count: ${m.onlineCompletedCount}, Avg Duration: ${m.onlineAverageDurationMinutes} min, Total Paused: ${m.onlineTotalInterruptedMinutes} min`);
+  console.log(
+    `14. Doctor Shift: Active=${m.doctorShiftActiveMinutes} min, Pauses=${m.doctorShiftPausedMinutes} min, Total=${m.doctorShiftTotalMinutes} min`,
+  );
+  console.log(
+    `15. Completed Online Count: ${m.onlineCompletedCount}, Avg Duration: ${m.onlineAverageDurationMinutes} min, Total Paused: ${m.onlineTotalInterruptedMinutes} min`,
+  );
 
   if (m.totalBookings <= 0) {
     throw new Error('FAILED: Expected totalBookings > 0.');
@@ -217,7 +231,10 @@ async function runTests() {
 
   // 3. Test Finalization
   console.log('\nTesting Daily Report Finalization...');
-  const finalized = await finalizeEndOfDayReport(todayCairo, 'تم إغلاق الوردية ومراجعة جميع الحالات');
+  const finalized = await finalizeEndOfDayReport(
+    todayCairo,
+    'تم إغلاق الوردية ومراجعة جميع الحالات',
+  );
   console.log('Finalized Report Status:', finalized.status, 'Notes:', finalized.summaryNotes);
 
   if (finalized.status !== 'final') {

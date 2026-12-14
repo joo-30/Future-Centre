@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/2057bfec-2a0f-40f7-b7e0-8582b8d1ddb0';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -29,7 +30,7 @@ async function main() {
   const sidebarInfo = await page.evaluate(() => {
     const s = document.querySelector('.console-sidebar');
     const cs = getComputedStyle(s);
-    const navItems = Array.from(document.querySelectorAll('.console-sidebar nav a')).map(a => {
+    const navItems = Array.from(document.querySelectorAll('.console-sidebar nav a')).map((a) => {
       const span = a.querySelector('.nav-item-label');
       return {
         text: span?.innerText,

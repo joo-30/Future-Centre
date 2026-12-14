@@ -5,6 +5,7 @@ import { router as capacity } from './capacity.routes.js';
 import { router as catalog } from './catalog.routes.js';
 import { router as deviceSessions } from './device-sessions.routes.js';
 import { router as expenses } from './expenses.routes.js';
+import { router as monthlyReport } from './monthly-report.routes.js';
 import { router as operations } from './operations.routes.js';
 import { router as dailyReport } from './daily-report.routes.js';
 import { router as patients } from './patients.routes.js';
@@ -25,4 +26,5 @@ adminRouter.use(
   expenses,
   operations,
   dailyReport,
+  monthlyReport,
 );

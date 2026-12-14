@@ -16,10 +16,13 @@ async function buildAllUnifiedStudies() {
   const page = await browser.newPage();
 
   // 1. Safia crops from original raw user upload
-  const rawSafiaPath = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
+  const rawSafiaPath =
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
   const rawSafiaB64 = fs.readFileSync(rawSafiaPath).toString('base64');
 
-  await page.setContent(`<!DOCTYPE html><html><body><img id="safia" src="data:image/jpeg;base64,${rawSafiaB64}"><canvas id="c"></canvas></body></html>`);
+  await page.setContent(
+    `<!DOCTYPE html><html><body><img id="safia" src="data:image/jpeg;base64,${rawSafiaB64}"><canvas id="c"></canvas></body></html>`,
+  );
   const safiaCrops = await page.evaluate(() => {
     const img = document.getElementById('safia');
     const c = document.getElementById('c');
@@ -46,9 +49,12 @@ async function buildAllUnifiedStudies() {
   });
 
   // 2. Nada crops from pristine view_trans_107kg.jpg
-  const nadaSrc = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_107kg.jpg';
+  const nadaSrc =
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_107kg.jpg';
   const nadaB64 = fs.readFileSync(nadaSrc).toString('base64');
-  await page.setContent(`<!DOCTYPE html><html><body><img id="nada" src="data:image/jpeg;base64,${nadaB64}"><canvas id="c"></canvas></body></html>`);
+  await page.setContent(
+    `<!DOCTYPE html><html><body><img id="nada" src="data:image/jpeg;base64,${nadaB64}"><canvas id="c"></canvas></body></html>`,
+  );
   const nadaCrops = await page.evaluate(() => {
     const img = document.getElementById('nada');
     const c = document.getElementById('c');
@@ -73,9 +79,12 @@ async function buildAllUnifiedStudies() {
   });
 
   // 3. Sameh crops from pristine view_trans_sameh.jpg
-  const samehSrc = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_sameh.jpg';
+  const samehSrc =
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/view_trans_sameh.jpg';
   const samehB64 = fs.readFileSync(samehSrc).toString('base64');
-  await page.setContent(`<!DOCTYPE html><html><body><img id="sameh" src="data:image/jpeg;base64,${samehB64}"><canvas id="c"></canvas></body></html>`);
+  await page.setContent(
+    `<!DOCTYPE html><html><body><img id="sameh" src="data:image/jpeg;base64,${samehB64}"><canvas id="c"></canvas></body></html>`,
+  );
   const samehCrops = await page.evaluate(() => {
     const img = document.getElementById('sameh');
     const c = document.getElementById('c');
@@ -399,7 +408,10 @@ async function buildAllUnifiedStudies() {
     if (fs.existsSync(path.dirname(s.outDist))) {
       fs.writeFileSync(s.outDist, buf);
     }
-    fs.writeFileSync(`C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_unified_${s.id}.jpg`, buf);
+    fs.writeFileSync(
+      `C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/inspect_unified_${s.id}.jpg`,
+      buf,
+    );
     console.log(`Successfully built unified study: ${s.id}`);
   }
 

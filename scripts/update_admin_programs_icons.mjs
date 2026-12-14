@@ -10,18 +10,18 @@ adminProg = adminProg.replace(/Star,/g, 'Award,');
 // Replace badge
 adminProg = adminProg.replace(
   /<Star size=\{12\} fill="currentColor" \/>[\r\n\s]+باقة مميزة/,
-  '<Award size={13} />\r\n                        باقة رئيسية'
+  '<Award size={13} />\r\n                        باقة رئيسية',
 );
 
 // Replace button
 adminProg = adminProg.replace(
   /<Star size=\{14\} fill=\{s\.featured \? 'currentColor' : 'none'\} \/>[\r\n\s]+\{s\.featured \? 'مميز' : 'تمييز'\}/,
-  '<Award size={14} />\r\n                    {s.featured ? \'باقة رئيسية\' : \'تمييز كباقة رئيسية\'}'
+  "<Award size={14} />\r\n                    {s.featured ? 'باقة رئيسية' : 'تمييز كباقة رئيسية'}",
 );
 
 adminProg = adminProg.replace(
   /title=\{s\.featured \? 'إلغاء التمييز' : 'تمييز كباقة مفضلة'\}/,
-  'title={s.featured ? \'إلغاء التمييز كباقة رئيسية\' : \'تمييز كباقة رئيسية موصى بها\'}'
+  "title={s.featured ? 'إلغاء التمييز كباقة رئيسية' : 'تمييز كباقة رئيسية موصى بها'}",
 );
 
 fs.writeFileSync(adminProgPath, adminProg, 'utf8');
@@ -34,7 +34,7 @@ let svcEditor = fs.readFileSync(svcEditorPath, 'utf8');
 svcEditor = svcEditor.replace(/Star,/g, 'Award,');
 svcEditor = svcEditor.replace(
   /<Star size=\{15\} \/>[\r\n\s]+<span>برنامج مميز \(Featured\)<\/span>/,
-  '<Award size={15} />\r\n                <span>باقة رئيسية موصى بها</span>'
+  '<Award size={15} />\r\n                <span>باقة رئيسية موصى بها</span>',
 );
 
 fs.writeFileSync(svcEditorPath, svcEditor, 'utf8');

@@ -65,7 +65,10 @@ async function testFullUIUpload() {
   const weightVal = await page.inputValue('input[name="weight"]');
   const fatVal = await page.inputValue('input[name="bodyFatPercent"]');
   const muscleVal = await page.inputValue('input[name="muscleMass"]');
-  const successBanner = await page.locator('.inbody-extracted-banner').innerText().catch(() => '');
+  const successBanner = await page
+    .locator('.inbody-extracted-banner')
+    .innerText()
+    .catch(() => '');
 
   console.log('====================================');
   console.log('UI SCAN RESULTS:');

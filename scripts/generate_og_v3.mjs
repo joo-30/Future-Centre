@@ -19,9 +19,15 @@ function getBase64DataUri(relPath, mimeType) {
 }
 
 const fontBase64 = getBase64DataUri('../client/public/assets/Alexandria.ttf', 'font/ttf');
-const drRanaPortrait = getBase64DataUri('../client/public/assets/doctor-profile-portrait.webp', 'image/webp');
+const drRanaPortrait = getBase64DataUri(
+  '../client/public/assets/doctor-profile-portrait.webp',
+  'image/webp',
+);
 const brandMark = getBase64DataUri('../client/public/assets/brand-mark.png', 'image/png');
-const porcelainArt = getBase64DataUri('../client/public/assets/doctor-profile-porcelain.webp', 'image/webp');
+const porcelainArt = getBase64DataUri(
+  '../client/public/assets/doctor-profile-porcelain.webp',
+  'image/webp',
+);
 
 const globalCss = `
   @font-face {
@@ -681,12 +687,25 @@ async function renderV3(browser, html, brainPathPng, assetPathJpg, assetPathPng)
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: brainPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  await page.screenshot({
+    path: brainPathPng,
+    type: 'png',
+    clip: { x: 0, y: 0, width: 1200, height: 630 },
+  });
   if (assetPathJpg) {
-    await page.screenshot({ path: assetPathJpg, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathJpg,
+      type: 'jpeg',
+      quality: 95,
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (assetPathPng) {
-    await page.screenshot({ path: assetPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
 
   await page.close();
@@ -709,7 +728,7 @@ async function main() {
     htmlV3_1,
     path.join(brainDir, 'v3_option_1_elevated_wave.png'),
     path.join(assetsDir, 'v3_option_1_elevated_wave.jpg'),
-    path.join(assetsDir, 'v3_option_1_elevated_wave.png')
+    path.join(assetsDir, 'v3_option_1_elevated_wave.png'),
   );
 
   // Option 2
@@ -719,7 +738,7 @@ async function main() {
     htmlV3_2,
     path.join(brainDir, 'v3_option_2_framed_sanctuary.png'),
     path.join(assetsDir, 'v3_option_2_framed_sanctuary.jpg'),
-    path.join(assetsDir, 'v3_option_2_framed_sanctuary.png')
+    path.join(assetsDir, 'v3_option_2_framed_sanctuary.png'),
   );
 
   // Option 3
@@ -729,7 +748,7 @@ async function main() {
     htmlV3_3,
     path.join(brainDir, 'v3_option_3_ultra_minimal.png'),
     path.join(assetsDir, 'v3_option_3_ultra_minimal.jpg'),
-    path.join(assetsDir, 'v3_option_3_ultra_minimal.png')
+    path.join(assetsDir, 'v3_option_3_ultra_minimal.png'),
   );
 
   await browser.close();

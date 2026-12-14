@@ -26,24 +26,33 @@ function coverFor(article: Article) {
     : original;
 }
 
-function readingTime(minutes: number) {
+export function readingTime(minutes: number) {
   if (minutes === 1) return 'دقيقة قراءة';
   if (minutes === 2) return 'دقيقتان قراءة';
   const number = new Intl.NumberFormat('ar-EG-u-nu-latn').format(minutes);
   return `${number} ${minutes >= 3 && minutes <= 10 ? 'دقائق' : 'دقيقة'} قراءة`;
 }
 
-export function ArticleArtwork({ article, featured = false }: { article: Article; featured?: boolean }) {
+export function ArticleArtwork({
+  article,
+  featured = false,
+  className,
+}: {
+  article: Article;
+  featured?: boolean;
+  className?: string;
+}) {
   const source = coverFor(article);
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const fallback = resolveArticleImage(article.image);
   return (
     <img
+      className={className}
       src={failedSource === source ? '/assets/food-editorial.png' : source}
       alt=""
       width={featured ? 1200 : 640}
       height={featured ? 800 : 640}
-      loading="lazy"
+      loading={featured ? 'eager' : 'lazy'}
       decoding="async"
       onError={(event) => {
         // Try the original catalog image before the local editorial fallback.

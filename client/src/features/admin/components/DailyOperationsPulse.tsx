@@ -14,11 +14,7 @@ import type { Overview } from '../../../lib/portal-api';
 import { formatPrice } from '../../../lib/api';
 import { ExpensesDrawerModal } from './ExpensesDrawerModal';
 
-export function DailyOperationsPulse({
-  overview,
-}: {
-  overview?: Overview;
-}) {
+export function DailyOperationsPulse({ overview }: { overview?: Overview }) {
   const [expensesOpen, setExpensesOpen] = useState(false);
 
   const totalRevenue = overview?.totalDailyRevenue || 0;
@@ -26,7 +22,7 @@ export function DailyOperationsPulse({
   const subRevenue = overview?.todaySubscriptionRevenue || 0;
   const todayDrawerExpenses = overview?.todayDrawerExpenses ?? (overview?.todayExpenses || 0);
   const todayBudgetExpenses = overview?.todayBudgetExpenses || 0;
-  const netRevenue = Math.max(0, overview?.todayNetRevenue ?? (totalRevenue - todayDrawerExpenses));
+  const netRevenue = Math.max(0, overview?.todayNetRevenue ?? totalRevenue - todayDrawerExpenses);
 
   const todayTotal = overview?.todayTotal || 0;
   const todayCompleted = overview?.todayCompleted || 0;
@@ -35,7 +31,8 @@ export function DailyOperationsPulse({
   const activeSubs = overview?.activeSubscriptionsCount || 0;
   const expiringSubs = overview?.expiringSubscriptionsCount || 0;
 
-  const pendingRequests = (overview?.pending || 0) + (overview?.newInterests || 0) + (overview?.changes || 0);
+  const pendingRequests =
+    (overview?.pending || 0) + (overview?.newInterests || 0) + (overview?.changes || 0);
 
   const completionPercent = todayTotal > 0 ? Math.round((todayCompleted / todayTotal) * 100) : 0;
 
@@ -147,7 +144,9 @@ export function DailyOperationsPulse({
           <div>
             <div className="daily-card-value-wrap">
               <span className="daily-card-metric">{todayTotal}</span>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748b' }}>حالة مجدولة</span>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748b' }}>
+                حالة مجدولة
+              </span>
             </div>
             <p className="daily-card-subtext" style={{ marginTop: '4px' }}>
               {todayCompleted} حضروا بالفعل • {todayConfirmed} بانتظار الحضور
@@ -173,7 +172,9 @@ export function DailyOperationsPulse({
           <div>
             <div className="daily-card-value-wrap">
               <span className="daily-card-metric">{activeSubs}</span>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748b' }}>باقة سارية</span>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748b' }}>
+                باقة سارية
+              </span>
             </div>
 
             <div style={{ marginTop: '6px' }}>
@@ -211,7 +212,9 @@ export function DailyOperationsPulse({
               <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748b' }}>طلب جديد</span>
             </div>
             <p className="daily-card-subtext" style={{ marginTop: '4px' }}>
-              {overview?.pending || 0} حجز بانتظار الاعتماد • {overview?.changes ? `${overview.changes} تغيير وقت • ` : ''}{overview?.newInterests || 0} استفسار برنامج
+              {overview?.pending || 0} حجز بانتظار الاعتماد •{' '}
+              {overview?.changes ? `${overview.changes} تغيير وقت • ` : ''}
+              {overview?.newInterests || 0} استفسار برنامج
             </p>
           </div>
         </div>

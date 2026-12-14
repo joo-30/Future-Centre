@@ -56,6 +56,8 @@ it('generates sequential short codes, tracks staff attribution, prevents session
     });
   expect(c1Res.status).toBe(200);
   expect(c1Res.body.course.reference).toBe('1');
+  expect(typeof c1Res.body.course.patientFileNumber).toBe('number');
+  expect(c1Res.body.course.patientId).toBeTruthy();
   expect(c1Res.body.course.finalPrice).toBe(1800);
   expect(c1Res.body.course.paidAmount).toBe(500);
   expect(c1Res.body.course.remainingAmount).toBe(1300);
@@ -74,6 +76,24 @@ it('generates sequential short codes, tracks staff attribution, prevents session
     });
   expect(c2Res.status).toBe(200);
   expect(c2Res.body.course.reference).toBe('2');
+  expect(c2Res.body.course.patientFileNumber).toBe(c1Res.body.course.patientFileNumber + 1);
+
+  // Creating a 2nd course for an existing patient phone reuses the exact same unified patient fileNumber
+  const c1RepeatRes = await request(app)
+    .post('/api/admin/device-sessions/courses')
+    .set('X-Admin-Key', config.ADMIN_API_KEY)
+    .send({
+      patientName: 'سلمى محمد',
+      patientPhone: '+201011223344',
+      packageId: 'spanish-device',
+      basePrice: 1000,
+      totalSessions: 2,
+      startDate: today,
+    });
+  expect(c1RepeatRes.status).toBe(200);
+  expect(c1RepeatRes.body.course.patientId).toBe(c1Res.body.course.patientId);
+  expect(c1RepeatRes.body.course.patientFileNumber).toBe(c1Res.body.course.patientFileNumber);
+  await DeviceCourseModel.deleteOne({ _id: c1RepeatRes.body.course.id });
 
   // Verify legacy prefixed codes (e.g. "DC-70968") automatically normalize to simple "3" without collisions
   await DeviceCourseModel.create({
@@ -123,6 +143,15 @@ it('generates sequential short codes, tracks staff attribution, prevents session
   expect(att2.status).toBe(200);
   expect(att2.body.course.completedSessions).toBe(2);
   expect(att2.body.course.status).toBe('completed');
+
+  // Verify the patient's medical file history includes deviceCourses & full sessionsLog
+  const historyRes = await request(app)
+    .get(`/api/admin/patients/${c1Res.body.course.patientFileNumber}/history`)
+    .set('X-Admin-Key', config.ADMIN_API_KEY);
+  expect(historyRes.status).toBe(200);
+  expect(Array.isArray(historyRes.body.deviceCourses)).toBe(true);
+  expect(historyRes.body.deviceCourses.length).toBe(1);
+  expect(historyRes.body.deviceCourses[0].sessionsLog.length).toBe(2);
 
   // 4. Attempting a 3rd session beyond totalSessions (2) must be rejected
   const overflowRes = await request(app)

@@ -1,15 +1,6 @@
 import { turnPaceMinutes, type DayHours, type ScheduleData } from '@future/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Coffee,
-  Moon,
-  Plus,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Coffee, Moon, Plus, Trash2, Zap } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../../components/ui';
 import { DatePicker } from '../../../components/forms/DatePicker';
@@ -86,7 +77,9 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
       { weekday: 6, open: false, start: '13:00', end: '20:00', breaks: [] },
       { weekday: 7, open: false, start: '13:00', end: '20:00', breaks: [] },
     ]);
-    setMessage('تم تطبيق جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بدون استراحة). اضغطي حفظ لتأكيد التغيير.');
+    setMessage(
+      'تم تطبيق جدول الدكتورة المعتمد (الاثنين إلى الخميس من 01:00 م إلى 08:00 م بدون استراحة). اضغطي حفظ لتأكيد التغيير.',
+    );
   };
 
   const clearAllBreaks = () => {
@@ -116,21 +109,27 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
         {/* شريط الإحصائيات الأسبوعية */}
         <div className="schedule-metrics-grid">
           <div className="metric-box">
-            <span className="metric-icon"><Calendar size={20} /></span>
+            <span className="metric-icon">
+              <Calendar size={20} />
+            </span>
             <div>
               <div className="metric-num">{stats.openCount} أيام</div>
               <div className="metric-label">أيام العمل الأسبوعية</div>
             </div>
           </div>
           <div className="metric-box">
-            <span className="metric-icon"><Clock size={20} /></span>
+            <span className="metric-icon">
+              <Clock size={20} />
+            </span>
             <div>
               <div className="metric-num">{stats.totalHours} ساعة</div>
               <div className="metric-label">ساعات العمل أسبوعياً</div>
             </div>
           </div>
           <div className="metric-box">
-            <span className="metric-icon"><Clock size={20} /></span>
+            <span className="metric-icon">
+              <Clock size={20} />
+            </span>
             <div>
               {stats.weeklyTurns !== null ? (
                 <>
@@ -146,7 +145,9 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
             </div>
           </div>
           <div className="metric-box status-box">
-            <span className="metric-icon"><CheckCircle2 size={20} /></span>
+            <span className="metric-icon">
+              <CheckCircle2 size={20} />
+            </span>
             <div>
               {stats.weeklyTurns ? (
                 <>
@@ -172,7 +173,9 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
               <h2>عرض تقويم الأسبوع التفاعلي</h2>
               <p>نظرة بانورامية سريعة على أيام العمل والعطلات. انقري على أي يوم لتبديل حالته.</p>
             </div>
-            <span className="live-badge"><span className="live-dot" /> جدول مباشر</span>
+            <span className="live-badge">
+              <span className="live-dot" /> جدول مباشر
+            </span>
           </div>
 
           <div className="weekly-calendar-strip">
@@ -197,9 +200,7 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
                     <span className="day-pill-name">{name}</span>
                     <span className={`day-status-dot ${h.open ? 'active' : ''}`} />
                   </div>
-                  <div className="day-pill-badge">
-                    {h.open ? 'يوم عمل' : 'عطلة أسبوعية'}
-                  </div>
+                  <div className="day-pill-badge">{h.open ? 'يوم عمل' : 'عطلة أسبوعية'}</div>
                   <div className="day-pill-time">
                     {h.open ? (
                       <>
@@ -209,7 +210,9 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
                         {dayTurnLine(h) && <span className="day-pill-turns">{dayTurnLine(h)}</span>}
                       </>
                     ) : (
-                      <span className="closed-label"><Moon size={13} /> عطلة</span>
+                      <span className="closed-label">
+                        <Moon size={13} /> عطلة
+                      </span>
                     )}
                   </div>
                 </div>
@@ -219,19 +222,13 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
 
           {/* أزرار الإعدادات السريعة */}
           <div className="schedule-presets-bar">
-            <span className="preset-title"><Zap size={15} /> ضبط سريع:</span>
-            <button
-              type="button"
-              className="preset-btn primary"
-              onClick={applyDoctorPreset}
-            >
+            <span className="preset-title">
+              <Zap size={15} /> ضبط سريع:
+            </span>
+            <button type="button" className="preset-btn primary" onClick={applyDoctorPreset}>
               جدول الدكتورة المعتمد (الاثنين - الخميس · 01:00 م - 08:00 م)
             </button>
-            <button
-              type="button"
-              className="preset-btn"
-              onClick={clearAllBreaks}
-            >
+            <button type="button" className="preset-btn" onClick={clearAllBreaks}>
               <Coffee size={14} /> إزالة جميع الاستراحات
             </button>
           </div>
@@ -258,7 +255,10 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
                     </span>
                   </div>
                   {/* Modern Toggle Switch */}
-                  <label className="switch-toggle" title={h.open ? 'إغلاق هذا اليوم' : 'فتح هذا اليوم'}>
+                  <label
+                    className="switch-toggle"
+                    title={h.open ? 'إغلاق هذا اليوم' : 'فتح هذا اليوم'}
+                  >
                     <input
                       type="checkbox"
                       checked={h.open}
@@ -357,7 +357,9 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
                 ) : (
                   <div className="closed-day-message">
                     <Moon size={16} />
-                    <span>هذا اليوم محدد كعطلة للمركز · لا تظهر فيه أي مواعيد للمرضى على الموقع</span>
+                    <span>
+                      هذا اليوم محدد كعطلة للمركز · لا تظهر فيه أي مواعيد للمرضى على الموقع
+                    </span>
                   </div>
                 )}
               </div>
@@ -370,9 +372,7 @@ export function ScheduleEditor({ initial, turns }: { initial: ScheduleData; turn
           <div className="panel-heading between">
             <div>
               <h2>فترات محظورة وتواريخ استثنائية (إجازات ومؤتمرات)</h2>
-              <p>
-                حجب يوم أو ساعات معينة بتاريخ محدد دون تغيير جدول الأسبوع الثابت.
-              </p>
+              <p>حجب يوم أو ساعات معينة بتاريخ محدد دون تغيير جدول الأسبوع الثابت.</p>
             </div>
             <Button
               type="button"

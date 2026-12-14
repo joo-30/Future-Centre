@@ -1,4 +1,13 @@
-import { bookingSchema, dateSchema, statuses, statusLabels, timeSchema, buildArabicPattern, rankByRelevance } from '@future/shared';
+import {
+  bookingSchema,
+  dateSchema,
+  isClinicAdminRole,
+  statuses,
+  statusLabels,
+  timeSchema,
+  buildArabicPattern,
+  rankByRelevance,
+} from '@future/shared';
 import { Router } from 'express';
 import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
@@ -22,13 +31,18 @@ import { publicAppointment } from '../../presenters/appointment.js';
 import { audit } from '../../services/audit.service.js';
 import { adminDecision, reorderWaitingQueue } from '../../services/booking/admin-actions.js';
 import { createNotification } from '../../services/notification.service.js';
-import { adminManualAvailability, appointmentAvailability } from '../../services/booking/availability.js';
+import {
+  adminManualAvailability,
+  appointmentAvailability,
+} from '../../services/booking/availability.js';
 import { createBooking } from '../../services/booking/requests.js';
 import { expirePending } from '../../services/booking/reservations.js';
 import { verifyQrPayload } from '../../services/qr.service.js';
 import { computeWaitingPredictions } from '../../services/operations/waiting-prediction.service.js';
 
-export async function enrichAppointmentsWithLastVisits(appointments: Array<any>): Promise<Array<any>> {
+export async function enrichAppointmentsWithLastVisits(
+  appointments: Array<any>,
+): Promise<Array<any>> {
   if (!appointments || appointments.length === 0) return appointments;
 
   const todayStr = cairoTodayIso();
@@ -89,11 +103,17 @@ export async function enrichAppointmentsWithLastVisits(appointments: Array<any>)
     // Identify registered user
     const matchedUser =
       (a.userId ? userById.get(String(a.userId)) : null) ||
-      Array.from(aPhones).map((p) => userByPhone.get(p)).find(Boolean) ||
+      Array.from(aPhones)
+        .map((p) => userByPhone.get(p))
+        .find(Boolean) ||
       (a.name ? userByName.get(a.name.trim()) : null) ||
       null;
 
-    const matchedUserId = matchedUser ? String(matchedUser._id) : (a.userId ? String(a.userId) : null);
+    const matchedUserId = matchedUser
+      ? String(matchedUser._id)
+      : a.userId
+        ? String(a.userId)
+        : null;
     const fileNumber = matchedUser?.fileNumber || a.fileNumber;
 
     // Filter past visits belonging to this patient
@@ -102,7 +122,8 @@ export async function enrichAppointmentsWithLastVisits(appointments: Array<any>)
       if (matchedUserId && v.userId && String(v.userId) === matchedUserId) return true;
       if (v.phone && aPhones.has(v.phone)) return true;
       if (v.whatsapp && aPhones.has(v.whatsapp)) return true;
-      if (a.name && v.name && a.name.trim().length >= 3 && v.name.trim() === a.name.trim()) return true;
+      if (a.name && v.name && a.name.trim().length >= 3 && v.name.trim() === a.name.trim())
+        return true;
       return false;
     });
 
@@ -131,9 +152,12 @@ export async function enrichAppointmentsWithLastVisits(appointments: Array<any>)
             hasPreviousVisit: false,
             isRegisteredPatient: true,
             fileNumber,
-            isConsultationValid: false,
+            isConsultationValid: true,
+            daysRemaining: 30,
             statusBadge: 'registered' as const,
-            humanLabel: fileNumber ? `ملف #${fileNumber} • أول زيارة بالجدول` : 'مريض مسجل • أول زيارة بالجدول',
+            humanLabel: fileNumber
+              ? `ملف #${fileNumber} • متاح الكشف والإعادة`
+              : 'مريض مسجل • متاح الكشف والإعادة',
             history: [],
           },
         };
@@ -144,9 +168,10 @@ export async function enrichAppointmentsWithLastVisits(appointments: Array<any>)
         lastVisit: {
           hasPreviousVisit: false,
           isRegisteredPatient: false,
-          isConsultationValid: false,
+          isConsultationValid: true,
+          daysRemaining: 30,
           statusBadge: 'new' as const,
-          humanLabel: 'حجز لأول مرة بالعيادة',
+          humanLabel: 'أول تسجيل بالنظام • متاح الكشف والإعادة',
           history: [],
         },
       };
@@ -194,9 +219,12 @@ router.get('/appointments', async (req, res) => {
     .lean();
 
   const userIds = rows.map((r) => r.userId).filter(Boolean);
-  const users = userIds.length > 0
-    ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber age').lean()
-    : [];
+  const users =
+    userIds.length > 0
+      ? await User.find({ _id: { $in: userIds } })
+          .select('_id name fileNumber age')
+          .lean()
+      : [];
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const rawAppointments = rows.map((r) => {
@@ -246,7 +274,11 @@ router.post('/appointments/verify-qr', async (req, res) => {
     .lean();
 
   if (!appt) {
-    throw new ApiError(404, 'NOT_FOUND', 'لم يتم العثور على أي حجز مسجل يطابق هذا الرمز في النظام.');
+    throw new ApiError(
+      404,
+      'NOT_FOUND',
+      'لم يتم العثور على أي حجز مسجل يطابق هذا الرمز في النظام.',
+    );
   }
 
   // Strict workflow: A pending (unconfirmed) booking cannot be used to check in or enter the patient profile!
@@ -254,7 +286,7 @@ router.post('/appointments/verify-qr', async (req, res) => {
     throw new ApiError(
       400,
       'APPOINTMENT_PENDING',
-      `طلب الحجز #${appt.reference} ما زال معلقاً وبانتظار الموافقة! لا يمكن الدخول إلى الملف الطبي بناءً على حجز غير معتمد. يرجى مراجعة واعتماد الطلب أولاً من جدول المواعيد.`
+      `طلب الحجز #${appt.reference} ما زال معلقاً وبانتظار الموافقة! لا يمكن الدخول إلى الملف الطبي بناءً على حجز غير معتمد. يرجى مراجعة واعتماد الطلب أولاً من جدول المواعيد.`,
     );
   }
 
@@ -262,7 +294,7 @@ router.post('/appointments/verify-qr', async (req, res) => {
     throw new ApiError(
       400,
       'APPOINTMENT_INVALID',
-      `لا يمكن استخدام هذا الرمز: حالة الحجز غير صالحة للدخول (${statusLabels[appt.status] || appt.status}).`
+      `لا يمكن استخدام هذا الرمز: حالة الحجز غير صالحة للدخول (${statusLabels[appt.status] || appt.status}).`,
     );
   }
 
@@ -320,6 +352,7 @@ router.post('/appointments/:reference/decision', async (req, res) => {
       date: dateSchema.optional(),
       time: timeSchema.optional(),
       price: z.number().min(0).max(100000).nullable().optional(),
+      skipSteps: z.number().int().min(1).max(999).optional(),
     })
     .strict()
     .parse(req.body);
@@ -332,6 +365,7 @@ router.post('/appointments/:reference/decision', async (req, res) => {
     d.date,
     d.time,
     d.price,
+    d.skipSteps,
   );
   await Audit.create({
     actorId: req.authUser?._id,
@@ -349,13 +383,20 @@ router.post('/appointments/:reference/decision', async (req, res) => {
       let notifBody = '';
       if (d.action === 'approve') {
         notifTitle = 'تم تأكيد موعدك بنجاح! 📅';
-        notifBody = 'تم تأكيد حجز موعدك بتاريخ ' + rawAppt.date + ' الساعة ' + rawAppt.time + '. يسعدنا استقبالك في مركز المستقبل.';
+        notifBody =
+          'تم تأكيد حجز موعدك بتاريخ ' +
+          rawAppt.date +
+          ' الساعة ' +
+          rawAppt.time +
+          '. يسعدنا استقبالك في مركز المستقبل.';
       } else if (d.action === 'reschedule') {
         notifTitle = 'تعديل موعد الحجز 🕒';
         notifBody = 'تم تعديل موعدك إلى تاريخ ' + rawAppt.date + ' الساعة ' + rawAppt.time + '.';
       } else if (d.action === 'cancel' || d.action === 'reject') {
         notifTitle = 'تحديث بشأن الموعد ⚠️';
-        notifBody = d.reason ? ('تم إلغاء الموعد. السبب: ' + d.reason) : 'تم إلغاء حجز موعدك لدى مركز المستقبل.';
+        notifBody = d.reason
+          ? 'تم إلغاء الموعد. السبب: ' + d.reason
+          : 'تم إلغاء حجز موعدك لدى مركز المستقبل.';
       } else if (d.action === 'complete') {
         notifTitle = 'زيارتك لمركز المستقبل ✨';
         notifBody = 'سعدنا بزيارتك اليوم لمركز المستقبل للتغذية. نتمنى لكِ دوام الصحة والعافية!';
@@ -381,7 +422,7 @@ router.post('/appointments/:reference/decision', async (req, res) => {
 router.get('/reservations', async (_req, res) =>
   res.json({ active: await Reservation.countDocuments() }),
 );
-router.get('/overview', async (_req, res) => {
+router.get('/overview', async (req, res) => {
   await expirePending();
   const cairoNow = DateTime.now().setZone('Africa/Cairo');
   const today = cairoNow.toISODate()!;
@@ -415,8 +456,7 @@ router.get('/overview', async (_req, res) => {
       .then(
         (rows) =>
           rows.filter(
-            (a) =>
-              DateTime.fromISO(`${a.date}T${a.time}`, { zone: 'Africa/Cairo' }) <= cairoNow,
+            (a) => DateTime.fromISO(`${a.date}T${a.time}`, { zone: 'Africa/Cairo' }) <= cairoNow,
           ).length,
       ),
     Interest.countDocuments({ status: 'new' }),
@@ -425,7 +465,12 @@ router.get('/overview', async (_req, res) => {
     Appointment.countDocuments({ date: today }),
     Appointment.find({ date: today }).select('status price').lean(),
     SubscriptionModel.find({ status: 'active' }).lean(),
-    SubscriptionModel.find({ startDate: today }).select('price').lean(),
+    SubscriptionModel.find({
+      startDate: today,
+      status: { $nin: ['pending', 'cancelled'] },
+    })
+      .select('price')
+      .lean(),
     Expense.find({ date: today }).select('amount fundingSource').lean(),
     Appointment.countDocuments(),
     Appointment.countDocuments({ status: 'completed' }),
@@ -453,7 +498,7 @@ router.get('/overview', async (_req, res) => {
   let todaySubscriptionRevenue = 0;
 
   for (const sub of allActiveSubs) {
-    const isExpiringSessions = (sub.sessionsTotal - sub.sessionsUsed) <= 1;
+    const isExpiringSessions = sub.sessionsTotal - sub.sessionsUsed <= 1;
     const isExpiringDate = Boolean(sub.endDate && sub.endDate <= in5Days);
     if (isExpiringSessions || isExpiringDate) {
       expiringSubscriptionsCount++;
@@ -475,6 +520,10 @@ router.get('/overview', async (_req, res) => {
   // Daily drawer net never shows negative when empty; only covered drawer expenses reduce it
   const todayNetRevenue = Math.max(0, totalDailyRevenue - todayDrawerExpenses);
 
+  const hideMonthlyBudget = isClinicAdminRole(req.authUser?.role);
+  const exposedBudgetExpenses = hideMonthlyBudget ? 0 : todayBudgetExpenses;
+  const exposedExpenses = hideMonthlyBudget ? todayDrawerExpenses : todayExpenses;
+
   res.json({
     pending,
     confirmedToday,
@@ -488,9 +537,9 @@ router.get('/overview', async (_req, res) => {
     todayExpectedRevenue,
     todaySubscriptionRevenue,
     totalDailyRevenue,
-    todayExpenses,
+    todayExpenses: exposedExpenses,
     todayDrawerExpenses,
-    todayBudgetExpenses,
+    todayBudgetExpenses: exposedBudgetExpenses,
     todayNetRevenue,
     todayCompleted,
     todayConfirmed,
@@ -526,14 +575,13 @@ router.get('/booking-list', async (req, res) => {
     const rawDigits = trimmed.replace(/\D/g, '');
     const userPhoneCond = rawDigits.length >= 3 ? [{ phone: { $regex: rawDigits } }] : [];
     const fileNum = Number(rawDigits);
-    const userFileNumCond = !isNaN(fileNum) && rawDigits.length >= 1 && rawDigits.length <= 6 ? [{ fileNumber: fileNum }] : [];
+    const userFileNumCond =
+      !isNaN(fileNum) && rawDigits.length >= 1 && rawDigits.length <= 6
+        ? [{ fileNumber: fileNum }]
+        : [];
 
     const matchedUsers = await User.find({
-      $or: [
-        { name: { $regex: pattern, $options: 'i' } },
-        ...userPhoneCond,
-        ...userFileNumCond,
-      ],
+      $or: [{ name: { $regex: pattern, $options: 'i' } }, ...userPhoneCond, ...userFileNumCond],
     })
       .select('_id')
       .lean();
@@ -556,9 +604,12 @@ router.get('/booking-list', async (req, res) => {
       .lean();
 
     const userIds = rows.map((a) => a.userId).filter(Boolean);
-    const users = userIds.length > 0
-      ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber').lean()
-      : [];
+    const users =
+      userIds.length > 0
+        ? await User.find({ _id: { $in: userIds } })
+            .select('_id name fileNumber')
+            .lean()
+        : [];
     const userMap = new Map(users.map((u) => [String(u._id), u]));
 
     let mappedAppointments = rows.map((a) => {
@@ -605,9 +656,12 @@ router.get('/booking-list', async (req, res) => {
   ]);
 
   const userIds = rows.map((a) => a.userId).filter(Boolean);
-  const users = userIds.length > 0
-    ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber').lean()
-    : [];
+  const users =
+    userIds.length > 0
+      ? await User.find({ _id: { $in: userIds } })
+          .select('_id name fileNumber')
+          .lean()
+      : [];
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const mappedAppointments = rows.map((a) => {
@@ -632,7 +686,12 @@ router.get('/booking-list', async (req, res) => {
 });
 
 router.get('/appointments/check-eligibility', async (req, res) => {
-  const { phone, userId, name, date: targetDateQuery } = z
+  const {
+    phone,
+    userId,
+    name,
+    date: targetDateQuery,
+  } = z
     .object({
       phone: z.string().optional(),
       userId: z.string().optional(),
@@ -648,19 +707,26 @@ router.get('/appointments/check-eligibility', async (req, res) => {
   const evaluationDateStr = targetDateQuery || todayStr;
 
   const userConds: any[] = [
-    ...(userIdClean && mongoose.Types.ObjectId.isValid(userIdClean) ? [{ _id: new mongoose.Types.ObjectId(userIdClean) }] : []),
+    ...(userIdClean && mongoose.Types.ObjectId.isValid(userIdClean)
+      ? [{ _id: new mongoose.Types.ObjectId(userIdClean) }]
+      : []),
     ...(phoneVariants.length > 0 ? [{ phone: { $in: phoneVariants } }] : []),
     ...(nameClean && nameClean.length >= 3 ? [{ name: nameClean }] : []),
   ];
 
   // Find if registered patient
-  const user = userConds.length > 0
-    ? await User.findOne({ role: 'patient', $or: userConds })
-        .select('_id name phone fileNumber')
-        .lean()
-    : null;
+  const user =
+    userConds.length > 0
+      ? await User.findOne({ role: 'patient', $or: userConds })
+          .select('_id name phone fileNumber')
+          .lean()
+      : null;
 
-  const matchedUserId = user ? String(user._id) : (userIdClean && mongoose.Types.ObjectId.isValid(userIdClean) ? userIdClean : undefined);
+  const matchedUserId = user
+    ? String(user._id)
+    : userIdClean && mongoose.Types.ObjectId.isValid(userIdClean)
+      ? userIdClean
+      : undefined;
 
   // Find past visits
   const queryConds: any[] = [];
@@ -671,15 +737,16 @@ router.get('/appointments/check-eligibility', async (req, res) => {
   }
   if (nameClean && nameClean.length >= 3) queryConds.push({ name: nameClean });
 
-  const pastVisits = queryConds.length > 0
-    ? await Appointment.find({
-        $or: queryConds,
-        status: { $in: ['confirmed', 'completed'] },
-      })
-        .select('reference date time serviceId serviceTitle status price')
-        .sort({ date: -1, time: -1 })
-        .lean()
-    : [];
+  const pastVisits =
+    queryConds.length > 0
+      ? await Appointment.find({
+          $or: queryConds,
+          status: { $in: ['confirmed', 'completed'] },
+        })
+          .select('reference date time serviceId serviceTitle status price')
+          .sort({ date: -1, time: -1 })
+          .lean()
+      : [];
 
   const history = pastVisits.map((v) => {
     const diff = diffIsoDays(todayStr, v.date);
@@ -702,11 +769,13 @@ router.get('/appointments/check-eligibility', async (req, res) => {
         hasPreviousVisit: false,
         isRegisteredPatient: true,
         fileNumber: user?.fileNumber,
-        isConsultationValid: false,
-        daysRemaining: 0,
+        isConsultationValid: true,
+        daysRemaining: 30,
         suggestedServiceId: 'nutrition',
-        humanLabel: user?.fileNumber ? `ملف #${user.fileNumber} • أول حجز بالجدول` : 'مريض مسجل بالعيادة',
-        notice: `المريض مسجل بالمركز${user?.fileNumber ? ` برقم ملف #${user.fileNumber}` : ''}، وهذا أول موعد مسجل له بالجدول. تم تحديد «كشف واستشارة بالعيادة (200 ج.م)».`,
+        humanLabel: user?.fileNumber
+          ? `ملف #${user.fileNumber} • أول حجز بالنظام`
+          : 'مريض مسجل بالعيادة',
+        notice: `المريض مسجل بالمركز${user?.fileNumber ? ` برقم ملف #${user.fileNumber}` : ''} بدون زيارات سابقة مسجلة بالنظام — خيار «كشف» و«إعادة كشف (70 ج.م)» متاحان، وتبدأ مهلة الـ 30 يوماً بعد إتمام الزيارة.`,
         history: [],
       });
     }
@@ -714,11 +783,12 @@ router.get('/appointments/check-eligibility', async (req, res) => {
     return res.json({
       hasPreviousVisit: false,
       isRegisteredPatient: false,
-      isConsultationValid: false,
-      daysRemaining: 0,
+      isConsultationValid: true,
+      daysRemaining: 30,
       suggestedServiceId: 'nutrition',
-      humanLabel: 'حجز لأول مرة بالعيادة',
-      notice: 'حجز مريض جديد لأول مرة بالعيادة. يتم الحجز كـ «كشف واستشارة بالعيادة (200 ج.م)».',
+      humanLabel: 'بدون سجل مسبق • الكشف والإعادة متاحان',
+      notice:
+        'لا توجد زيارات سابقة مسجلة بالنظام لهذا الرقم — يمكنك اختيار «كشف (200 ج.م)» أو «إعادة كشف (70 ج.م)» لمرضى العيادة الحاليين، وتُغلق الإعادة تلقائياً بعد مرور 30 يوماً من الزيارة.',
       history: [],
     });
   }
@@ -781,7 +851,9 @@ router.get('/appointments/awaiting-outcome', async (_req, res) => {
   const userIds = rows.map((a) => a.userId).filter(Boolean);
   const users =
     userIds.length > 0
-      ? await User.find({ _id: { $in: userIds } }).select('_id name fileNumber').lean()
+      ? await User.find({ _id: { $in: userIds } })
+          .select('_id name fileNumber')
+          .lean()
       : [];
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
@@ -824,6 +896,7 @@ router.post('/manual-booking', async (req, res) => {
   const bypassDailyCapacity = Boolean(rawBody.bypassDailyCapacity);
   const allowOverlap = Boolean(rawBody.allowOverlap);
   const longVisit = Boolean(rawBody.longVisit);
+  const queueOnly = Boolean(rawBody.queueOnly);
   const requestedAge =
     typeof rawBody.age === 'number'
       ? rawBody.age
@@ -835,9 +908,14 @@ router.post('/manual-booking', async (req, res) => {
   delete rawBody.bypassDailyCapacity;
   delete rawBody.allowOverlap;
   delete rawBody.longVisit;
+  delete rawBody.queueOnly;
   delete rawBody.channel;
   delete rawBody.onlineChannelType;
   delete rawBody.age;
+
+  if (queueOnly && (!rawBody.time || typeof rawBody.time !== 'string' || !rawBody.time.trim())) {
+    rawBody.time = '21:00';
+  }
 
   const data = bookingSchema.parse(rawBody);
   const key = z.string().uuid().parse(req.get('Idempotency-Key'));
@@ -860,8 +938,9 @@ router.post('/manual-booking', async (req, res) => {
     autoConfirm: true,
     allowOverlap,
     longVisit,
+    queueOnly,
     bypassPatientDailyLimit: true,
-    bypassDailyCapacity,
+    bypassDailyCapacity: bypassDailyCapacity || queueOnly,
     checkedInNow: arrivedNow,
     actor: 'admin',
     bookingSource: 'admin',
@@ -874,10 +953,7 @@ router.post('/manual-booking', async (req, res) => {
     );
     result.appointment.age = requestedAge;
     if (matchedUserId) {
-      await User.updateOne(
-        { _id: matchedUserId, age: null },
-        { $set: { age: requestedAge } },
-      );
+      await User.updateOne({ _id: matchedUserId, age: null }, { $set: { age: requestedAge } });
     }
   }
 
@@ -889,7 +965,9 @@ router.post('/manual-booking', async (req, res) => {
       patientPhone: data.phone,
       type: 'appointment',
       title: 'تم تأكيد موعدك بنجاح! 📅',
-      body: `تم تسجيل وتأكيد موعدك بتاريخ ${data.date} الساعة ${data.time}. يسعدنا استقبالك في مركز المستقبل.`,
+      body: result.appointment.isQueueOnly
+        ? `تم تسجيل وتأكيد موعدك على طابور اليوم (دور #${result.appointment.turnNumber ?? ''}) بتاريخ ${data.date}. يسعدنا استقبالك في مركز المستقبل.`
+        : `تم تسجيل وتأكيد موعدك بتاريخ ${data.date} الساعة ${data.time}. يسعدنا استقبالك في مركز المستقبل.`,
       link: '/account?tab=appointments',
     });
   } catch (err) {

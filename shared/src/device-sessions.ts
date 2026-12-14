@@ -38,6 +38,7 @@ export interface DeviceCourse {
   id: string;
   reference: string;
   patientId?: string | null;
+  patientFileNumber?: number | null;
   patientName: string;
   patientPhone: string;
   patientAge?: number | null;

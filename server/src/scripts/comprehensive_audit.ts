@@ -7,7 +7,11 @@ import { DeviceCourseModel } from '../models/device-course.model.js';
 import { DoctorShift } from '../models/doctor-shift.model.js';
 import { hash } from '../lib/crypto.js';
 import { verify } from '../services/auth.service.js';
-import { startDoctorShift, pauseDoctorShift, resumeDoctorShift } from '../services/operations/doctor-shift.service.js';
+import {
+  startDoctorShift,
+  pauseDoctorShift,
+  resumeDoctorShift,
+} from '../services/operations/doctor-shift.service.js';
 
 interface TestResult {
   suite: string;
@@ -35,7 +39,7 @@ async function runAudit() {
   // Section 1: Financial Collection & Payment Input
   // ==========================================
   console.log('--- 1. Auditing Financial Collection & Payment Input ---');
-  
+
   // Create a temporary mock course to test recording payments of 1000, 951, 500, 250
   const mockCourse = await DeviceCourseModel.create({
     reference: 'DC-AUDIT-TEST-01',
@@ -83,19 +87,19 @@ async function runAudit() {
       mockCourse.paidAmount === 2701,
       'Financial Collection',
       'Amounts 1000, 951, 500, 250 processed and summed correctly',
-      `Expected 2701, got ${mockCourse.paidAmount}`
+      `Expected 2701, got ${mockCourse.paidAmount}`,
     );
     assert(
       mockCourse.remainingAmount === 2299,
       'Financial Collection',
       'Remaining balance adjusted correctly',
-      `Expected 2299, got ${mockCourse.remainingAmount}`
+      `Expected 2299, got ${mockCourse.remainingAmount}`,
     );
     assert(
       mockCourse.payments.length === 4,
       'Financial Collection',
       '4 distinct payment entries recorded',
-      `Count: ${mockCourse.payments.length}`
+      `Count: ${mockCourse.payments.length}`,
     );
   } finally {
     await DeviceCourseModel.deleteOne({ _id: mockCourse._id });
@@ -120,44 +124,62 @@ async function runAudit() {
 
   const day0 = testEligibilityLogic('2026-11-27');
   assert(
-    day0.diff === 0 && day0.isConsultationValid && day0.daysRemaining === 30 && day0.suggestedServiceId === 'followup',
+    day0.diff === 0 &&
+      day0.isConsultationValid &&
+      day0.daysRemaining === 30 &&
+      day0.suggestedServiceId === 'followup',
     '30-Day Rule',
-    'Day 0 (Today): isConsultationValid=true, 30 days remaining, suggested=followup'
+    'Day 0 (Today): isConsultationValid=true, 30 days remaining, suggested=followup',
   );
 
   const day15 = testEligibilityLogic('2026-11-12');
   assert(
-    day15.diff === 15 && day15.isConsultationValid && day15.daysRemaining === 15 && day15.suggestedServiceId === 'followup',
+    day15.diff === 15 &&
+      day15.isConsultationValid &&
+      day15.daysRemaining === 15 &&
+      day15.suggestedServiceId === 'followup',
     '30-Day Rule',
-    'Day 15: isConsultationValid=true, 15 days remaining, suggested=followup'
+    'Day 15: isConsultationValid=true, 15 days remaining, suggested=followup',
   );
 
   const day29 = testEligibilityLogic('2026-10-29');
   assert(
-    day29.diff === 29 && day29.isConsultationValid && day29.daysRemaining === 1 && day29.suggestedServiceId === 'followup',
+    day29.diff === 29 &&
+      day29.isConsultationValid &&
+      day29.daysRemaining === 1 &&
+      day29.suggestedServiceId === 'followup',
     '30-Day Rule',
-    'Day 29: isConsultationValid=true, 1 day remaining, suggested=followup'
+    'Day 29: isConsultationValid=true, 1 day remaining, suggested=followup',
   );
 
   const day30 = testEligibilityLogic('2026-10-28');
   assert(
-    day30.diff === 30 && day30.isConsultationValid && day30.daysRemaining === 0 && day30.suggestedServiceId === 'followup',
+    day30.diff === 30 &&
+      day30.isConsultationValid &&
+      day30.daysRemaining === 0 &&
+      day30.suggestedServiceId === 'followup',
     '30-Day Rule',
-    'Day 30 EXACT (Boundary): isConsultationValid=true, 0 days remaining, suggested=followup (Last Day)'
+    'Day 30 EXACT (Boundary): isConsultationValid=true, 0 days remaining, suggested=followup (Last Day)',
   );
 
   const day31 = testEligibilityLogic('2026-10-27');
   assert(
-    day31.diff === 31 && !day31.isConsultationValid && day31.daysRemaining === 0 && day31.suggestedServiceId === 'nutrition',
+    day31.diff === 31 &&
+      !day31.isConsultationValid &&
+      day31.daysRemaining === 0 &&
+      day31.suggestedServiceId === 'nutrition',
     '30-Day Rule',
-    'Day 31 EXACT (Expired): isConsultationValid=false, daysRemaining=0, flipped to nutrition (200 EGP)'
+    'Day 31 EXACT (Expired): isConsultationValid=false, daysRemaining=0, flipped to nutrition (200 EGP)',
   );
 
   const day60 = testEligibilityLogic('2026-09-28');
   assert(
-    day60.diff === 60 && !day60.isConsultationValid && day60.daysRemaining === 0 && day60.suggestedServiceId === 'nutrition',
+    day60.diff === 60 &&
+      !day60.isConsultationValid &&
+      day60.daysRemaining === 0 &&
+      day60.suggestedServiceId === 'nutrition',
     '30-Day Rule',
-    'Day 60 (Expired): isConsultationValid=false, daysRemaining=0, flipped to nutrition (200 EGP)'
+    'Day 60 (Expired): isConsultationValid=false, daysRemaining=0, flipped to nutrition (200 EGP)',
   );
 
   // Test guest linking and duplicate prevention
@@ -197,25 +219,33 @@ async function runAudit() {
     // Auto-link past appointments
     const updateRes = await Appointment.updateMany(
       { phone: guestPhone, userId: null },
-      { $set: { userId: newUser._id } }
+      { $set: { userId: newUser._id } },
     );
-    assert(updateRes.modifiedCount >= 1, 'Patient Linking', 'Past guest appointment retroactively linked to new user file');
+    assert(
+      updateRes.modifiedCount >= 1,
+      'Patient Linking',
+      'Past guest appointment retroactively linked to new user file',
+    );
 
     const verifiedAppt = await Appointment.findOne({ reference: 'FC-TEST-GUEST-01' });
     assert(
       verifiedAppt?.userId?.toString() === newUser._id.toString(),
       'Patient Linking',
-      'Appointment userId matches new registered patient ID'
+      'Appointment userId matches new registered patient ID',
     );
     assert(
       verifiedAppt?.date === '2026-10-01' && verifiedAppt?.serviceId === 'nutrition',
       'Patient Linking',
-      'Past appointment details (date, serviceId, price) preserved unchanged'
+      'Past appointment details (date, serviceId, price) preserved unchanged',
     );
 
     // Duplicate creation test
     const duplicateCheck = await User.findOne({ phone: guestPhone });
-    assert(Boolean(duplicateCheck), 'Patient Linking', 'Duplicate prevention identifies existing user profile');
+    assert(
+      Boolean(duplicateCheck),
+      'Patient Linking',
+      'Duplicate prevention identifies existing user profile',
+    );
   } finally {
     if (testUserId) await User.deleteOne({ _id: testUserId });
     await Appointment.deleteOne({ reference: 'FC-TEST-GUEST-01' });
@@ -237,21 +267,43 @@ async function runAudit() {
   assert(doctorUser?.role === 'doctor', 'Staff Accounts', 'Doctor role is "doctor"');
 
   assert(Boolean(receptionUser), 'Staff Accounts', 'Receptionist account exists (+201022222222)');
-  assert(receptionUser?.role === 'receptionist', 'Staff Accounts', 'Receptionist role is "receptionist"');
+  assert(
+    receptionUser?.role === 'receptionist',
+    'Staff Accounts',
+    'Receptionist role is "receptionist"',
+  );
 
   // Verify passwords authenticate properly without printing passwords
   const adminPwValid = adminUser ? await verify('Admin@123456', adminUser.passwordHash) : false;
-  assert(adminPwValid, 'Staff Accounts', 'Admin password verifies successfully against passwordHash');
+  assert(
+    adminPwValid,
+    'Staff Accounts',
+    'Admin password verifies successfully against passwordHash',
+  );
 
   const docPwValid = doctorUser ? await verify('Doctor@123456', doctorUser.passwordHash) : false;
-  assert(docPwValid, 'Staff Accounts', 'Doctor password verifies successfully against passwordHash');
+  assert(
+    docPwValid,
+    'Staff Accounts',
+    'Doctor password verifies successfully against passwordHash',
+  );
 
-  const recPwValid = receptionUser ? await verify('Reception@123456', receptionUser.passwordHash) : false;
-  assert(recPwValid, 'Staff Accounts', 'Receptionist password verifies successfully against passwordHash');
+  const recPwValid = receptionUser
+    ? await verify('Reception@123456', receptionUser.passwordHash)
+    : false;
+  assert(
+    recPwValid,
+    'Staff Accounts',
+    'Receptionist password verifies successfully against passwordHash',
+  );
 
   // Total patient count check: verify old accounts exist
   const totalPatients = await User.countDocuments({ role: 'patient' });
-  assert(totalPatients > 0, 'Staff Accounts', `Existing patient accounts preserved (Total patients in DB: ${totalPatients})`);
+  assert(
+    totalPatients > 0,
+    'Staff Accounts',
+    `Existing patient accounts preserved (Total patients in DB: ${totalPatients})`,
+  );
 
   // ==========================================
   // Section 4: Demo Appointments & State Persistence
@@ -260,40 +312,79 @@ async function runAudit() {
 
   const todayStrCairo = DateTime.now().setZone('Africa/Cairo').toISODate()!;
   const demoRefs = ['FC-DEMO-00', 'FC-DEMO-01', 'FC-DEMO-02', 'FC-DEMO-03', 'FC-DEMO-04'];
-  const demoAppts = await Appointment.find({ reference: { $in: demoRefs } }).select('+phone +whatsapp').sort({ time: 1 });
+  const demoAppts = await Appointment.find({ reference: { $in: demoRefs } })
+    .select('+phone +whatsapp')
+    .sort({ time: 1 });
 
-  assert(demoAppts.length === 5, 'Demo Appointments', `All 5 demo appointments exist in DB (Found: ${demoAppts.length})`);
+  assert(
+    demoAppts.length === 5,
+    'Demo Appointments',
+    `All 5 demo appointments exist in DB (Found: ${demoAppts.length})`,
+  );
 
-  const allSynthetic = demoAppts.every((a) => a.phone?.startsWith('+2010000990') && a.name.includes('تجريبي'));
-  assert(allSynthetic, 'Demo Appointments', 'All demo appointments are strictly synthetic with test phone numbers');
+  const allSynthetic = demoAppts.every(
+    (a) => a.phone?.startsWith('+2010000990') && a.name.includes('تجريبي'),
+  );
+  assert(
+    allSynthetic,
+    'Demo Appointments',
+    'All demo appointments are strictly synthetic with test phone numbers',
+  );
 
   const allToday = demoAppts.every((a) => a.date === todayStrCairo);
-  assert(allToday, 'Demo Appointments', `All demo appointments belong to today's Cairo agenda (${todayStrCairo})`);
+  assert(
+    allToday,
+    'Demo Appointments',
+    `All demo appointments belong to today's Cairo agenda (${todayStrCairo})`,
+  );
 
   // Verify Shift State machine operations on today's shift
   const freshShift = await startDoctorShift(todayStrCairo, doctorUser?._id, 'د. رنا ياسر الشوري');
-  assert(Boolean(freshShift.startedAt && !freshShift.isPaused), 'Doctor Shift Lifecycle', 'startDoctorShift sets startedAt and isPaused=false');
+  assert(
+    Boolean(freshShift.startedAt && !freshShift.isPaused),
+    'Doctor Shift Lifecycle',
+    'startDoctorShift sets startedAt and isPaused=false',
+  );
 
-  const pausedShift = await pauseDoctorShift(todayStrCairo, 'break', 'استراحة عمل تجريبية', doctorUser?._id);
-  assert(pausedShift.isPaused === true, 'Doctor Shift Lifecycle', 'pauseDoctorShift sets isPaused to true');
-  assert(pausedShift.pauses.length >= 1, 'Doctor Shift Lifecycle', 'Pause history logged with reason and notes');
+  const pausedShift = await pauseDoctorShift(
+    todayStrCairo,
+    'break',
+    'استراحة عمل تجريبية',
+    doctorUser?._id,
+  );
+  assert(
+    pausedShift.isPaused === true,
+    'Doctor Shift Lifecycle',
+    'pauseDoctorShift sets isPaused to true',
+  );
+  assert(
+    pausedShift.pauses.length >= 1,
+    'Doctor Shift Lifecycle',
+    'Pause history logged with reason and notes',
+  );
 
   const resumedShift = await resumeDoctorShift(todayStrCairo, doctorUser?._id);
-  assert(resumedShift.isPaused === false, 'Doctor Shift Lifecycle', 'resumeDoctorShift resumes shift (isPaused=false)');
+  assert(
+    resumedShift.isPaused === false,
+    'Doctor Shift Lifecycle',
+    'resumeDoctorShift resumes shift (isPaused=false)',
+  );
 
   // Verify persistence: query fresh from DB
   const persistedShift = await DoctorShift.findOne({ date: todayStrCairo });
   assert(
     persistedShift?.isPaused === false && (persistedShift?.pauses?.length || 0) >= 1,
     'Doctor Shift Persistence',
-    'Shift state and pauses are fully persisted in MongoDB'
+    'Shift state and pauses are fully persisted in MongoDB',
   );
 
   console.log('\n==========================================');
-  console.log(`Audit Complete: ${results.filter(r => r.passed).length}/${results.length} checks passed.`);
+  console.log(
+    `Audit Complete: ${results.filter((r) => r.passed).length}/${results.length} checks passed.`,
+  );
   console.log('==========================================\n');
 
-  if (results.some(r => !r.passed)) {
+  if (results.some((r) => !r.passed)) {
     process.exit(1);
   } else {
     process.exit(0);

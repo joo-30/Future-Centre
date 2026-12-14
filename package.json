@@ -32,11 +32,11 @@
     "clean": "node scripts/clean-build.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.1",
+    "@playwright/test": "1.65.0",
     "@types/node": "^22.19.0",
     "@types/supertest": "^6.0.3",
     "concurrently": "^10.0.7",
-    "playwright": "^1.65.1",
+    "playwright": "1.65.0",
     "prettier": "3.6.2",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",

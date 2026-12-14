@@ -6,13 +6,13 @@ async function test() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage();
   await page.setViewportSize({ width: 540, height: 1100 });
-  
+
   // 1. Home
   await page.goto('http://localhost:5176/', { waitUntil: 'networkidle' });
   console.log('1. Home Loaded');
   const programBtns = await page.locator('button:has-text("طلب البرنامج")').count();
   console.log('   Program Buttons count:', programBtns);
-  
+
   // Test clicking "طلب البرنامج"
   if (programBtns > 0) {
     await page.locator('button:has-text("طلب البرنامج")').first().click();
@@ -21,7 +21,7 @@ async function test() {
     console.log('   Program Interest Modal Visible:', modalVisible);
     // Close modal
     const closeBtn = page.locator('button[aria-label="إغلاق"], button:has-text("✕")');
-    if (await closeBtn.count() > 0) await closeBtn.first().click();
+    if ((await closeBtn.count()) > 0) await closeBtn.first().click();
   }
 
   // 2. BMI

@@ -63,7 +63,11 @@ export function CourseHistoryModal({
 
   async function handleDeletePayment(paymentId: string, amount: number) {
     if (!course) return;
-    if (!window.confirm(`هل أنت متأكد من حذف الدفعة المالية (${formatPrice(amount)} ج.م) وإعادتها للمتبقي؟`)) {
+    if (
+      !window.confirm(
+        `هل أنت متأكد من حذف الدفعة المالية (${formatPrice(amount)} ج.م) وإعادتها للمتبقي؟`,
+      )
+    ) {
       return;
     }
     setBusyId(paymentId);
@@ -104,21 +108,30 @@ export function CourseHistoryModal({
       case 'instapay':
         return (
           <span className="ds-pay-method-badge" style={{ color: '#059669', background: '#ecfdf5' }}>
-            <Zap size={12} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }} />
+            <Zap
+              size={12}
+              style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }}
+            />
             إنستاباي
           </span>
         );
       case 'vodafone_cash':
         return (
           <span className="ds-pay-method-badge" style={{ color: '#b91c1c', background: '#fef2f2' }}>
-            <Smartphone size={12} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }} />
+            <Smartphone
+              size={12}
+              style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }}
+            />
             فودافون كاش
           </span>
         );
       case 'card':
         return (
           <span className="ds-pay-method-badge" style={{ color: '#2563eb', background: '#eff6ff' }}>
-            <CreditCard size={12} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }} />
+            <CreditCard
+              size={12}
+              style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }}
+            />
             فيزا / بطاقة
           </span>
         );
@@ -126,7 +139,10 @@ export function CourseHistoryModal({
       default:
         return (
           <span className="ds-pay-method-badge" style={{ color: '#1e293b', background: '#f1f5f9' }}>
-            <Banknote size={12} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }} />
+            <Banknote
+              size={12}
+              style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '3px' }}
+            />
             كاش بالعيادة
           </span>
         );
@@ -134,30 +150,37 @@ export function CourseHistoryModal({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={`ملف وسجل كورس: ${course.patientName}`}
-    >
+    <Modal open={open} onClose={onClose} title={`ملف وسجل كورس: ${course.patientName}`}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', direction: 'rtl' }}>
         {/* Luxury Medical Patient Dossier Header */}
         <div className="ds-dossier-head">
           <div className="ds-dossier-patient-row">
             <div className="ds-dossier-user-info">
-              <div className="ds-dossier-avatar">
-                {course.patientName.trim().charAt(0) || 'م'}
-              </div>
+              <div className="ds-dossier-avatar">{course.patientName.trim().charAt(0) || 'م'}</div>
               <div className="ds-dossier-meta">
                 <h3>{course.patientName}</h3>
                 <div className="ds-dossier-submeta">
                   <span className="phone-text">{course.patientPhone}</span>
+                  {typeof course.patientFileNumber === 'number' && course.patientFileNumber > 0 && (
+                    <>
+                      <span>•</span>
+                      <span className="code-badge">
+                        ملف <bdi dir="ltr">#{course.patientFileNumber}</bdi>
+                      </span>
+                    </>
+                  )}
                   <span>•</span>
-                  <span className="code-badge">{course.reference}</span>
+                  <span className="code-badge">
+                    كورس <bdi dir="ltr">#{course.reference}</bdi>
+                  </span>
                   {course.startDate && (
                     <>
                       <span>•</span>
                       <span>
-                        <Calendar size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '2px' }} />
+                        <Calendar
+                          size={13}
+                          style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '2px' }}
+                        />
                         بدأ في: {course.startDate}
                       </span>
                     </>
@@ -166,7 +189,10 @@ export function CourseHistoryModal({
                     <>
                       <span>•</span>
                       <span>
-                        <UserCheck size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '2px' }} />
+                        <UserCheck
+                          size={13}
+                          style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '2px' }}
+                        />
                         سُجّل بواسطة: {course.recordedByName}
                       </span>
                     </>
@@ -176,9 +202,7 @@ export function CourseHistoryModal({
             </div>
 
             <div className="ds-dossier-badges">
-              <span className="ds-dossier-pkg-badge">
-                {course.packageTitle}
-              </span>
+              <span className="ds-dossier-pkg-badge">{course.packageTitle}</span>
               <span
                 className={`ds-dossier-status-pill ${course.status === 'completed' ? 'completed' : 'active'}`}
               >
@@ -258,26 +282,32 @@ export function CourseHistoryModal({
             {sessions.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a3b8' }}>
                 <CalendarCheck size={36} style={{ margin: '0 auto 0.5rem', opacity: 0.4 }} />
-                <p style={{ margin: 0, fontWeight: 700 }}>لم يتم تسجيل حضور أي جلسات لهذا الكورس حتى الآن.</p>
+                <p style={{ margin: 0, fontWeight: 700 }}>
+                  لم يتم تسجيل حضور أي جلسات لهذا الكورس حتى الآن.
+                </p>
               </div>
             ) : (
               sessions.map((s, idx) => (
                 <div key={s.id || idx} className="ds-session-timeline-card">
                   <div className="ds-session-right-block">
-                    <div className="ds-session-num-badge">
-                      {s.sessionNumber}
-                    </div>
+                    <div className="ds-session-num-badge">{s.sessionNumber}</div>
                     <div className="ds-session-details">
                       <div className="ds-session-date-time">
                         <Calendar size={14} color="#64748b" />
                         <span>{s.date}</span>
                       </div>
                       {(s.targetArea || s.recordedByName) && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            marginTop: '0.2rem',
+                            flexWrap: 'wrap',
+                          }}
+                        >
                           {s.targetArea && (
-                            <span className="ds-session-area-pill">
-                              {s.targetArea}
-                            </span>
+                            <span className="ds-session-area-pill">{s.targetArea}</span>
                           )}
                           {s.recordedByName && (
                             <span className="ds-recorded-by-chip">
@@ -287,23 +317,20 @@ export function CourseHistoryModal({
                           )}
                         </div>
                       )}
-                      {s.notes && (
-                        <span className="ds-session-notes-quote">
-                          «{s.notes}»
-                        </span>
-                      )}
+                      {s.notes && <span className="ds-session-notes-quote">«{s.notes}»</span>}
                     </div>
                   </div>
 
-                  <div className="ds-session-left-financial" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <div
+                    className="ds-session-left-financial"
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}
+                  >
                     {s.paidAmount > 0 ? (
                       <span className="ds-session-paid-chip">
                         + تم سداد {formatPrice(s.paidAmount)}
                       </span>
                     ) : (
-                      <span className="ds-session-no-pay-chip">
-                        حضور جلسة فقط
-                      </span>
+                      <span className="ds-session-no-pay-chip">حضور جلسة فقط</span>
                     )}
                     {s.id && (
                       <button
@@ -329,17 +356,24 @@ export function CourseHistoryModal({
             {payments.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a3b8' }}>
                 <ReceiptText size={36} style={{ margin: '0 auto 0.5rem', opacity: 0.4 }} />
-                <p style={{ margin: 0, fontWeight: 700 }}>لا توجد دفعات أو مقبوضات مسجلة حتى الآن.</p>
+                <p style={{ margin: 0, fontWeight: 700 }}>
+                  لا توجد دفعات أو مقبوضات مسجلة حتى الآن.
+                </p>
               </div>
             ) : (
               payments.map((p, idx) => (
                 <div key={p.id || idx} className="ds-payment-receipt-card">
                   <div className="ds-payment-right-info">
                     <div className="ds-payment-receipt-title">
-                      {p.notes || (p.sessionNumber ? `سداد قسط جلسة رقم (${p.sessionNumber})` : 'سداد قسط مالي')}
+                      {p.notes ||
+                        (p.sessionNumber
+                          ? `سداد قسط جلسة رقم (${p.sessionNumber})`
+                          : 'سداد قسط مالي')}
                     </div>
                     <div className="ds-payment-date-method">
-                      <span>{p.date} {p.time ? `(${p.time})` : ''}</span>
+                      <span>
+                        {p.date} {p.time ? `(${p.time})` : ''}
+                      </span>
                       <span>•</span>
                       {getMethodBadge(p.method)}
                       {p.recordedByName && (
@@ -355,9 +389,7 @@ export function CourseHistoryModal({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <div className="ds-payment-left-amount">
-                      + {formatPrice(p.amount)}
-                    </div>
+                    <div className="ds-payment-left-amount">+ {formatPrice(p.amount)}</div>
                     {p.id && (
                       <button
                         type="button"

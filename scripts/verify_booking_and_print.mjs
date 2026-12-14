@@ -4,7 +4,7 @@ const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Verify Booking page at 1280px (laptop viewport)
   console.log('1. Testing /booking page at 1280px...');
   const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, locale: 'ar-EG' });
@@ -36,7 +36,7 @@ async function main() {
   const printBtn = page.locator('.bqp-btn-print').first();
   if (await printBtn.isVisible()) {
     console.log('Found Print button, clicking it...');
-    
+
     // We can also evaluate what HTML handlePrint writes to the iframe, or capture the iframe content
     await page.evaluate(() => {
       // Find the print button and click

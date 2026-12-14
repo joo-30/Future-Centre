@@ -11,7 +11,7 @@ async function main() {
     { name: '768', w: 768, h: 1024 },
     { name: '1280', w: 1280, h: 800 },
     { name: '1366', w: 1366, h: 768 },
-    { name: '1440', w: 1440, h: 900 }
+    { name: '1440', w: 1440, h: 900 },
   ];
 
   for (const vp of viewports) {
@@ -30,7 +30,7 @@ async function main() {
   console.log('All Phase 1 login screenshots saved successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

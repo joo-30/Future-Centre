@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { RequireAuth } from '../components/Auth';
+import { RequireAuth, RequireDirector } from '../components/Auth';
 import { Layout } from '../components/Layout';
-import { Loading } from '../components/ui';
+import { PageRouteSkeleton } from '../components/Skeleton';
 import { Home } from '../features/home/Home';
 import { About } from '../features/public/About';
 import { ArticleDetail } from '../features/public/ArticleDetail';
@@ -38,7 +38,7 @@ export function App() {
   return (
     <>
       <PageMeta />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<PageRouteSkeleton />}>
         <Routes>
           <Route path="login" element={<AuthPage />} />
           <Route path="register" element={<AuthPage mode="register" />} />
@@ -55,6 +55,7 @@ export function App() {
             <Route path="appointments" element={<AdminAppointments />} />
             <Route path="sessions" element={<AdminDeviceSessions />} />
             <Route path="device-sessions" element={<AdminDeviceSessions />} />
+            <Route path="expenses" element={<AdminExpenses />} />
             <Route path="programs" element={<AdminPrograms />} />
             <Route path="patients" element={<AdminPatients />} />
             <Route path="patients/:identifier" element={<AdminPatientProfile />} />
@@ -65,8 +66,14 @@ export function App() {
             <Route path="schedule" element={<AdminSchedule />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="stories" element={<AdminStories />} />
-            <Route path="dashboard" element={<AdminAnalytics />} />
-            <Route path="expenses" element={<AdminExpenses />} />
+            <Route
+              path="dashboard"
+              element={
+                <RequireDirector>
+                  <AdminAnalytics />
+                </RequireDirector>
+              }
+            />
             <Route path="analytics" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>

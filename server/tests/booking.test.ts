@@ -258,7 +258,9 @@ describe('real MongoDB booking transactions', () => {
     expect(manualRes.body.appointment.status).toBe('confirmed');
     expect(manualRes.body.appointment.holdUntil).toBeNull();
 
-    const saved = await Appointment.findOne({ reference: manualRes.body.appointment.reference }).lean();
+    const saved = await Appointment.findOne({
+      reference: manualRes.body.appointment.reference,
+    }).lean();
     expect(saved?.status).toBe('confirmed');
     expect(saved?.holdUntil).toBeNull();
     expect(String(saved?.userId)).toBe(String(createdPatient.user._id));
@@ -269,7 +271,13 @@ describe('real MongoDB booking transactions', () => {
   it('supports configurable online slotCapacity and 30m intervals without breaking exclusivity', async () => {
     await Clinic.updateOne(
       { key: 'main' },
-      { $set: { 'dailyLimit.slotCapacity': 3, 'dailyLimit.slotIntervalMinutes': 30, 'dailyLimit.maxPatients': 45 } },
+      {
+        $set: {
+          'dailyLimit.slotCapacity': 3,
+          'dailyLimit.slotIntervalMinutes': 30,
+          'dailyLimit.maxPatients': 45,
+        },
+      },
     );
 
     const openDate = nextOpenDate();
@@ -292,7 +300,13 @@ describe('real MongoDB booking transactions', () => {
 
     await Clinic.updateOne(
       { key: 'main' },
-      { $set: { 'dailyLimit.slotCapacity': 1, 'dailyLimit.slotIntervalMinutes': 45, 'dailyLimit.maxPatients': 12 } },
+      {
+        $set: {
+          'dailyLimit.slotCapacity': 1,
+          'dailyLimit.slotIntervalMinutes': 45,
+          'dailyLimit.maxPatients': 12,
+        },
+      },
     );
   });
   it('blocks accidental overlapping manual bookings by default and allows explicit override + session lifecycle', async () => {
@@ -362,6 +376,16 @@ describe('real MongoDB booking transactions', () => {
     expect(undoRes.body.queueStage).toBe('booked');
     expect(undoRes.body.arrivedAt).toBeNull();
 
+    // Opening the day + marking doctor arrival is required before starting a session
+    const blockedStartRes = await admin(ref1, { action: 'start_session' });
+    expect(blockedStartRes.status).toBe(409);
+
+    const startShiftRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/start')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: todayCairo });
+    expect(startShiftRes.status).toBe(200);
+
     const startRes = await admin(ref1, { action: 'start_session' });
     expect(startRes.status).toBe(200);
     expect(startRes.body.queueStage).toBe('in_session');
@@ -398,13 +422,35 @@ describe('real MongoDB booking transactions', () => {
     expect(completeRes.body.actualDurationMinutes).toBeGreaterThanOrEqual(1);
   });
 
-  it('enforces 30-day followup rule from latest appointment (allows within 30d of last followup, rejects >30d or brand new)', async () => {
+  it('allows followup when no prior visit is recorded, enforces 30-day window once visited, and locks >30d', async () => {
     const todayCairo = DateTime.now().setZone('Africa/Cairo').toISODate()!;
     const oldPrimaryDate = DateTime.fromISO(todayCairo).minus({ days: 120 }).toISODate()!;
     const recentFollowupDate = DateTime.fromISO(todayCairo).minus({ days: 3 }).toISODate()!;
     const expiredLastDate = DateTime.fromISO(todayCairo).minus({ days: 31 }).toISODate()!;
     const targetOpenDate = nextOpenDate();
     await Clinic.updateOne({ key: 'main' }, { $set: { 'dailyLimit.maxPatients': 45 } });
+
+    // 0. Patient with NO prior recorded visit in the system is allowed to book followup (clinic onboarding rule)
+    const legacyPreSystemElig = await request(app)
+      .get('/api/admin/appointments/check-eligibility')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .query({ phone: '01018947711' });
+    expect(legacyPreSystemElig.status).toBe(200);
+    expect(legacyPreSystemElig.body.isConsultationValid).toBe(true);
+
+    const legacyFollowupRes = await request(app)
+      .post('/api/admin/manual-booking')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'followup',
+        date: targetOpenDate,
+        time: '12:00',
+        name: 'مريضة متابعة سابقة',
+        phone: '01018947711',
+        consent: true,
+      });
+    expect(legacyFollowupRes.status).toBe(201);
 
     // 1. Patient with latest appointment 31 days ago (> 30 days) must be rejected for followup
     const expiredVisitRes = await request(app)
@@ -497,7 +543,8 @@ describe('real MongoDB booking transactions', () => {
 
     // Booking on day +32 after recentFollowupDate (> 30 days) must be rejected
     let beyond30FromRecent = DateTime.fromISO(recentFollowupDate).plus({ days: 32 });
-    while (beyond30FromRecent.weekday === 5) beyond30FromRecent = beyond30FromRecent.plus({ days: 1 });
+    while (beyond30FromRecent.weekday === 5)
+      beyond30FromRecent = beyond30FromRecent.plus({ days: 1 });
     const deniedBeyond30 = await request(app)
       .post('/api/admin/manual-booking')
       .set('X-Admin-Key', config.ADMIN_API_KEY)
@@ -577,7 +624,9 @@ describe('real MongoDB booking transactions', () => {
     await Clinic.updateOne({ key: 'main' }, { $set: { safetyBufferMinutes: 0 } });
 
     // 1. Website patient books at 15:00 (3:00 PM) with nutrition (45m initial default)
-    const webRes = await book(data({ date: openDate, time: '15:00', name: 'يوسف اختبار', phone: '01099911122' }));
+    const webRes = await book(
+      data({ date: openDate, time: '15:00', name: 'يوسف اختبار', phone: '01099911122' }),
+    );
     expect(webRes.status).toBe(201);
     expect(webRes.body.appointment.bookingSource).toBe('website');
     expect(webRes.body.appointment.channel).toBe('clinic');
@@ -591,10 +640,18 @@ describe('real MongoDB booking transactions', () => {
         .set('X-Admin-Key', config.ADMIN_API_KEY)
         .query({ serviceId: 'nutrition', date: openDate }),
     ]);
-    expect(webAvail.body.slots.find((s: { time: string }) => s.time === '15:00')?.available).toBe(false);
-    expect(manualAvail.body.slots.find((s: { time: string }) => s.time === '15:00')?.available).toBe(false);
-    expect(webAvail.body.slots.find((s: { time: string }) => s.time === '15:45')?.available).toBe(true);
-    expect(manualAvail.body.slots.find((s: { time: string }) => s.time === '15:45')?.available).toBe(true);
+    expect(webAvail.body.slots.find((s: { time: string }) => s.time === '15:00')?.available).toBe(
+      false,
+    );
+    expect(
+      manualAvail.body.slots.find((s: { time: string }) => s.time === '15:00')?.available,
+    ).toBe(false);
+    expect(webAvail.body.slots.find((s: { time: string }) => s.time === '15:45')?.available).toBe(
+      true,
+    );
+    expect(
+      manualAvail.body.slots.find((s: { time: string }) => s.time === '15:45')?.available,
+    ).toBe(true);
 
     // 3. Updating safetyBufferMinutes to 5m affects new availability (next after 15:00 stays 15:45 for that existing 45m booking,
     // while a new 16:00 booking reserves 50m -> next becomes 16:50) without modifying Yusuf's locked snapshot
@@ -607,7 +664,9 @@ describe('real MongoDB booking transactions', () => {
       });
     expect(updRes.status).toBe(200);
 
-    const existingAfterUpdate = await Appointment.findOne({ reference: webRes.body.appointment.reference }).lean();
+    const existingAfterUpdate = await Appointment.findOne({
+      reference: webRes.body.appointment.reference,
+    }).lean();
     expect(existingAfterUpdate?.bookedDurationMinutes).toBe(45);
 
     const manualAt16 = await request(app)
@@ -629,8 +688,12 @@ describe('real MongoDB booking transactions', () => {
     const afterBufferAvail = await request(app)
       .get('/api/availability')
       .query({ serviceId: 'nutrition', date: openDate });
-    expect(afterBufferAvail.body.slots.find((s: { time: string }) => s.time === '16:30')?.available).toBe(false);
-    expect(afterBufferAvail.body.slots.find((s: { time: string }) => s.time === '16:50')?.available).toBe(true);
+    expect(
+      afterBufferAvail.body.slots.find((s: { time: string }) => s.time === '16:30')?.available,
+    ).toBe(false);
+    expect(
+      afterBufferAvail.body.slots.find((s: { time: string }) => s.time === '16:50')?.available,
+    ).toBe(true);
     const conflict1645 = await book(
       data({ date: openDate, time: '16:45', name: 'متداخل 16:45', phone: '01099911144' }),
     );
@@ -646,7 +709,9 @@ describe('real MongoDB booking transactions', () => {
       .get('/api/admin/manual-availability')
       .set('X-Admin-Key', config.ADMIN_API_KEY)
       .query({ serviceId: 'nutrition', date: openDate });
-    expect(reopenedManual.body.slots.find((s: { time: string }) => s.time === '15:00')?.available).toBe(true);
+    expect(
+      reopenedManual.body.slots.find((s: { time: string }) => s.time === '15:00')?.available,
+    ).toBe(true);
 
     // Reset safetyBufferMinutes & plannedDurationMinutes to clean defaults
     await request(app)

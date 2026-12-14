@@ -73,7 +73,11 @@ export function calculateRelevance(
   let score = 0;
 
   // 0. Patient File Number matching (e.g. 1, 2, 21, 150, #3, ملف 3)
-  if (candidateFileNumber !== undefined && candidateFileNumber !== null && digitsQuery.length >= 1) {
+  if (
+    candidateFileNumber !== undefined &&
+    candidateFileNumber !== null &&
+    digitsQuery.length >= 1
+  ) {
     const fileNumStr = String(candidateFileNumber);
     if (fileNumStr === digitsQuery) {
       score += 3500; // exact file number match (e.g. user typed "3" or "#3" or "ملف 3")

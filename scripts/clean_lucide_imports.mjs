@@ -10,7 +10,7 @@ function cleanLucideImports(filePath, extraToAdd = []) {
 
   const rawNames = match[1]
     .split(',')
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean);
 
   const set = new Set([...rawNames, ...extraToAdd]);
@@ -32,13 +32,21 @@ cleanLucideImports('Future-Centre/client/src/components/appointments/BookingQrPa
 cleanLucideImports('Future-Centre/client/src/components/forms/TimePicker.tsx');
 
 // 3. NotificationBell.tsx
-cleanLucideImports('Future-Centre/client/src/components/notifications/NotificationBell.tsx', ['Award', 'CheckCircle2']);
+cleanLucideImports('Future-Centre/client/src/components/notifications/NotificationBell.tsx', [
+  'Award',
+  'CheckCircle2',
+]);
 
 // 4. AdminAppointments.tsx
-cleanLucideImports('Future-Centre/client/src/features/admin/appointments/AdminAppointments.tsx', ['Calendar', 'CalendarCheck']);
+cleanLucideImports('Future-Centre/client/src/features/admin/appointments/AdminAppointments.tsx', [
+  'Calendar',
+  'CalendarCheck',
+]);
 
 // 5. AdvancedCapacityModal.tsx
-cleanLucideImports('Future-Centre/client/src/features/admin/appointments/AdvancedCapacityModal.tsx');
+cleanLucideImports(
+  'Future-Centre/client/src/features/admin/appointments/AdvancedCapacityModal.tsx',
+);
 
 // 6. DailyRemindersModal.tsx
 cleanLucideImports('Future-Centre/client/src/features/admin/appointments/DailyRemindersModal.tsx');
@@ -56,7 +64,9 @@ cleanLucideImports('Future-Centre/client/src/features/admin/capacity/AdminCapaci
 cleanLucideImports('Future-Centre/client/src/features/admin/components/AdminQrScannerModal.tsx');
 
 // 11. AdminPatients.tsx
-cleanLucideImports('Future-Centre/client/src/features/admin/patients/AdminPatients.tsx', ['ShieldCheck']);
+cleanLucideImports('Future-Centre/client/src/features/admin/patients/AdminPatients.tsx', [
+  'ShieldCheck',
+]);
 
 // 12. InBodyEditor.tsx
 cleanLucideImports('Future-Centre/client/src/features/admin/patients/InBodyEditor.tsx');
@@ -71,7 +81,11 @@ cleanLucideImports('Future-Centre/client/src/features/admin/schedule/ScheduleEdi
 cleanLucideImports('Future-Centre/client/src/features/admin/settings/SettingsEditor.tsx');
 
 // 16. AdminStories.tsx
-cleanLucideImports('Future-Centre/client/src/features/admin/stories/AdminStories.tsx', ['Activity', 'Award', 'Layers']);
+cleanLucideImports('Future-Centre/client/src/features/admin/stories/AdminStories.tsx', [
+  'Activity',
+  'Award',
+  'Layers',
+]);
 
 // 17. AuthPage.tsx
 cleanLucideImports('Future-Centre/client/src/features/auth/AuthPage.tsx', ['Star']);
@@ -83,6 +97,13 @@ cleanLucideImports('Future-Centre/client/src/features/booking/Booking.tsx', ['Le
 cleanLucideImports('Future-Centre/client/src/features/booking/Tracking.tsx');
 
 // 20. Home.tsx
-cleanLucideImports('Future-Centre/client/src/features/home/Home.tsx', ['TrendingUp', 'HelpCircle', 'Leaf', 'Heart', 'Compass', 'Award']);
+cleanLucideImports('Future-Centre/client/src/features/home/Home.tsx', [
+  'TrendingUp',
+  'HelpCircle',
+  'Leaf',
+  'Heart',
+  'Compass',
+  'Award',
+]);
 
 console.log('All imports cleaned and deduped!');

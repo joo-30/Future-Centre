@@ -399,7 +399,8 @@ if (startIndex !== -1 && endIndex !== -1) {
   return (
     <main className="member-page">`;
 
-  accountContent = accountContent.slice(0, startIndex) + newPrintCode + accountContent.slice(endIndex + endLength);
+  accountContent =
+    accountContent.slice(0, startIndex) + newPrintCode + accountContent.slice(endIndex + endLength);
   fs.writeFileSync(accountPath, accountContent, 'utf8');
   console.log('Successfully replaced printPatientPrescription via precise index slice!');
 } else {

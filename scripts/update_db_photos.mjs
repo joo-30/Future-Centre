@@ -7,18 +7,35 @@ async function main() {
 
   await collection.updateOne(
     { name: { $regex: 'صفية' } },
-    { $set: { imageUrl: '/stories/transformation_safia.jpg', detailsImageUrl: '/stories/safia_with_dr.jpg' } }
+    {
+      $set: {
+        imageUrl: '/stories/transformation_safia.jpg',
+        detailsImageUrl: '/stories/safia_with_dr.jpg',
+      },
+    },
   );
   await collection.updateOne(
     { name: { $regex: 'سامح' } },
-    { $set: { imageUrl: '/stories/transformation_sameh.jpg', detailsImageUrl: '/stories/transformation_sameh.jpg' } }
+    {
+      $set: {
+        imageUrl: '/stories/transformation_sameh.jpg',
+        detailsImageUrl: '/stories/transformation_sameh.jpg',
+      },
+    },
   );
   await collection.updateOne(
     { name: { $regex: 'ندى' } },
-    { $set: { imageUrl: '/stories/transformation_107kg.jpg', detailsImageUrl: '/stories/transformation_107kg.jpg' } }
+    {
+      $set: {
+        imageUrl: '/stories/transformation_107kg.jpg',
+        detailsImageUrl: '/stories/transformation_107kg.jpg',
+      },
+    },
   );
 
-  console.log('Successfully updated all 3 client cases with matching square before/after transformation photos!');
+  console.log(
+    'Successfully updated all 3 client cases with matching square before/after transformation photos!',
+  );
   await mongoose.disconnect();
 }
 

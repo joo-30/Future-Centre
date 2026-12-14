@@ -12,15 +12,15 @@ async function main() {
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_centered_square_1794729516585.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/perfect_square.jpg',
       src: '/assets/perfect_square.jpg',
-      pos: 'center bottom'
+      pos: 'center bottom',
     },
     {
       id: 'centered_portrait',
       file: 'C:/Users/makah/.gemini/antigravity/brain/e2976ba3-c954-4b1f-8cdb-775aa48d6049/concept_2_vitality_centered_portrait_1794729536846.jpg',
       dest: 'E:/Future Center/Future-Center/client/public/assets/perfect_portrait.jpg',
       src: '/assets/perfect_portrait.jpg',
-      pos: 'center bottom'
-    }
+      pos: 'center bottom',
+    },
   ];
 
   for (const c of candidates) {
@@ -34,7 +34,7 @@ async function main() {
     const updated = originalAuth.replace(/src="\/assets\/[^"]+"/g, `src="${c.src}"`);
     fs.writeFileSync(authPath, updated, 'utf8');
 
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1200));
 
     const page = await browser.newPage();
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -98,7 +98,7 @@ async function main() {
             object-position: ${c.pos} !important;
           }
         }
-      `
+      `,
     });
     await page.waitForTimeout(500);
 

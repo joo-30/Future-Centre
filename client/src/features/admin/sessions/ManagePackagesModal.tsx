@@ -1,10 +1,5 @@
 import type { DevicePackage } from '@future/shared';
-import {
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { Modal } from '../../../components/ui';
 import { formatPrice } from '../../../lib/api';
@@ -80,7 +75,10 @@ export function ManagePackagesModal({
     }
 
     const sessionsNum = defaultSessionsStr.trim() ? Number(defaultSessionsStr) : 0;
-    if (defaultSessionsStr.trim() && (isNaN(sessionsNum) || sessionsNum < 0 || !Number.isInteger(sessionsNum))) {
+    if (
+      defaultSessionsStr.trim() &&
+      (isNaN(sessionsNum) || sessionsNum < 0 || !Number.isInteger(sessionsNum))
+    ) {
       setError('يرجى تحديد عدد جلسات صحيح.');
       return;
     }
@@ -136,11 +134,7 @@ export function ManagePackagesModal({
   const ratePerSession = sessionsNum > 0 ? Math.round(priceNum / sessionsNum) : 0;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="إدارة برامج وأجهزة التفتيت والأسعار الافتراضية"
-    >
+    <Modal open={open} onClose={onClose} title="إدارة برامج وأجهزة التفتيت والأسعار الافتراضية">
       <div className="ds-pkg-admin-wrap">
         {/* Banner with Context and Add Action */}
         {!editingPkg && (
@@ -301,19 +295,10 @@ export function ManagePackagesModal({
 
             {/* Form Sticky Actions */}
             <div className="ds-pkg-form-sticky-footer">
-              <button
-                type="button"
-                onClick={cancelForm}
-                className="ds-btn-outline"
-                disabled={busy}
-              >
+              <button type="button" onClick={cancelForm} className="ds-btn-outline" disabled={busy}>
                 إلغاء
               </button>
-              <button
-                type="submit"
-                className="ds-btn-main"
-                disabled={busy}
-              >
+              <button type="submit" className="ds-btn-main" disabled={busy}>
                 {busy ? 'جارٍ الحفظ...' : isNew ? 'حفظ وإضافة الجهاز' : 'حفظ التعديلات'}
               </button>
             </div>
@@ -374,11 +359,7 @@ export function ManagePackagesModal({
                     )}
                   </div>
 
-                  {pkg.description && (
-                    <div className="ds-pkg-admin-desc">
-                      {pkg.description}
-                    </div>
-                  )}
+                  {pkg.description && <div className="ds-pkg-admin-desc">{pkg.description}</div>}
 
                   <div className="ds-pkg-admin-actions">
                     <button

@@ -1,11 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ExpenseCategory, ExpenseFundingSource, ExpensePublic } from '@future/shared';
+import {
+  isDirectorRole,
+  type ExpenseCategory,
+  type ExpenseFundingSource,
+  type ExpensePublic,
+} from '@future/shared';
 import {
   AlertTriangle,
   Building2,
   CalendarRange,
   Check,
   Coffee,
+  HeartHandshake,
   Package,
   Pencil,
   Plus,
@@ -22,18 +28,20 @@ import { DatePicker } from '../../../components/forms/DatePicker';
 import { formatPrice } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { AdminFilterDropdown } from './AdminFilterDropdown';
-import {
-  StaffRecorderField,
-  getInitialStaffName,
-  saveStaffToHistory,
-} from './StaffRecorderField';
+import { DailyZakatCard } from './DailyZakatCard';
+import { StaffRecorderField, getInitialStaffName, saveStaffToHistory } from './StaffRecorderField';
 
 export const EXPENSE_CATEGORIES: { id: ExpenseCategory; label: string; hint: string }[] = [
   { id: 'supplies', label: 'مستلزمات عيادة', hint: 'أدوات، مناديل، تعقيم...' },
   { id: 'hospitality', label: 'ضيافة', hint: 'قهوة، شاي، مياه...' },
   { id: 'maintenance', label: 'صيانة', hint: 'تكييف، سباكة، أجهزة...' },
   { id: 'transport', label: 'مواصلات', hint: 'مشاوير، توصيل، شحن...' },
-  { id: 'rent_utilities', label: 'الإيجار والفواتير الشهرية', hint: 'إيجار العيادة، كهرباء، مياه، نت...' },
+  {
+    id: 'rent_utilities',
+    label: 'الإيجار والفواتير الشهرية',
+    hint: 'إيجار العيادة، كهرباء، مياه، نت...',
+  },
+  { id: 'zakat', label: 'الزكاة', hint: 'استقطاع يومي لكل حالة مكتملة...' },
   { id: 'other', label: 'نثريات أخرى', hint: 'أوراق، فواتير بسيطة...' },
 ];
 
@@ -43,6 +51,7 @@ export const EXPENSE_CATEGORY_LABEL_MAP: Record<ExpenseCategory, string> = {
   maintenance: 'صيانة',
   transport: 'مواصلات',
   rent_utilities: 'الإيجار والفواتير الشهرية',
+  zakat: 'الزكاة',
   other: 'نثريات أخرى',
 };
 
@@ -58,6 +67,8 @@ function renderModalCatIcon(category: ExpenseCategory): ReactNode {
       return <Wrench size={14} />;
     case 'rent_utilities':
       return <Building2 size={14} />;
+    case 'zakat':
+      return <HeartHandshake size={14} />;
     default:
       return <Receipt size={14} />;
   }
@@ -131,8 +142,10 @@ export function ExpensesDrawerModal({
   editingExpense = null,
 }: ExpensesDrawerModalProps) {
   const { user } = useAuth();
+  const isDirector = isDirectorRole(user?.role);
   const queryClient = useQueryClient();
-  const initialDate = defaultDate || endDate || todayCairoIso();
+  const todayIso = todayCairoIso();
+  const initialDate = isDirector ? defaultDate || endDate || todayIso : todayIso;
 
   const [category, setCategory] = useState<ExpenseCategory>('supplies');
   const [fundingSource, setFundingSource] = useState<ExpenseFundingSource>('daily_drawer');
@@ -144,11 +157,13 @@ export function ExpensesDrawerModal({
   const [errorMsg, setErrorMsg] = useState('');
 
   const populateFormFromExpense = (item: ExpensePublic) => {
-    setCategory(item.category);
-    setFundingSource(item.fundingSource || 'daily_drawer');
+    setCategory(
+      !isDirector && item.category === 'rent_utilities' ? 'other' : item.category,
+    );
+    setFundingSource(isDirector ? item.fundingSource || 'daily_drawer' : 'daily_drawer');
     setTitle(item.title);
     setAmount(String(item.amount));
-    setDate(item.date);
+    setDate(isDirector ? item.date : todayIso);
     setBillingMonth(item.billingMonth || item.date.slice(0, 7));
     setStaffName(item.createdByName || getInitialStaffName(user?.name || ''));
     setErrorMsg('');
@@ -159,7 +174,7 @@ export function ExpensesDrawerModal({
       if (editingExpense) {
         populateFormFromExpense(editingExpense);
       } else {
-        const nextDate = defaultDate || endDate || todayCairoIso();
+        const nextDate = isDirector ? defaultDate || endDate || todayIso : todayIso;
         setCategory('supplies');
         setFundingSource('daily_drawer');
         setTitle('');
@@ -170,7 +185,7 @@ export function ExpensesDrawerModal({
         setErrorMsg('');
       }
     }
-  }, [open, editingExpense, defaultDate, endDate, user?.name]);
+  }, [open, editingExpense, defaultDate, endDate, user?.name, isDirector, todayIso]);
 
   useEffect(() => {
     if (!open) return;
@@ -197,7 +212,7 @@ export function ExpensesDrawerModal({
         category: 'rent_utilities',
         billingMonth,
       }),
-    enabled: open && category === 'rent_utilities' && Boolean(billingMonth),
+    enabled: isDirector && open && category === 'rent_utilities' && Boolean(billingMonth),
   });
 
   const monthChoices = useMemo(() => {
@@ -233,6 +248,7 @@ export function ExpensesDrawerModal({
     void queryClient.invalidateQueries({ queryKey: ['admin', 'expenses'] });
     void queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] });
     void queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'daily-report'] });
   };
 
   const createMutation = useMutation({
@@ -295,7 +311,8 @@ export function ExpensesDrawerModal({
     (dailyGross <= 0 || numAmount > availableDailyDrawer);
 
   const existingForBillingMonth = rentHistoryQuery.data?.expenses || [];
-  const activeHint = EXPENSE_CATEGORIES.find((c) => c.id === category)?.hint || 'وصف مختصر للمصروف...';
+  const activeHint =
+    EXPENSE_CATEGORIES.find((c) => c.id === category)?.hint || 'وصف مختصر للمصروف...';
 
   const handleCategoryPick = (catId: ExpenseCategory) => {
     setCategory(catId);
@@ -323,21 +340,34 @@ export function ExpensesDrawerModal({
       setErrorMsg('يرجى كتابة اسم السكرتيرة أو المسؤول عن تسجيل المصروف.');
       return;
     }
-    if (fundingSource === 'daily_drawer' && !balanceQuery.isPending && numAmount > availableDailyDrawer) {
+    const effectiveFunding: ExpenseFundingSource = isDirector ? fundingSource : 'daily_drawer';
+    const effectiveDate = isDirector ? date || todayIso : todayIso;
+    const effectiveCategory: ExpenseCategory =
+      !isDirector && category === 'rent_utilities' ? 'other' : category;
+
+    if (
+      effectiveFunding === 'daily_drawer' &&
+      !balanceQuery.isPending &&
+      numAmount > availableDailyDrawer
+    ) {
       setErrorMsg(
         dailyGross <= 0
-          ? 'درج هذا اليوم فارغ (0 ج.م). لا يمكن الخصم بالسالب من إيراد اليوم — يمكنك اختيار «الميزانية الشهرية / الخزنة».'
-          : `المتاح في درج هذا اليوم ${formatPrice(availableDailyDrawer)} ج.م فقط. قلّل المبلغ أو اختر «الميزانية الشهرية / الخزنة».`,
+          ? isDirector
+            ? 'درج هذا اليوم فارغ (0 ج.م). لا يمكن الخصم بالسالب من إيراد اليوم — يمكنك اختيار «الميزانية الشهرية / الخزنة».'
+            : 'درج اليوم فارغ (0 ج.م). لا يمكن الخصم من درج اليوم قبل تحصيل إيراد اليوم.'
+          : isDirector
+            ? `المتاح في درج هذا اليوم ${formatPrice(availableDailyDrawer)} ج.م فقط. قلّل المبلغ أو اختر «الميزانية الشهرية / الخزنة».`
+            : `المتاح في درج اليوم ${formatPrice(availableDailyDrawer)} ج.م فقط. قلّل المبلغ بما يتناسب مع المتاح.`,
       );
       return;
     }
 
     const payload = {
-      date: date || todayCairoIso(),
+      date: effectiveDate,
       title: trimmedTitle,
-      category,
-      fundingSource,
-      billingMonth: category === 'rent_utilities' ? billingMonth : undefined,
+      category: effectiveCategory,
+      fundingSource: effectiveFunding,
+      billingMonth: isDirector && effectiveCategory === 'rent_utilities' ? billingMonth : undefined,
       createdByName: trimmedStaff,
       amount: numAmount,
     };
@@ -388,6 +418,18 @@ export function ExpensesDrawerModal({
         </div>
 
         <div className="expenses-modal-scroll-body">
+          {!editingExpense && (
+            <div style={{ padding: '14px 20px 0' }}>
+              <DailyZakatCard
+                date={date || todayCairoIso()}
+                compact
+                onSettled={() => {
+                  invalidateFinancialQueries();
+                }}
+              />
+            </div>
+          )}
+
           {/* Quick-Add / Focused Edit Form */}
           <form className="expenses-quick-form" onSubmit={handleSubmit}>
             {/* Category Chips with Icons */}
@@ -396,24 +438,29 @@ export function ExpensesDrawerModal({
               <span className="exp-section-mini-label">التصنيف</span>
             </div>
             <div className="exp-category-chips" role="radiogroup" aria-label="تصنيف المصروف">
-              {EXPENSE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`exp-chip ${category === cat.id ? 'is-active' : ''}`}
-                  onClick={() => handleCategoryPick(cat.id)}
-                >
-                  {renderModalCatIcon(cat.id)}
-                  <span>{cat.label}</span>
-                </button>
-              ))}
+              {EXPENSE_CATEGORIES.filter((cat) => isDirector || cat.id !== 'rent_utilities').map(
+                (cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`exp-chip ${category === cat.id ? 'is-active' : ''}`}
+                    onClick={() => handleCategoryPick(cat.id)}
+                  >
+                    {renderModalCatIcon(cat.id)}
+                    <span>{cat.label}</span>
+                  </button>
+                ),
+              )}
             </div>
 
-            {/* Monthly Billing Selector for Rent & Utilities */}
-            {category === 'rent_utilities' && (
+            {/* Monthly Billing Selector for Rent & Utilities (Director only) */}
+            {isDirector && category === 'rent_utilities' && (
               <div className="exp-billing-month-box">
                 <div className="exp-billing-month-head">
-                  <span className="exp-section-mini-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span
+                    className="exp-section-mini-label"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
                     <CalendarRange size={13} />
                     يخص شهر إيه؟ (مهم للإيجار والفواتير الشهرية)
                   </span>
@@ -489,27 +536,32 @@ export function ExpensesDrawerModal({
                 </div>
                 <span className="exp-source-balance">
                   المتاح بتاريخ {date}:{' '}
-                  <b>{balanceQuery.isPending ? '...' : `${formatPrice(availableDailyDrawer)} ج.م`}</b>
+                  <b>
+                    {balanceQuery.isPending ? '...' : `${formatPrice(availableDailyDrawer)} ج.م`}
+                  </b>
                 </span>
               </button>
 
-              <button
-                type="button"
-                className={`exp-source-card ${fundingSource === 'monthly_budget' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setFundingSource('monthly_budget');
-                  setErrorMsg('');
-                }}
-              >
-                <div className="exp-source-top">
-                  <Building2 size={15} />
-                  <strong>الميزانية الشهرية / الخزنة</strong>
-                </div>
-                <span className="exp-source-balance">
-                  حصيلة الشهر: <b>{balanceQuery.isPending ? '...' : `${formatPrice(monthGross)} ج.م`}</b>{' '}
-                  (المتبقي {formatPrice(availableMonthBalance)} ج.م)
-                </span>
-              </button>
+              {isDirector && (
+                <button
+                  type="button"
+                  className={`exp-source-card ${fundingSource === 'monthly_budget' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setFundingSource('monthly_budget');
+                    setErrorMsg('');
+                  }}
+                >
+                  <div className="exp-source-top">
+                    <Building2 size={15} />
+                    <strong>الميزانية الشهرية / الخزنة</strong>
+                  </div>
+                  <span className="exp-source-balance">
+                    حصيلة الشهر:{' '}
+                    <b>{balanceQuery.isPending ? '...' : `${formatPrice(monthGross)} ج.م`}</b>{' '}
+                    (المتبقي {formatPrice(availableMonthBalance)} ج.م)
+                  </span>
+                </button>
+              )}
             </div>
 
             {drawerInsufficient && (
@@ -522,16 +574,20 @@ export function ExpensesDrawerModal({
                       : `المبلغ يتجاوز المتاح في درج اليوم (${formatPrice(availableDailyDrawer)} ج.م)`}
                   </strong>
                   <span>
-                    لا يمكن خصم مبلغ بالسالب من إيراد اليوم. لإتمام التسجيل من الخزنة/الشهر اضغطي:
+                    {isDirector
+                      ? 'لا يمكن خصم مبلغ بالسالب من إيراد اليوم. لإتمام التسجيل من الخزنة/الشهر اضغطي:'
+                      : 'لا يمكن خصم مبلغ بالسالب من درج اليوم. قلّل المبلغ بما يتناسب مع المتاح في الدرج.'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="exp-switch-source-btn"
-                  onClick={() => setFundingSource('monthly_budget')}
-                >
-                  تحويل للميزانية الشهرية
-                </button>
+                {isDirector && (
+                  <button
+                    type="button"
+                    className="exp-switch-source-btn"
+                    onClick={() => setFundingSource('monthly_budget')}
+                  >
+                    تحويل للميزانية الشهرية
+                  </button>
+                )}
               </div>
             )}
 
@@ -568,14 +624,18 @@ export function ExpensesDrawerModal({
 
               <div className="exp-field exp-field-date">
                 <span>تاريخ الدفع</span>
-                <div className="exp-custom-datepicker-host">
-                  <DatePicker
-                    value={date}
-                    onChange={(val) => setDate(val || todayCairoIso())}
-                    required
-                    portal
-                  />
-                </div>
+                {isDirector ? (
+                  <div className="exp-custom-datepicker-host">
+                    <DatePicker
+                      value={date}
+                      onChange={(val) => setDate(val || todayCairoIso())}
+                      required
+                      portal
+                    />
+                  </div>
+                ) : (
+                  <input type="text" value={`${todayIso} (اليوم فقط)`} readOnly disabled />
+                )}
               </div>
             </div>
 

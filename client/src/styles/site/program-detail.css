@@ -1,0 +1,595 @@
+/* ==========================================================================
+   Program Detail Page — Architectural Sanctuary Edition
+   Matches the blended artwork & warm linen/emerald aesthetic of Home & Programs
+   ========================================================================== */
+
+.pd-sanctuary-page {
+  padding-top: 24px;
+  padding-bottom: 76px;
+  font-family:
+    'Tajawal',
+    'Alexandria',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+
+/* Breadcrumb Navigation */
+.pd-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f8f4ec;
+  border: 1px solid #dce2d2;
+  font-size: 14px;
+}
+
+.pd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #10382a;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.pd-back-link:hover {
+  color: #073f33;
+}
+
+.pd-crumb-sep {
+  color: #8a9b8e;
+}
+
+.pd-crumb-current {
+  color: #4f6457;
+  font-weight: 500;
+}
+
+/* Top Architectural Hero Card with Blended Uncropped Artwork */
+.pd-hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 380px);
+  align-items: center;
+  gap: 16px;
+  min-block-size: clamp(290px, 24vw, 350px);
+  border-radius: 26px;
+  background: #f8f4ec;
+  border: 1px solid #d5dcc9;
+  color: #103629;
+  margin-bottom: 28px;
+  box-shadow: 0 18px 42px -26px rgba(16, 56, 42, 0.25);
+}
+
+.pd-hero-card::after {
+  display: none;
+}
+
+.pd-hero-art {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-self: stretch;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 350px;
+  padding: 12px;
+  object-fit: contain;
+  object-position: center;
+  mask-image: radial-gradient(
+    ellipse 88% 88% at 50% 50%,
+    #000 56%,
+    rgba(0, 0, 0, 0.72) 76%,
+    transparent 98%
+  );
+  pointer-events: none;
+}
+
+.pd-hero-art.is-monthly {
+  max-inline-size: 430px;
+}
+
+.pd-hero-copy {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  padding: clamp(26px, 3.4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pd-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #e2ebd2;
+  color: #163d30;
+  border: 1px solid #cddab7;
+}
+
+.pd-hero-badge.is-followup {
+  background: #d5e9e2;
+  color: #164839;
+  border-color: #bddad0;
+}
+
+.pd-hero-badge.is-women {
+  background: #f6e4ea;
+  color: #7d2547;
+  border-color: #eccad6;
+}
+
+.pd-hero-badge.is-monthly {
+  background: #e4eea7;
+  color: #10382a;
+  border-color: #d6e48d;
+}
+
+.pd-hero-title {
+  margin: 0;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: clamp(26px, 3.1vw, 40px);
+  font-weight: 800;
+  line-height: 1.3;
+  color: #103629;
+  letter-spacing: -0.015em;
+}
+
+.pd-hero-desc {
+  margin: 0;
+  font-size: clamp(16px, 1.3vw, 18.5px);
+  line-height: 1.75;
+  color: #365245;
+  font-weight: 500;
+  max-width: 54ch;
+}
+
+.pd-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pd-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 254, 250, 0.86);
+  border: 1px solid #d7dfd0;
+  color: #163d33;
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+.pd-hero-chip svg {
+  color: #10382a;
+  flex-shrink: 0;
+}
+
+/* Monthly Deep Emerald Hero Variant */
+.pd-hero-card.is-monthly {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 430px);
+  background: linear-gradient(125deg, #10382a 0%, #0b2d21 56%, #072118 100%);
+  border-color: #164937;
+  color: #fcf7e9;
+}
+
+.pd-hero-card.is-monthly .pd-hero-title {
+  color: #ffffff;
+}
+
+.pd-hero-card.is-monthly .pd-hero-desc {
+  color: #d6e4da;
+}
+
+.pd-hero-card.is-monthly .pd-hero-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #eef5ef;
+}
+
+.pd-hero-card.is-monthly .pd-hero-chip svg {
+  color: #d6e899;
+}
+
+/* Two-Column Content Grid */
+.pd-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 28px;
+  align-items: start;
+}
+
+.pd-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.pd-section-card {
+  background: #fffefa;
+  border: 1px solid #dde4d6;
+  border-radius: 22px;
+  padding: clamp(22px, 2.6vw, 30px);
+  box-shadow: 0 10px 28px -22px rgba(16, 56, 42, 0.22);
+}
+
+.pd-section-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.pd-section-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #eef4e5;
+  border: 1px solid #d5e2c6;
+  color: #10382a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pd-section-head h2 {
+  margin: 0;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  color: #103629;
+}
+
+.pd-section-head p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: #607569;
+  font-weight: 500;
+}
+
+.pd-includes-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.pd-include-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #f8f5ec;
+  border: 1px solid #e6e8dc;
+  font-size: 15px;
+  font-weight: 600;
+  color: #163d33;
+  line-height: 1.55;
+}
+
+.pd-include-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #10382a;
+  color: #e4eea7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Prose & Clinical Details */
+.pd-prose-title {
+  margin: 0 0 16px;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #103629;
+}
+
+.pd-prose-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pd-prose-body p {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.85;
+  color: #2c4a3e;
+  font-weight: 500;
+}
+
+.pd-visit-reassurance {
+  margin-top: 20px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #f2f6ef;
+  border: 1px solid #d5e2d2;
+  color: #164839;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.pd-visit-reassurance svg {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+/* Sticky Sidebar Booking Card */
+.pd-booking-sidebar {
+  position: sticky;
+  top: 24px;
+}
+
+.pd-booking-card {
+  border-radius: 24px;
+  padding: 26px 24px;
+  background: linear-gradient(155deg, #10382a 0%, #0b2d21 60%, #072118 100%);
+  border: 1px solid #164937;
+  color: #fcf7e9;
+  box-shadow: 0 22px 48px -22px rgba(7, 33, 24, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pd-booking-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pd-booking-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b9cfc1;
+}
+
+.pd-booking-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pd-booking-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: 'Alexandria', 'Tajawal', sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  color: #d6e899;
+  line-height: 1;
+}
+
+.pd-booking-price small {
+  font-size: 15px;
+  font-weight: 700;
+  color: #d6e899;
+}
+
+.pd-booking-pay-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e4efe6;
+}
+
+.pd-demo-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: #d6e899;
+}
+
+.pd-booking-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.pd-fact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  color: #dce8de;
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+.pd-fact-row svg {
+  color: #d6e899;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.pd-booking-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.pd-cta-primary,
+.pd-cta-secondary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-family: 'Tajawal', 'Alexandria', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.pd-cta-primary {
+  background: #e4eea7;
+  color: #10382a;
+  border: 1px solid #e4eea7;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+}
+
+.pd-cta-primary:hover {
+  background: #f0f6c5;
+  color: #10382a;
+  transform: translateY(-1px);
+}
+
+.pd-cta-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pd-cta-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #d6e899;
+  color: #ffffff;
+}
+
+.pd-booking-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #a9c3b4;
+  text-align: center;
+  padding-top: 2px;
+}
+
+.pd-booking-trust svg {
+  color: #d6e899;
+  flex-shrink: 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 980px) {
+  .pd-hero-card,
+  .pd-hero-card.is-monthly {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  }
+
+  .pd-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-booking-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .pd-sanctuary-page {
+    padding-top: 16px;
+    padding-bottom: 64px;
+  }
+
+  .pd-breadcrumb {
+    font-size: 13px;
+    padding: 5px 12px;
+    margin-bottom: 14px;
+  }
+
+  .pd-hero-card,
+  .pd-hero-card.is-monthly {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-block-size: auto;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  .pd-hero-art {
+    grid-column: 1;
+    grid-row: 1;
+    inline-size: 100%;
+    block-size: 220px;
+    max-block-size: 220px;
+    padding: 14px 16px 4px;
+    object-fit: contain;
+    mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  }
+
+  .pd-hero-copy {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 14px 20px 24px;
+    gap: 12px;
+  }
+
+  .pd-hero-title {
+    font-size: 24px;
+  }
+
+  .pd-hero-desc {
+    font-size: 15px;
+  }
+
+  .pd-hero-chips {
+    gap: 8px;
+  }
+
+  .pd-hero-chip {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+
+  .pd-includes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-booking-card {
+    padding: 22px 20px;
+    border-radius: 20px;
+  }
+}

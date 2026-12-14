@@ -6,7 +6,7 @@ let css = fs.readFileSync(filePath, 'utf8');
 // 1. Fix hero frame in media query (remove the old clamp capsule corner)
 css = css.replace(
   'border-radius: 20px clamp(60px, 16vw, 110px) clamp(60px, 16vw, 110px) 20px;',
-  'border-radius: 22px;'
+  'border-radius: 22px;',
 );
 
 // 2. Fix doctor responsive credentials
@@ -30,7 +30,7 @@ css = css.replace(
 
   .clinic-doctor-reassurance {
     text-align: center;
-  }`
+  }`,
 );
 
 fs.writeFileSync(filePath, css, 'utf8');

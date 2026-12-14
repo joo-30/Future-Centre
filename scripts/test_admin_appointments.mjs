@@ -6,8 +6,8 @@ async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
-  page.on('console', msg => console.log('BROWSER LOG:', msg.type(), msg.text()));
-  page.on('pageerror', err => console.log('PAGE ERROR:', err.message, err.stack));
+  page.on('console', (msg) => console.log('BROWSER LOG:', msg.type(), msg.text()));
+  page.on('pageerror', (err) => console.log('PAGE ERROR:', err.message, err.stack));
 
   // 1. Login as admin
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'networkidle' });

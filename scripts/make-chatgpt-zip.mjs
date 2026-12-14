@@ -14,7 +14,15 @@ function copyFiltered(src, dst) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     const base = path.basename(src);
-    if (base === 'node_modules' || base === 'dist' || base === '.git' || base === '.gemini' || base === '.local' || base === '.system_generated') return;
+    if (
+      base === 'node_modules' ||
+      base === 'dist' ||
+      base === '.git' ||
+      base === '.gemini' ||
+      base === '.local' ||
+      base === '.system_generated'
+    )
+      return;
     if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true });
     for (const file of fs.readdirSync(src)) {
       copyFiltered(path.join(src, file), path.join(dst, file));
@@ -28,7 +36,9 @@ console.log('Packaging clean source files (excluding node_modules & dist)...');
 copyFiltered(root, path.join(tempDir, 'Future-Center'));
 
 console.log('Compressing to zip...');
-execSync(`powershell -command "Compress-Archive -Path '${tempDir}/Future-Center/*' -DestinationPath '${outZip}' -Force"`);
+execSync(
+  `powershell -command "Compress-Archive -Path '${tempDir}/Future-Center/*' -DestinationPath '${outZip}' -Force"`,
+);
 
 fs.rmSync(tempDir, { recursive: true, force: true });
 const stats = fs.statSync(outZip);

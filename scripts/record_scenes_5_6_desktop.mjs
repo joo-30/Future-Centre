@@ -49,13 +49,15 @@ async function recordDesktopScenes() {
 
       // 3. Open QR Code Scanner Modal
       const qrBtn = page.locator('button:has-text("مسح كود المريض")');
-      if (await qrBtn.count() > 0) {
+      if ((await qrBtn.count()) > 0) {
         await qrBtn.click();
         await page.waitForTimeout(3500);
 
         // Close scanner
-        const closeQr = page.locator('.scanner-close-btn, button:has-text("إغلاق"), .modal-close').first();
-        if (await closeQr.count() > 0) {
+        const closeQr = page
+          .locator('.scanner-close-btn, button:has-text("إغلاق"), .modal-close')
+          .first();
+        if ((await closeQr.count()) > 0) {
           await closeQr.click();
           await page.waitForTimeout(1200);
         }
@@ -66,7 +68,6 @@ async function recordDesktopScenes() {
       await page.waitForTimeout(2500);
       await smoothScrollBy(page, -300, 1500);
       await page.waitForTimeout(2000);
-
     } catch (err) {
       console.error('Error in Scene 5:', err);
     } finally {
@@ -75,13 +76,15 @@ async function recordDesktopScenes() {
       await browser.close();
     }
 
-    const files = fs.readdirSync(sceneDir).filter(f => f.endsWith('.webm'));
+    const files = fs.readdirSync(sceneDir).filter((f) => f.endsWith('.webm'));
     if (files.length > 0) {
       const oldPath = path.join(sceneDir, files[0]);
       const finalPath = path.join(RAW_DIR, 'scene5_admin_pulse_agenda.webm');
       if (fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
       fs.renameSync(oldPath, finalPath);
-      try { fs.rmdirSync(sceneDir); } catch(e){}
+      try {
+        fs.rmdirSync(sceneDir);
+      } catch (e) {}
       console.log(`✓ Saved Scene 5: ${finalPath}`);
     }
   }
@@ -117,25 +120,25 @@ async function recordDesktopScenes() {
 
       // Toggle Gender Male -> Female
       const maleBtn = page.locator('button:has-text("ذكر")').first();
-      if (await maleBtn.count() > 0) {
+      if ((await maleBtn.count()) > 0) {
         await maleBtn.click();
         await page.waitForTimeout(1200);
       }
       const femaleBtn = page.locator('button:has-text("أنثى")').first();
-      if (await femaleBtn.count() > 0) {
+      if ((await femaleBtn.count()) > 0) {
         await femaleBtn.click();
         await page.waitForTimeout(1200);
       }
 
       // Fill Height and Weight inputs to trigger dynamic gauge animation
       const heightInput = page.locator('input[type="number"]').first();
-      if (await heightInput.count() > 0) {
+      if ((await heightInput.count()) > 0) {
         await heightInput.fill('168');
         await page.waitForTimeout(800);
       }
 
       const weightInput = page.locator('input[type="number"]').nth(1);
-      if (await weightInput.count() > 0) {
+      if ((await weightInput.count()) > 0) {
         await weightInput.fill('85');
         await page.waitForTimeout(1200);
       }
@@ -145,14 +148,18 @@ async function recordDesktopScenes() {
       await page.waitForTimeout(2500);
 
       // Click "إنشاء روشتة بالبيانات"
-      const rxBtn = page.locator('button:has-text("إنشاء روشتة بالبيانات"), .bmi-create-rx-btn').first();
-      if (await rxBtn.count() > 0) {
+      const rxBtn = page
+        .locator('button:has-text("إنشاء روشتة بالبيانات"), .bmi-create-rx-btn')
+        .first();
+      if ((await rxBtn.count()) > 0) {
         await rxBtn.click();
         await page.waitForTimeout(3500);
 
         // Close Prescription Modal
-        const closeRx = page.locator('.modal-close, button:has-text("إغلاق"), button[aria-label="إغلاق"]').first();
-        if (await closeRx.count() > 0) {
+        const closeRx = page
+          .locator('.modal-close, button:has-text("إغلاق"), button[aria-label="إغلاق"]')
+          .first();
+        if ((await closeRx.count()) > 0) {
           await closeRx.click();
           await page.waitForTimeout(1200);
         }
@@ -160,7 +167,6 @@ async function recordDesktopScenes() {
 
       await smoothScrollBy(page, -200, 1200);
       await page.waitForTimeout(2000);
-
     } catch (err) {
       console.error('Error in Scene 6:', err);
     } finally {
@@ -169,13 +175,15 @@ async function recordDesktopScenes() {
       await browser.close();
     }
 
-    const files = fs.readdirSync(sceneDir).filter(f => f.endsWith('.webm'));
+    const files = fs.readdirSync(sceneDir).filter((f) => f.endsWith('.webm'));
     if (files.length > 0) {
       const oldPath = path.join(sceneDir, files[0]);
       const finalPath = path.join(RAW_DIR, 'scene6_patient_crm_rx.webm');
       if (fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
       fs.renameSync(oldPath, finalPath);
-      try { fs.rmdirSync(sceneDir); } catch(e){}
+      try {
+        fs.rmdirSync(sceneDir);
+      } catch (e) {}
       console.log(`✓ Saved Scene 6: ${finalPath}`);
     }
   }

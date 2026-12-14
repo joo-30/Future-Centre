@@ -1,3 +1,4 @@
+import { isDirectorRole, isStaffRole } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronLeft, Copy, KeyRound, Lock, Phone, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,7 +10,6 @@ import { useCatalog } from '../../hooks/useCatalog';
 import { whatsappUrl } from '../../lib/api';
 import { authApi } from '../../lib/portal-api';
 import { replaceSession } from '../../lib/session-cache';
-import { PwaInstallButton } from '../../components/pwa/PwaInstallButton';
 
 export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 'recover' }) {
   const auth = useAuth();
@@ -58,17 +58,17 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
   const availableRoles = quick.data?.roles?.length
     ? quick.data.roles
     : isLocalHost
-      ? (['admin', 'patient'] as const)
+      ? (['admin', 'receptionist', 'patient'] as const)
       : [];
 
-  async function quickLogin(role: 'admin' | 'patient') {
+  async function quickLogin(role: 'admin' | 'receptionist' | 'patient') {
     setBusy(true);
     setQuickError('');
     try {
       const result = await authApi.quickLogin(role);
       await replaceSession(client, result.user, ['local-quick-login']);
       await auth.refresh();
-      navigate(destination(role), { replace: true });
+      navigate(destination(result.user.role), { replace: true });
     } catch (e) {
       setQuickError((e as Error).message);
     } finally {
@@ -80,9 +80,11 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
   const destination = (role: string) =>
     next && next.startsWith('/') && !next.startsWith('//')
       ? next
-      : role === 'admin'
-        ? '/admin'
-        : '/account';
+      : isDirectorRole(role)
+        ? '/admin/dashboard'
+        : isStaffRole(role)
+          ? '/admin'
+          : '/account';
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -123,16 +125,28 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
 
   return (
     <main className="access-page">
-      <header className="access-top">
-        <Brand />
-        <Link className="access-back-link" to="/">
-          العودة للرئيسية <ChevronLeft size={19} aria-hidden="true" />
-        </Link>
-        <PwaInstallButton className="access-install-button" variant="auth" />
-      </header>
+      <div className="access-backdrop" aria-hidden="true">
+        <img
+          src="/assets/doctor-clinic-login-real.jpg"
+          alt=""
+          className="access-backdrop-img access-backdrop-desktop"
+        />
+        <img
+          src="/assets/doctor-clinic-room-bg.jpg"
+          alt=""
+          className="access-backdrop-img access-backdrop-mobile"
+        />
+      </div>
 
       <div className="access-shell">
         <section className="access-form-area" aria-labelledby="access-title">
+          <div className="access-card-topbar">
+            <Brand />
+            <Link className="access-back-link" to="/">
+              <span>العودة للرئيسية</span>
+              <ChevronLeft size={16} aria-hidden="true" />
+            </Link>
+          </div>
           <div className="access-form">
             {code ? (
               <div className="recovery-flow">
@@ -373,28 +387,20 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
           </div>
         </section>
 
-        <figure className="access-visual">
-          <div className="access-portrait-arch" aria-hidden="true" />
+        <aside className="access-visual" aria-label="تعريف الطبيبة">
           <img
-            className="access-portrait"
-            src="/assets/doctor-profile-portrait.webp"
-            alt=""
-            width="1122"
-            height="1402"
-            loading="lazy"
-            decoding="async"
+            src="/assets/dr-rana-login-cutout.png"
+            alt="د. رنا ياسر الشوري"
+            className="access-mobile-doctor-img"
           />
-          <img
-            className="access-sculpture"
-            src="/assets/hero-brand-sculpture-cutout.webp"
-            alt=""
-            width="1402"
-            height="1122"
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>د. رنا ياسر الشورى</figcaption>
-        </figure>
+          <div className="access-doctor-badge">
+            <span className="access-doctor-dot" aria-hidden="true" />
+            <div className="access-doctor-meta">
+              <strong>د. رنا ياسر الشوري</strong>
+              <span>أخصائية التغذية العلاجية · عضو EMASO</span>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <div className="access-utilities">
@@ -413,9 +419,19 @@ export function AuthPage({ mode = 'login' }: { mode?: 'login' | 'register' | 're
                   >
                     <div className="quick-btn-info">
                       <span className="quick-role-badge">
-                        {role === 'admin' ? 'إدارة المركز' : 'حساب المريض'}
+                        {role === 'admin'
+                          ? 'لوحة د. رنا (المدير)'
+                          : role === 'receptionist'
+                            ? 'لوحة إدارة العيادة'
+                            : 'حساب المريض'}
                       </span>
-                      <bdi dir="ltr">{role === 'admin' ? 'Admin Portal' : 'Patient Account'}</bdi>
+                      <bdi dir="ltr">
+                        {role === 'admin'
+                          ? 'Dr. Rana Portal'
+                          : role === 'receptionist'
+                            ? 'Clinic Admin'
+                            : 'Patient Account'}
+                      </bdi>
                     </div>
                     <ArrowLeft size={16} className="quick-arrow" />
                   </button>

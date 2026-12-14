@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const outDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0-aed5-e6d16c5e7077';
-const scratchDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0-aed5-e6d16c5e7077/scratch';
+const scratchDir =
+  'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0-aed5-e6d16c5e7077/scratch';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -10,7 +11,7 @@ async function main() {
   const concepts = [
     { id: 'hero_concept1', file: `${scratchDir}/hero_concept1_sanctuary.html` },
     { id: 'hero_concept2', file: `${scratchDir}/hero_concept2_monolith.html` },
-    { id: 'hero_concept3', file: `${scratchDir}/hero_concept3_atelier.html` }
+    { id: 'hero_concept3', file: `${scratchDir}/hero_concept3_atelier.html` },
   ];
 
   for (const c of concepts) {
@@ -41,7 +42,7 @@ async function main() {
   console.log('All 3 Hero section mockup screenshots successfully captured!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

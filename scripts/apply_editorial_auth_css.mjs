@@ -69,13 +69,16 @@ const desktopSplitReplacement = `
 css = css.replace(/\.access-page\s*\{[\s\S]*?direction:\s*rtl;[\s\S]*?\}/, desktopSplitReplacement);
 
 // Make sure mobile showcase uses object-position center 65%
-css = css.replace(/\.mob-showcase-img\s*\{[\s\S]*?\}/, `.mob-showcase-img {
+css = css.replace(
+  /\.mob-showcase-img\s*\{[\s\S]*?\}/,
+  `.mob-showcase-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 60%;
   display: block;
-}`);
+}`,
+);
 
 fs.writeFileSync(cssPath, css, 'utf8');
 console.log('auth.css updated with desktop split and mobile rules!');

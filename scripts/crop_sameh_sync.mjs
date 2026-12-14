@@ -50,12 +50,20 @@ async function cropSameh() {
 
     return {
       before: cB.toDataURL('image/png'),
-      after: cA.toDataURL('image/png')
+      after: cA.toDataURL('image/png'),
     };
   });
 
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_full.png', samehCrops.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_full.png', samehCrops.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_full.png',
+    samehCrops.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_full.png',
+    samehCrops.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved Sameh crops synchronously');
   await browser.close();
 }

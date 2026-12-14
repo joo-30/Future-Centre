@@ -181,7 +181,9 @@
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
   border-radius: 20px;
-  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 20px 45px -10px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.02);
   animation: agendaFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -697,12 +699,15 @@
   padding: 0 !important;
   margin: 0 !important;
   box-sizing: border-box !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   font-variant-numeric: tabular-nums !important;
   -webkit-appearance: none !important;
   -moz-appearance: textfield !important;
   appearance: textfield !important;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .weekly-step-input::-webkit-outer-spin-button,
@@ -956,12 +961,15 @@ button.qcm-btn-save svg {
   padding: 0 !important;
   margin: 0 !important;
   box-sizing: border-box !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   font-variant-numeric: tabular-nums !important;
   -webkit-appearance: none !important;
   -moz-appearance: textfield !important;
   appearance: textfield !important;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .specific-step-input::-webkit-outer-spin-button,
@@ -1360,7 +1368,8 @@ button.qcm-btn-save svg {
     padding: 0 !important;
     margin: 0 !important;
     box-sizing: border-box !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
     font-variant-numeric: tabular-nums !important;
   }
 
@@ -1433,8 +1442,6 @@ button.qcm-btn-save svg {
     overflow: hidden !important;
   }
 }
-
-
 
 /* ==========================================================================
    ADVANCED CAPACITY MODAL - ROCK SOLID ZERO-CLIPPING & RESPONSIVE GRID
@@ -1690,7 +1697,6 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   flex: 1;
 }
 
-
 /* Advanced Capacity Modal: Universal 3-Tier Weekday Cards (Zero Overlap / Zero Collision) */
 .weekly-day-card {
   display: flex !important;
@@ -1840,8 +1846,12 @@ dialog.advanced-capacity-modal-dialog .modal-head {
     height: 46px !important;
     box-sizing: border-box !important;
   }
-  .acm-confirm-btn { order: 1 !important; }
-  .acm-dismiss-btn { order: 2 !important; }
+  .acm-confirm-btn {
+    order: 1 !important;
+  }
+  .acm-dismiss-btn {
+    order: 2 !important;
+  }
 }
 
 /* Specific Datepicker Contained */
@@ -1872,7 +1882,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 4px 20px -3px rgba(6, 62, 50, 0.07), 0 0 0 1px rgba(16, 185, 129, 0.06);
+  box-shadow:
+    0 4px 20px -3px rgba(6, 62, 50, 0.07),
+    0 0 0 1px rgba(16, 185, 129, 0.06);
   position: relative;
   overflow: hidden;
   transition: all 0.25s ease;
@@ -1918,8 +1930,15 @@ dialog.advanced-capacity-modal-dialog .modal-head {
 }
 
 @keyframes livePulseAnim {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.2); opacity: 0.6; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.6;
+  }
 }
 
 .live-queue-stats {
@@ -2304,7 +2323,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .btn-live-next-checkin:hover:not(:disabled) {
@@ -2329,7 +2350,10 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(15, 45, 25, 0.06);
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .btn-live-advance-next:hover:not(:disabled) {
@@ -2661,7 +2685,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   background: #ffffff;
   border: 1px solid #dce6d8;
   box-shadow: 0 1px 4px rgba(15, 45, 25, 0.04);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
   min-width: 0;
 }
 
@@ -2739,7 +2765,63 @@ dialog.advanced-capacity-modal-dialog .modal-head {
 
 .live-clinic-chamber.is-running {
   border-color: rgba(5, 150, 105, 0.55);
-  box-shadow: 0 8px 28px -6px rgba(5, 150, 105, 0.16), 0 0 0 1px rgba(16, 185, 129, 0.14);
+  box-shadow:
+    0 8px 28px -6px rgba(5, 150, 105, 0.16),
+    0 0 0 1px rgba(16, 185, 129, 0.14);
+}
+
+.live-clinic-chamber.is-shift-ended {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08);
+}
+
+.live-clinic-chamber.is-shift-ended::before {
+  background: radial-gradient(circle at top right, rgba(148, 163, 184, 0.12) 0%, transparent 70%);
+}
+
+.live-pulse-badge.is-ended {
+  color: #334155;
+}
+
+.live-pulse-dot-ended {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.live-chamber-ended-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.live-ended-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live-ended-summary strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.live-ended-summary p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.live-chamber-ended-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Dedicated Hero Clinical Stopwatch Card */
@@ -2831,7 +2913,10 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 850;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
 }
 
 .btn-live-complete-and-start:hover:not(:disabled) {
@@ -2855,7 +2940,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .btn-live-checkin:hover:not(:disabled) {
@@ -2924,7 +3011,10 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 750;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .today-lobby-chip:hover {
@@ -3027,7 +3117,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .tcq-online-slots-warn-btn:hover {
@@ -3050,7 +3142,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .btn-live-undo-start:hover:not(:disabled) {
@@ -3101,7 +3195,9 @@ dialog.advanced-capacity-modal-dialog .modal-head {
   border: 1px solid #cbd5e1;
   color: #0f172a;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .today-reorder-btn:hover:not(:disabled) {
@@ -3187,6 +3283,3 @@ dialog.advanced-capacity-modal-dialog .modal-head {
     transition: none !important;
   }
 }
-
-
-

@@ -31,7 +31,10 @@ async function main() {
   }
 
   // Screenshot the entire appointments area showing the card and pulse
-  await page.screenshot({ path: `${artifactDir}/verified_appointments_full_page.png`, fullPage: true });
+  await page.screenshot({
+    path: `${artifactDir}/verified_appointments_full_page.png`,
+    fullPage: true,
+  });
   console.log('Saved verified_appointments_full_page.png');
 
   // B. Admin BMI Search Bar
@@ -56,7 +59,9 @@ async function main() {
 
   const mCardHeader = await mobilePage.$('.console-panel-card-header');
   if (mCardHeader) {
-    await mCardHeader.screenshot({ path: `${artifactDir}/verified_appointments_card_header_mobile.png` });
+    await mCardHeader.screenshot({
+      path: `${artifactDir}/verified_appointments_card_header_mobile.png`,
+    });
     console.log('Saved verified_appointments_card_header_mobile.png');
   }
 
@@ -80,7 +85,7 @@ async function main() {
   console.log('All verification screenshots captured successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

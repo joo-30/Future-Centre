@@ -39,15 +39,21 @@ export interface SaveSubscriptionParams {
 
 export async function savePushSubscription(params: SaveSubscriptionParams) {
   const { subscription, userAgent } = params;
-  if (!subscription || !subscription.endpoint || !subscription.keys?.p256dh || !subscription.keys?.auth) {
+  if (
+    !subscription ||
+    !subscription.endpoint ||
+    !subscription.keys?.p256dh ||
+    !subscription.keys?.auth
+  ) {
     throw new Error('Invalid push subscription format');
   }
 
   let resolvedUserId: mongoose.Types.ObjectId | null = null;
   if (params.userId) {
-    resolvedUserId = typeof params.userId === 'string'
-      ? new mongoose.Types.ObjectId(params.userId)
-      : params.userId;
+    resolvedUserId =
+      typeof params.userId === 'string'
+        ? new mongoose.Types.ObjectId(params.userId)
+        : params.userId;
   }
 
   return await PushSubscription.findOneAndUpdate(
@@ -73,13 +79,16 @@ export interface SendPushParams {
   link?: string;
 }
 
-export async function sendPushNotification(params: SendPushParams): Promise<{ sent: number; failed: number }> {
+export async function sendPushNotification(
+  params: SendPushParams,
+): Promise<{ sent: number; failed: number }> {
   const queryConditions: Record<string, unknown>[] = [];
 
   if (params.userId) {
-    const uid = typeof params.userId === 'string'
-      ? new mongoose.Types.ObjectId(params.userId)
-      : params.userId;
+    const uid =
+      typeof params.userId === 'string'
+        ? new mongoose.Types.ObjectId(params.userId)
+        : params.userId;
     queryConditions.push({ userId: uid });
   }
 

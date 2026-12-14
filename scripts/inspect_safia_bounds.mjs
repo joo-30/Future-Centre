@@ -10,10 +10,13 @@ async function inspectSafia() {
     headless: true,
   });
   const page = await browser.newPage();
-  const rawPath = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
+  const rawPath =
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314887780_93c853a0.jpg';
   const b64 = fs.readFileSync(rawPath).toString('base64');
-  
-  await page.setContent(`<!DOCTYPE html><html><body style="margin:0"><img id="img" src="data:image/jpeg;base64,${b64}"></body></html>`);
+
+  await page.setContent(
+    `<!DOCTYPE html><html><body style="margin:0"><img id="img" src="data:image/jpeg;base64,${b64}"></body></html>`,
+  );
   const info = await page.evaluate(() => {
     const img = document.getElementById('img');
     return { w: img.naturalWidth, h: img.naturalHeight };
@@ -51,13 +54,19 @@ async function inspectSafia() {
 
     window.crops = {
       b: cBefore.toDataURL('image/png'),
-      a: cAfter.toDataURL('image/png')
+      a: cAfter.toDataURL('image/png'),
     };
   });
 
   const crops = await page.evaluate(() => window.crops);
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_safia_b.png', Buffer.from(crops.b.split(',')[1], 'base64'));
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_safia_a.png', Buffer.from(crops.a.split(',')[1], 'base64'));
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_safia_b.png',
+    Buffer.from(crops.b.split(',')[1], 'base64'),
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/test_safia_a.png',
+    Buffer.from(crops.a.split(',')[1], 'base64'),
+  );
   console.log('Exported test_safia_b.png and test_safia_a.png');
 
   await browser.close();

@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/5c86694a-9ca7-4aa3-b3ca-10208304eaeb';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/5c86694a-9ca7-4aa3-b3ca-10208304eaeb';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });

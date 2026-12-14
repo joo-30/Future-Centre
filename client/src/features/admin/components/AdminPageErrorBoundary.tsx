@@ -35,7 +35,8 @@ export class AdminPageErrorBoundary extends React.Component<Props, State> {
             </div>
             <h2>تعذر عرض بيانات هذا القسم الآن</h2>
             <p>
-              حدث خطأ غير متوقع في قراءة البيانات المنقولة أو عرضها. لوحة الإدارة وقوائمها لا تزال تعمل بشكل كامل.
+              حدث خطأ غير متوقع في قراءة البيانات المنقولة أو عرضها. لوحة الإدارة وقوائمها لا تزال
+              تعمل بشكل كامل.
             </p>
             {this.state.error?.message && (
               <pre className="admin-error-message">{this.state.error.message}</pre>

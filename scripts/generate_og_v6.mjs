@@ -20,9 +20,15 @@ function getBase64DataUri(relPath, mimeType) {
 
 const fontBase64 = getBase64DataUri('../client/public/assets/Alexandria.ttf', 'font/ttf');
 const drRanaAi = getBase64DataUri('../client/public/assets/dr-rana-ai.jpg', 'image/jpeg');
-const drRanaCutout = getBase64DataUri('../client/public/assets/doctor-profile-portrait.webp', 'image/webp');
+const drRanaCutout = getBase64DataUri(
+  '../client/public/assets/doctor-profile-portrait.webp',
+  'image/webp',
+);
 const brandMark = getBase64DataUri('../client/public/assets/brand-mark.png', 'image/png');
-const loungeBg = getBase64DataUri('../client/public/assets/concept_1_consultation_lounge.jpg', 'image/jpeg');
+const loungeBg = getBase64DataUri(
+  '../client/public/assets/concept_1_consultation_lounge.jpg',
+  'image/jpeg',
+);
 
 const globalCss = `
   @font-face {
@@ -593,12 +599,25 @@ async function renderCard(browser, html, brainPathPng, assetPathJpg, assetPathPn
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: brainPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  await page.screenshot({
+    path: brainPathPng,
+    type: 'png',
+    clip: { x: 0, y: 0, width: 1200, height: 630 },
+  });
   if (assetPathJpg) {
-    await page.screenshot({ path: assetPathJpg, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathJpg,
+      type: 'jpeg',
+      quality: 95,
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
   if (assetPathPng) {
-    await page.screenshot({ path: assetPathPng, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+    await page.screenshot({
+      path: assetPathPng,
+      type: 'png',
+      clip: { x: 0, y: 0, width: 1200, height: 630 },
+    });
   }
 
   await page.close();
@@ -621,7 +640,7 @@ async function main() {
     htmlV6_1,
     path.join(brainDir, 'v6_concept_1_clinic_radiance.png'),
     path.join(assetsDir, 'v6_concept_1_clinic_radiance.jpg'),
-    path.join(assetsDir, 'v6_concept_1_clinic_radiance.png')
+    path.join(assetsDir, 'v6_concept_1_clinic_radiance.png'),
   );
 
   // Concept 2
@@ -631,7 +650,7 @@ async function main() {
     htmlV6_2,
     path.join(brainDir, 'v6_concept_2_porcelain_minimal.png'),
     path.join(assetsDir, 'v6_concept_2_porcelain_minimal.jpg'),
-    path.join(assetsDir, 'v6_concept_2_porcelain_minimal.png')
+    path.join(assetsDir, 'v6_concept_2_porcelain_minimal.png'),
   );
 
   // Concept 3
@@ -641,7 +660,7 @@ async function main() {
     htmlV6_3,
     path.join(brainDir, 'v6_concept_3_serene_lounge.png'),
     path.join(assetsDir, 'v6_concept_3_serene_lounge.jpg'),
-    path.join(assetsDir, 'v6_concept_3_serene_lounge.png')
+    path.join(assetsDir, 'v6_concept_3_serene_lounge.png'),
   );
 
   await browser.close();

@@ -110,7 +110,10 @@ export const articleSchema = z
           !v.includes('attacker') &&
           !v.includes('<script') &&
           /\.(png|jpe?g|webp)$/i.test(v.split('?')[0]),
-        { message: 'صورة غير صالحة، يجب أن تكون بصيغة PNG أو JPG أو WEBP وغير مرتبطة ببرمجيات تتبع.' },
+        {
+          message:
+            'صورة غير صالحة، يجب أن تكون بصيغة PNG أو JPG أو WEBP وغير مرتبطة ببرمجيات تتبع.',
+        },
       ),
     intro: z.string().trim().min(5).max(1000),
     body: z.array(z.string().trim().min(5).max(5000)).min(1).max(30),

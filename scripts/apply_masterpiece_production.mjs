@@ -21,30 +21,29 @@ function getCaseImage(c: SuccessStory): string {
 if (!storiesCode.includes('function getCaseImage')) {
   storiesCode = storiesCode.replace(
     'export function SuccessStoriesSection() {',
-    `${getCaseImageHelper}\nexport function SuccessStoriesSection() {`
+    `${getCaseImageHelper}\nexport function SuccessStoriesSection() {`,
   );
 }
 
 // Replace image src to use getCaseImage(c)
 storiesCode = storiesCode.replace(
   /src=\{c\.imageUrl\s*\|\|\s*'\/stories\/case_cover_nada\.png'\}/g,
-  'src={getCaseImage(c)}'
+  'src={getCaseImage(c)}',
 );
 
 // Ensure the section titles and subtitles match user requirements exactly
 storiesCode = storiesCode.replace(
   '<h3 className="block-title">دراسات التحول والنتائج الإكلينيكية</h3>',
-  '<h3 className="block-title">بعض عملائنا</h3>'
+  '<h3 className="block-title">بعض عملائنا</h3>',
 );
 
 storiesCode = storiesCode.replace(
   '<h3 className="block-title">انطباعات ورسائل المراجعات</h3>',
-  '<h3 className="block-title">انطباعات ورسائل المراجعين</h3>'
+  '<h3 className="block-title">انطباعات ورسائل المراجعين</h3>',
 );
 
 fs.writeFileSync(storiesPath, storiesCode, 'utf8');
 console.log('Successfully updated SuccessStoriesSection.tsx');
-
 
 // =========================================================================
 // 2. UPDATE Home.tsx (Hero Section & Doctor Section Refinements)
@@ -114,7 +113,6 @@ homeCode = homeCode.replace(oldHeroVisual, newHeroVisual);
 fs.writeFileSync(homePath, homeCode, 'utf8');
 console.log('Successfully updated Home.tsx');
 
-
 // =========================================================================
 // 3. UPDATE clinic-intro.css
 // =========================================================================
@@ -179,7 +177,8 @@ if (!introCss.includes('.clinic-intro-trust-tag')) {
 }
 
 // Streamlined Horizon Index (Airy, unified container with vertical hairline dividers)
-const oldPillarsGridPattern = /\.clinic-intro-index\s*\{[\s\S]*?\.clinic-index-desc\s*\{[\s\S]*?display:\s*block;\s*\}/;
+const oldPillarsGridPattern =
+  /\.clinic-intro-index\s*\{[\s\S]*?\.clinic-index-desc\s*\{[\s\S]*?display:\s*block;\s*\}/;
 
 const unifiedHorizonIndexCss = `/* Unified Horizon Index Row (Clean, Airy & Distinct from Services Cards) */
 .clinic-intro-index {

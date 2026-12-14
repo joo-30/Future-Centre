@@ -304,8 +304,12 @@ async function generateAll() {
   // 2. Generate Safia Photo Card Cover (800x500)
   // Photo-first with "الوزن السابق 92" & "وأصبح 77" and no head cut-off!
   // -------------------------------------------------------------
-  const beforeImg = path.resolve(__dirname, '../client/public/stories/safeya_crop_before.jpg').replace(/\\/g, '/');
-  const afterImg = path.resolve(__dirname, '../client/public/stories/safeya_crop_after.jpg').replace(/\\/g, '/');
+  const beforeImg = path
+    .resolve(__dirname, '../client/public/stories/safeya_crop_before.jpg')
+    .replace(/\\/g, '/');
+  const afterImg = path
+    .resolve(__dirname, '../client/public/stories/safeya_crop_after.jpg')
+    .replace(/\\/g, '/');
 
   const htmlSafiaCover = `<!DOCTYPE html>
   <html dir="rtl" lang="ar">
@@ -622,7 +626,10 @@ async function generateAll() {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
 
-  const safiaStudyPath = path.resolve(__dirname, '../client/public/stories/transformation_safia.jpg');
+  const safiaStudyPath = path.resolve(
+    __dirname,
+    '../client/public/stories/transformation_safia.jpg',
+  );
   await page.screenshot({ path: safiaStudyPath, quality: 95, type: 'jpeg' });
   console.log('Saved Safia Study Image:', safiaStudyPath);
 

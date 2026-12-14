@@ -48,7 +48,10 @@ import { adminApi } from '../../../lib/portal-api';
 import { ConsoleTitle } from '../components/ConsoleTitle';
 import { Notice } from '../components/Notice';
 import { refreshAdmin } from '../lib/cache';
-import { DietPrescriptionModal, type PrescriptionData } from '../prescription/DietPrescriptionModal';
+import {
+  DietPrescriptionModal,
+  type PrescriptionData,
+} from '../prescription/DietPrescriptionModal';
 import { InBodyEditor } from './InBodyEditor';
 import { PatientHistoryDrawer } from './PatientHistoryDrawer';
 import { SubscriptionEditor } from './SubscriptionEditor';
@@ -175,7 +178,7 @@ export function AdminPatients() {
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'patients');
   const [subFilter, setSubFilter] = useState<SubFilterType>(
-    searchParams.get('radar') === 'expiring' ? 'expiring' : 'all'
+    searchParams.get('radar') === 'expiring' ? 'expiring' : 'all',
   );
 
   useEffect(() => {
@@ -217,13 +220,26 @@ export function AdminPatients() {
     phone?: string;
   } | null>(null);
   const [prescriptionModal, setPrescriptionModal] = useState(false);
-  const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(undefined);
-  const [historyPatient, setHistoryPatient] = useState<{ identifier: string; name?: string } | null>(null);
+  const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(
+    undefined,
+  );
+  const [historyPatient, setHistoryPatient] = useState<{
+    identifier: string;
+    name?: string;
+  } | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
-  const [resetTarget, setResetTarget] = useState<{ id: string; name: string; phone: string } | null>(null);
-  const [tempPassResult, setTempPassResult] = useState<{ temporaryPassword: string; patientName: string; phone: string } | null>(null);
+  const [resetTarget, setResetTarget] = useState<{
+    id: string;
+    name: string;
+    phone: string;
+  } | null>(null);
+  const [tempPassResult, setTempPassResult] = useState<{
+    temporaryPassword: string;
+    patientName: string;
+    phone: string;
+  } | null>(null);
   const [customPassword, setCustomPassword] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
   const [copiedPass, setCopiedPass] = useState(false);
@@ -278,8 +294,12 @@ export function AdminPatients() {
       const res = await adminApi.createPatient({
         name: trimmedName,
         phone: cleanPhone,
-        password: useCustomPassword && newPatientCustomPassword.trim() ? newPatientCustomPassword.trim() : undefined,
-        age: newPatientAge.trim() && !isNaN(Number(newPatientAge)) ? Number(newPatientAge) : undefined,
+        password:
+          useCustomPassword && newPatientCustomPassword.trim()
+            ? newPatientCustomPassword.trim()
+            : undefined,
+        age:
+          newPatientAge.trim() && !isNaN(Number(newPatientAge)) ? Number(newPatientAge) : undefined,
       });
       setCreatePatientSuccess(res);
       await client.invalidateQueries({ queryKey: ['admin', 'patients'] });
@@ -491,7 +511,10 @@ export function AdminPatients() {
             <div className="nlab-info">
               <div className="nlab-header-row">
                 <span className="nlab-badge">
-                  🔔 {newRequestsCount === 1 ? 'طلب اشتراك جديد بانتظار التواصل' : `${newRequestsCount} طلبات اشتراك جديدة`}
+                  🔔{' '}
+                  {newRequestsCount === 1
+                    ? 'طلب اشتراك جديد بانتظار التواصل'
+                    : `${newRequestsCount} طلبات اشتراك جديدة`}
                 </span>
                 {latestNewRequest.createdAt && (
                   <span className="nlab-time">
@@ -501,7 +524,8 @@ export function AdminPatients() {
                 )}
               </div>
               <h4 className="nlab-title">
-                {latestNewRequest.name} — <span className="nlab-program-name">{latestNewRequest.programTitle}</span>
+                {latestNewRequest.name} —{' '}
+                <span className="nlab-program-name">{latestNewRequest.programTitle}</span>
               </h4>
               <p className="nlab-phone-row" dir="ltr">
                 <Phone size={13} />
@@ -513,7 +537,7 @@ export function AdminPatients() {
             <a
               href={whatsappUrl(
                 latestNewRequest.phone || '',
-                `أهلاً بكِ أستاذة ${latestNewRequest.name}، معكِ مركز المستقبل للتغذية د. رنا بخصوص رغبتكِ بالاشتراك في ${latestNewRequest.programTitle}.`
+                `أهلاً بكِ أستاذة ${latestNewRequest.name}، معكِ مركز المستقبل للتغذية د. رنا بخصوص رغبتكِ بالاشتراك في ${latestNewRequest.programTitle}.`,
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -609,7 +633,10 @@ export function AdminPatients() {
         interests.isPending ? (
           <Loading />
         ) : interests.error ? (
-          <ErrorState message="تعذر تحميل طلبات البرامج." onRetry={() => void interests.refetch()} />
+          <ErrorState
+            message="تعذر تحميل طلبات البرامج."
+            onRetry={() => void interests.refetch()}
+          />
         ) : (
           <div className="admin-request-list">
             {!interests.data?.interests.length && <Empty title="لا توجد طلبات برامج بعد." />}
@@ -635,11 +662,15 @@ export function AdminPatients() {
                         )}
                       </div>
                       <div className="request-patient-subtags">
-                        <span className="ref-tag-pill" dir="ltr">#{r.reference}</span>
+                        <span className="ref-tag-pill" dir="ltr">
+                          #{r.reference}
+                        </span>
                         {r.createdAt && (
                           <span className="request-date-tag">
                             <Clock size={11} />
-                            <span>{dateLabel(r.createdAt, { day: 'numeric', month: 'short' })}</span>
+                            <span>
+                              {dateLabel(r.createdAt, { day: 'numeric', month: 'short' })}
+                            </span>
                           </span>
                         )}
                       </div>
@@ -678,7 +709,7 @@ export function AdminPatients() {
                     className="request-whatsapp-action"
                     href={whatsappUrl(
                       r.phone || '',
-                      `أهلاً بحضرتك ${r.name.split(' ')[0]}، معك مركز المستقبل للتغذية بخصوص طلب برنامج ${r.programTitle} (رقم ${r.reference}).`
+                      `أهلاً بحضرتك ${r.name.split(' ')[0]}، معك مركز المستقبل للتغذية بخصوص طلب برنامج ${r.programTitle} (رقم ${r.reference}).`,
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -719,7 +750,10 @@ export function AdminPatients() {
         subscriptions.isPending ? (
           <Loading />
         ) : subscriptions.error ? (
-          <ErrorState message="تعذر تحميل الاشتراكات." onRetry={() => void subscriptions.refetch()} />
+          <ErrorState
+            message="تعذر تحميل الاشتراكات."
+            onRetry={() => void subscriptions.refetch()}
+          />
         ) : (
           <RenewalRadarSection
             subscriptions={subscriptions.data?.subscriptions || []}
@@ -745,7 +779,10 @@ export function AdminPatients() {
         patients.isPending ? (
           <Loading />
         ) : patients.error ? (
-          <ErrorState message="تعذر تحميل حسابات العملاء." onRetry={() => void patients.refetch()} />
+          <ErrorState
+            message="تعذر تحميل حسابات العملاء."
+            onRetry={() => void patients.refetch()}
+          />
         ) : (
           <div className="admin-patients-section">
             {/* محرك بحث حسابات المرضى المتطور بنمط كبسولة عائم */}
@@ -780,10 +817,15 @@ export function AdminPatients() {
                       : `إجمالي المرضى المسجلين: ${patients.data?.patients?.length || 0} مريض`}
                   </span>
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
+                >
                   {patients.data?.patients && patients.data.patients.length > 0 && (
                     <span className="search-latest-badge">
-                      أحدث ملف مسجل: ملف #{patients.data.patients[patients.data.patients.length - 1]?.fileNumber || patients.data.patients.length} ({patients.data.patients[patients.data.patients.length - 1]?.name})
+                      أحدث ملف مسجل: ملف #
+                      {patients.data.patients[patients.data.patients.length - 1]?.fileNumber ||
+                        patients.data.patients.length}{' '}
+                      ({patients.data.patients[patients.data.patients.length - 1]?.name})
                     </span>
                   )}
                 </div>
@@ -792,134 +834,159 @@ export function AdminPatients() {
 
             <div className="console-panel patients-table-panel">
               <div className="patients-list">
-              {!filteredPatientsList.length && (
-                <Empty
-                  title={
-                    patientSearch
-                      ? `لا يوجد مريض مطابق لـ "${patientSearch}"`
-                      : 'لا توجد حسابات مرضى بعد.'
-                  }
-                />
-              )}
-              {filteredPatientsList.map((p) => (
-                <div key={p.id}>
-                  <span className="table-avatar">{p.name.slice(0, 1)}</span>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <strong>{p.name}</strong>
-                      {typeof p.age === 'number' && p.age > 0 && (
-                        <span className="file-tag-pill" style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }}>
-                          {p.age} سنة
-                        </span>
-                      )}
-                      {p.fileNumber && (
-                        <span className="patient-file-tag" title="رقم الملف الطبي الدائم">
-                          ملف #{p.fileNumber}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                      <bdi dir="ltr">{p.phone}</bdi>
-                      <a
-                        href={whatsappUrl(
-                          p.phone,
-                          `أهلاً بك أستاذ/ة ${p.name} في مركز المستقبل دكتور ناصر الشورى 🌿.`
+                {!filteredPatientsList.length && (
+                  <Empty
+                    title={
+                      patientSearch
+                        ? `لا يوجد مريض مطابق لـ "${patientSearch}"`
+                        : 'لا توجد حسابات مرضى بعد.'
+                    }
+                  />
+                )}
+                {filteredPatientsList.map((p) => (
+                  <div key={p.id}>
+                    <span className="table-avatar">{p.name.slice(0, 1)}</span>
+                    <div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <strong>{p.name}</strong>
+                        {typeof p.age === 'number' && p.age > 0 && (
+                          <span
+                            className="file-tag-pill"
+                            style={{
+                              background: '#ecfdf5',
+                              color: '#065f46',
+                              borderColor: '#a7f3d0',
+                            }}
+                          >
+                            {p.age} سنة
+                          </span>
                         )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-quick-wa"
-                        title="مراسلة سريعة عبر واتساب"
+                        {p.fileNumber && (
+                          <span className="patient-file-tag" title="رقم الملف الطبي الدائم">
+                            ملف #{p.fileNumber}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          marginTop: '4px',
+                        }}
                       >
-                        <WhatsAppIcon size={12} color="#16a34a" />
-                        <span>واتساب</span>
-                      </a>
+                        <bdi dir="ltr">{p.phone}</bdi>
+                        <a
+                          href={whatsappUrl(
+                            p.phone,
+                            `أهلاً بك أستاذ/ة ${p.name} في مركز المستقبل دكتور ناصر الشورى 🌿.`,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-quick-wa"
+                          title="مراسلة سريعة عبر واتساب"
+                        >
+                          <WhatsAppIcon size={12} color="#16a34a" />
+                          <span>واتساب</span>
+                        </a>
+                      </div>
+                    </div>
+                    <div className="patient-role-badge-pill" title="حساب مريض مسجل على المنصة">
+                      <span className="role-dot-indicator" />
+                      <span>حساب مريض</span>
+                    </div>
+                    <div className="patient-card-actions-layout">
+                      <Button
+                        kind="primary"
+                        icon={false}
+                        onClick={() => navigate(`/admin/patients/${p.id}`)}
+                        className="btn-patient-full-file"
+                        title="فتح الملف الطبي الشامل للمريض"
+                      >
+                        <FolderHeart size={16} />
+                        <span>عرض الملف الطبي الكامل ↗</span>
+                      </Button>
+                      <div className="patient-actions-2x2-grid">
+                        <Button
+                          kind="light"
+                          icon={false}
+                          className="btn-patient-subaction"
+                          onClick={() => {
+                            const inb = inbodyQuery.data?.records.find(
+                              (rec) => rec.userId === p.id || rec.patientPhone === p.phone,
+                            );
+                            setPrescriptionData({
+                              userId: p.id,
+                              patientName: p.name,
+                              patientPhone: p.phone,
+                              weight: inb ? String(inb.weight) : '',
+                              bodyFatPercent:
+                                inb?.bodyFatPercent !== undefined ? String(inb.bodyFatPercent) : '',
+                              muscleMass:
+                                inb?.muscleMass !== undefined ? String(inb.muscleMass) : '',
+                              waterPercent:
+                                inb?.waterPercent !== undefined ? String(inb.waterPercent) : '',
+                            });
+                            setPrescriptionModal(true);
+                          }}
+                        >
+                          <Utensils size={14} />
+                          <span>روشتة دايت</span>
+                        </Button>
+                        <Button
+                          kind="light"
+                          icon={false}
+                          className="btn-patient-subaction"
+                          onClick={() => {
+                            setInbodyPatient({ userId: p.id, name: p.name, phone: p.phone });
+                            setInbodyModal(true);
+                          }}
+                        >
+                          <Scale size={14} />
+                          <span>تسجيل InBody</span>
+                        </Button>
+                        <Button
+                          kind="light"
+                          icon={false}
+                          className="btn-patient-subaction"
+                          onClick={() => setEditing({ userId: p.id, name: p.name, phone: p.phone })}
+                        >
+                          <Plus size={14} />
+                          <span>إضافة اشتراك</span>
+                        </Button>
+                        <Button
+                          kind="light"
+                          icon={false}
+                          className="btn-patient-subaction"
+                          onClick={() => {
+                            setResetTarget(p);
+                            const cleanPhone = p.phone ? p.phone.replace(/\D/g, '') : '';
+                            const initialSuggestion =
+                              cleanPhone.length >= 4
+                                ? `Future@${cleanPhone.slice(-4)}`
+                                : `Future@${Math.floor(1000 + Math.random() * 9000)}`;
+                            setCustomPassword(initialSuggestion);
+                            setTempPassResult(null);
+                            setCopiedPass(false);
+                          }}
+                        >
+                          <KeyRound size={14} />
+                          <span>تعديل وباسورد</span>
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                  <div className="patient-role-badge-pill" title="حساب مريض مسجل على المنصة">
-                    <span className="role-dot-indicator" />
-                    <span>حساب مريض</span>
-                  </div>
-                  <div className="patient-card-actions-layout">
-                    <Button
-                      kind="primary"
-                      icon={false}
-                      onClick={() => navigate(`/admin/patients/${p.id}`)}
-                      className="btn-patient-full-file"
-                      title="فتح الملف الطبي الشامل للمريض"
-                    >
-                      <FolderHeart size={16} />
-                      <span>عرض الملف الطبي الكامل ↗</span>
-                    </Button>
-                    <div className="patient-actions-2x2-grid">
-                      <Button
-                        kind="light"
-                        icon={false}
-                        className="btn-patient-subaction"
-                        onClick={() => {
-                          const inb = inbodyQuery.data?.records.find(
-                            (rec) => rec.userId === p.id || rec.patientPhone === p.phone
-                          );
-                          setPrescriptionData({
-                            userId: p.id,
-                            patientName: p.name,
-                            patientPhone: p.phone,
-                            weight: inb ? String(inb.weight) : '',
-                            bodyFatPercent: inb?.bodyFatPercent !== undefined ? String(inb.bodyFatPercent) : '',
-                            muscleMass: inb?.muscleMass !== undefined ? String(inb.muscleMass) : '',
-                            waterPercent: inb?.waterPercent !== undefined ? String(inb.waterPercent) : '',
-                          });
-                          setPrescriptionModal(true);
-                        }}
-                      >
-                        <Utensils size={14} />
-                        <span>روشتة دايت</span>
-                      </Button>
-                      <Button
-                        kind="light"
-                        icon={false}
-                        className="btn-patient-subaction"
-                        onClick={() => {
-                          setInbodyPatient({ userId: p.id, name: p.name, phone: p.phone });
-                          setInbodyModal(true);
-                        }}
-                      >
-                        <Scale size={14} />
-                        <span>تسجيل InBody</span>
-                      </Button>
-                      <Button
-                        kind="light"
-                        icon={false}
-                        className="btn-patient-subaction"
-                        onClick={() => setEditing({ userId: p.id, name: p.name, phone: p.phone })}
-                      >
-                        <Plus size={14} />
-                        <span>إضافة اشتراك</span>
-                      </Button>
-                      <Button
-                        kind="light"
-                        icon={false}
-                        className="btn-patient-subaction"
-                        onClick={() => {
-                          setResetTarget(p);
-                          const cleanPhone = p.phone ? p.phone.replace(/\D/g, '') : '';
-                          const initialSuggestion = cleanPhone.length >= 4
-                            ? `Future@${cleanPhone.slice(-4)}`
-                            : `Future@${Math.floor(1000 + Math.random() * 9000)}`;
-                          setCustomPassword(initialSuggestion);
-                          setTempPassResult(null);
-                          setCopiedPass(false);
-                        }}
-                      >
-                        <KeyRound size={14} />
-                        <span>تعديل وباسورد</span>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
         )
       ) : tab === 'inbody' ? (
         <div className="inbody-records-list">
@@ -957,7 +1024,8 @@ export function AdminPatients() {
               </span>
               {inbodyQuery.data?.records?.[0]?.date && (
                 <span className="search-latest-badge">
-                  آخر فحص مسجل: {shortDateLabel(inbodyQuery.data.records[0].date)} ({relativeDateLabel(inbodyQuery.data.records[0].date)})
+                  آخر فحص مسجل: {shortDateLabel(inbodyQuery.data.records[0].date)} (
+                  {relativeDateLabel(inbodyQuery.data.records[0].date)})
                 </span>
               )}
             </div>
@@ -966,7 +1034,10 @@ export function AdminPatients() {
           {inbodyQuery.isPending ? (
             <Loading />
           ) : inbodyQuery.error ? (
-            <ErrorState message="تعذر تحميل سجل الفحوصات والقياسات." onRetry={() => void inbodyQuery.refetch()} />
+            <ErrorState
+              message="تعذر تحميل سجل الفحوصات والقياسات."
+              onRetry={() => void inbodyQuery.refetch()}
+            />
           ) : !inbodyQuery.data?.records.length ? (
             <Empty title="لا توجد فحوصات InBody مسجلة بعد." />
           ) : inbodySearch && filteredInbodyList.length === 0 ? (
@@ -974,7 +1045,11 @@ export function AdminPatients() {
               <Scale size={42} style={{ color: '#16a34a', margin: '0 auto 12px' }} />
               <h3>لا توجد فحوصات InBody تطابق: "{inbodySearch}"</h3>
               <p>تأكدي من الاسم أو رقم الموبايل، أو اضغطي على الزر لعرض كل الفحوصات.</p>
-              <Button kind="outline" onClick={() => setInbodySearch('')} style={{ marginTop: '12px' }}>
+              <Button
+                kind="outline"
+                onClick={() => setInbodySearch('')}
+                style={{ marginTop: '12px' }}
+              >
                 عرض جميع فحوصات InBody
               </Button>
             </div>
@@ -995,7 +1070,9 @@ export function AdminPatients() {
                         <span className="inbody-meta-item">
                           <Calendar size={12} />
                           <strong>{fullDateLabel(r.date)}</strong>
-                          <span className="inbody-rel-date-pill">({relativeDateLabel(r.date)})</span>
+                          <span className="inbody-rel-date-pill">
+                            ({relativeDateLabel(r.date)})
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -1026,7 +1103,8 @@ export function AdminPatients() {
                           patientName: r.patientName,
                           patientPhone: r.patientPhone,
                           weight: String(r.weight),
-                          bodyFatPercent: r.bodyFatPercent !== undefined ? String(r.bodyFatPercent) : '',
+                          bodyFatPercent:
+                            r.bodyFatPercent !== undefined ? String(r.bodyFatPercent) : '',
                           muscleMass: r.muscleMass !== undefined ? String(r.muscleMass) : '',
                           waterPercent: r.waterPercent !== undefined ? String(r.waterPercent) : '',
                           date: r.date,
@@ -1149,7 +1227,9 @@ export function AdminPatients() {
               <strong>الروشتات والأنظمة الغذائية المرفوعة للأدمن</strong>
             </div>
             <p>
-              هنا تجدين سجل الروشتات الصادرة والمعتمدة للمرضى في المركز؛ تم تصميم هذا السجل لتسهيل التعديل على أي بند في الروشتة، أو إعادة طباعتها على ورق A4، أو إرسالها للمريض عبر الواتساب، أو حذفها عند اللزوم.
+              هنا تجدين سجل الروشتات الصادرة والمعتمدة للمرضى في المركز؛ تم تصميم هذا السجل لتسهيل
+              التعديل على أي بند في الروشتة، أو إعادة طباعتها على ورق A4، أو إرسالها للمريض عبر
+              الواتساب، أو حذفها عند اللزوم.
             </p>
           </div>
 
@@ -1187,7 +1267,8 @@ export function AdminPatients() {
               </span>
               {prescriptionsQuery.data?.prescriptions?.[0]?.date && (
                 <span className="search-latest-badge rx-latest">
-                  آخر روشتة صادرة: {shortDateLabel(prescriptionsQuery.data.prescriptions[0].date)} ({relativeDateLabel(prescriptionsQuery.data.prescriptions[0].date)})
+                  آخر روشتة صادرة: {shortDateLabel(prescriptionsQuery.data.prescriptions[0].date)} (
+                  {relativeDateLabel(prescriptionsQuery.data.prescriptions[0].date)})
                 </span>
               )}
             </div>
@@ -1196,7 +1277,10 @@ export function AdminPatients() {
           {prescriptionsQuery.isPending ? (
             <Loading />
           ) : prescriptionsQuery.error ? (
-            <ErrorState message="تعذر تحميل الروشتات المعتمدة." onRetry={() => void prescriptionsQuery.refetch()} />
+            <ErrorState
+              message="تعذر تحميل الروشتات المعتمدة."
+              onRetry={() => void prescriptionsQuery.refetch()}
+            />
           ) : !prescriptionsQuery.data?.prescriptions.length ? (
             <Empty title="لا توجد روشتات غذائية محفوظة بعد." />
           ) : prescriptionSearch && filteredPrescriptionsList.length === 0 ? (
@@ -1204,7 +1288,11 @@ export function AdminPatients() {
               <Utensils size={42} style={{ color: '#b45309', margin: '0 auto 12px' }} />
               <h3>لا توجد روشتات غذائية تطابق: "{prescriptionSearch}"</h3>
               <p>تأكدي من الاسم أو الهدف أو جربي مسح البحث لعرض جميع الروشتات.</p>
-              <Button kind="outline" onClick={() => setPrescriptionSearch('')} style={{ marginTop: '12px' }}>
+              <Button
+                kind="outline"
+                onClick={() => setPrescriptionSearch('')}
+                style={{ marginTop: '12px' }}
+              >
                 عرض جميع الروشتات المعتمدة
               </Button>
             </div>
@@ -1225,7 +1313,9 @@ export function AdminPatients() {
                         <span className="inbody-meta-item">
                           <Calendar size={13} />
                           <strong>{fullDateLabel(rx.date)}</strong>
-                          <span className="inbody-rel-date-pill">({relativeDateLabel(rx.date)})</span>
+                          <span className="inbody-rel-date-pill">
+                            ({relativeDateLabel(rx.date)})
+                          </span>
                         </span>
                         {rx.patientPhone && (
                           <>
@@ -1401,7 +1491,14 @@ export function AdminPatients() {
                       <Utensils size={13} />
                       <span>ملخص البرنامج الغذائي:</span>
                     </div>
-                    <p style={{ fontSize: '13px', color: '#1b4427', margin: '4px 0 0', lineHeight: '1.6' }}>
+                    <p
+                      style={{
+                        fontSize: '13px',
+                        color: '#1b4427',
+                        margin: '4px 0 0',
+                        lineHeight: '1.6',
+                      }}
+                    >
                       🌅 <strong>الإفطار:</strong> {rx.breakfast}
                       {rx.lunch ? ` · 🥗 الغداء: ${rx.lunch}` : ''}
                       {rx.dinner ? ` · 🌙 العشاء: ${rx.dinner}` : ''}
@@ -1415,13 +1512,11 @@ export function AdminPatients() {
       ) : null}
       <div className="admin-portal-footnote">
         <ShieldCheck size={14} className="footnote-icon" />
-        <span>تسجيل الاشتراكات وقياسات الـ InBody توثيق للمتابعة السريرية والجلسات داخل المركز.</span>
+        <span>
+          تسجيل الاشتراكات وقياسات الـ InBody توثيق للمتابعة السريرية والجلسات داخل المركز.
+        </span>
       </div>
-      <Modal
-        open={inbodyModal}
-        onClose={() => setInbodyModal(false)}
-        title="تسجيل فحص InBody جديد"
-      >
+      <Modal open={inbodyModal} onClose={() => setInbodyModal(false)} title="تسجيل فحص InBody جديد">
         <InBodyEditor
           defaultPatient={inbodyPatient}
           onSaved={() => {
@@ -1488,15 +1583,25 @@ export function AdminPatients() {
             {/* Patient Profile Card */}
             <div className="pwd-patient-badge">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div className="pwd-patient-avatar">
-                  {resetTarget.name.slice(0, 1)}
-                </div>
+                <div className="pwd-patient-avatar">{resetTarget.name.slice(0, 1)}</div>
                 <div>
                   <h4 className="pwd-patient-name">{resetTarget.name}</h4>
                   <span className="pwd-patient-phone">{resetTarget.phone}</span>
                 </div>
               </div>
-              <span style={{ fontSize: '11px', color: '#047857', background: '#ecfdf5', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <span
+                style={{
+                  fontSize: '11px',
+                  color: '#047857',
+                  background: '#ecfdf5',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
                 <Check size={11} strokeWidth={3} />
                 <span>حساب مسجل</span>
               </span>
@@ -1504,7 +1609,19 @@ export function AdminPatients() {
 
             {tempPassResult ? (
               <div className="pwd-success-card">
-                <div style={{ width: '48px', height: '48px', borderRadius: '999px', background: '#ecfdf5', border: '1.5px solid #86efac', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div
+                  style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '999px',
+                    background: '#ecfdf5',
+                    border: '1.5px solid #86efac',
+                    color: '#059669',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <CheckCircle2 size={28} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -1512,13 +1629,23 @@ export function AdminPatients() {
                     تم تعيين كلمة المرور بنجاح!
                   </strong>
                   <p style={{ fontSize: '12.5px', color: '#475569', margin: '3px 0 0' }}>
-                    يمكن للمريضة <strong>{tempPassResult.patientName}</strong> تسجيل الدخول فوراً بهذا الرمز.
+                    يمكن للمريضة <strong>{tempPassResult.patientName}</strong> تسجيل الدخول فوراً
+                    بهذا الرمز.
                   </p>
                 </div>
 
                 <div className="pwd-credential-box">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'right' }}>
-                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>كلمة المرور المؤقتة:</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                      textAlign: 'right',
+                    }}
+                  >
+                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+                      كلمة المرور المؤقتة:
+                    </span>
                     <span className="pwd-code-display">{tempPassResult.temporaryPassword}</span>
                   </div>
                   <button
@@ -1542,7 +1669,7 @@ export function AdminPatients() {
                 <a
                   href={whatsappUrl(
                     tempPassResult.phone,
-                    `أهلًا بكِ ${tempPassResult.patientName.split(' ')[0]} في مركز المستقبل للتغذية العلاجية د. رنا الشوري 🌸\n\nتم إعداد وتفعيل حسابكِ لمتابعة فحوصاتكِ ونظامكِ الغذائي:\n📱 رقم الهاتف: ${tempPassResult.phone}\n🔑 كلمة المرور المؤقتة: ${tempPassResult.temporaryPassword}\n\nيمكنكِ تسجيل الدخول وتغيير كلمة المرور في أي وقت عبر:\n${window.location.origin}/auth\n\nنسعد دائمًا بمتابعتكِ 🌿`
+                    `أهلًا بكِ ${tempPassResult.patientName.split(' ')[0]} في مركز المستقبل للتغذية العلاجية د. رنا الشوري 🌸\n\nتم إعداد وتفعيل حسابكِ لمتابعة فحوصاتكِ ونظامكِ الغذائي:\n📱 رقم الهاتف: ${tempPassResult.phone}\n🔑 كلمة المرور المؤقتة: ${tempPassResult.temporaryPassword}\n\nيمكنكِ تسجيل الدخول وتغيير كلمة المرور في أي وقت عبر:\n${window.location.origin}/auth\n\nنسعد دائمًا بمتابعتكِ 🌿`,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -1571,7 +1698,10 @@ export function AdminPatients() {
                   e.preventDefault();
                   setResetBusy(true);
                   try {
-                    const res = await adminApi.resetPatientPassword(resetTarget.id, customPassword || undefined);
+                    const res = await adminApi.resetPatientPassword(
+                      resetTarget.id,
+                      customPassword || undefined,
+                    );
                     setTempPassResult({
                       temporaryPassword: res.temporaryPassword,
                       patientName: resetTarget.name,
@@ -1587,8 +1717,17 @@ export function AdminPatients() {
                 style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <label htmlFor="custom-temp-pwd" style={{ fontSize: '12.5px', fontWeight: 800, color: '#1e293b' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <label
+                      htmlFor="custom-temp-pwd"
+                      style={{ fontSize: '12.5px', fontWeight: 800, color: '#1e293b' }}
+                    >
                       كلمة المرور المؤقتة المقترحة
                     </label>
                     <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
@@ -1614,7 +1753,9 @@ export function AdminPatients() {
                     <button
                       type="button"
                       className="pwd-generate-quick-btn"
-                      onClick={() => setCustomPassword(`Future@${Math.floor(1000 + Math.random() * 9000)}`)}
+                      onClick={() =>
+                        setCustomPassword(`Future@${Math.floor(1000 + Math.random() * 9000)}`)
+                      }
                       title="توليد اقتراح عشوائي جديد لهذا المريض"
                     >
                       🎲 اقتراح جديد
@@ -1622,11 +1763,15 @@ export function AdminPatients() {
                   </div>
 
                   <div className="pwd-quick-chips">
-                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>خيارات سريعة:</span>
+                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
+                      خيارات سريعة:
+                    </span>
                     <button
                       type="button"
                       className="pwd-chip-btn"
-                      onClick={() => setCustomPassword(`Future@${Math.floor(1000 + Math.random() * 9000)}`)}
+                      onClick={() =>
+                        setCustomPassword(`Future@${Math.floor(1000 + Math.random() * 9000)}`)
+                      }
                       title="توليد كلمة مرور عشوائية جديدة"
                     >
                       🎲 عشوائي جديد
@@ -1647,7 +1792,9 @@ export function AdminPatients() {
                     <button
                       type="button"
                       className="pwd-chip-btn"
-                      onClick={() => setCustomPassword(`${Math.floor(100000 + Math.random() * 900000)}`)}
+                      onClick={() =>
+                        setCustomPassword(`${Math.floor(100000 + Math.random() * 900000)}`)
+                      }
                       title="رمز رقمي مكوّن من 6 أرقام سهل للمريض"
                     >
                       🔢 6 أرقام
@@ -1664,12 +1811,27 @@ export function AdminPatients() {
                     )}
                   </div>
 
-                  <p style={{ fontSize: '11.5px', color: '#64748b', margin: '2px 0 0', lineHeight: 1.4 }}>
-                    💡 كل ملف مريض له اقتراح فريد خاص به تلقائياً. يمكنكِ الضغط على "اقتراح جديد" لتغييره بأي وقت، أو تعديله يدوياً، أو تركه فارغاً.
+                  <p
+                    style={{
+                      fontSize: '11.5px',
+                      color: '#64748b',
+                      margin: '2px 0 0',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    💡 كل ملف مريض له اقتراح فريد خاص به تلقائياً. يمكنكِ الضغط على "اقتراح جديد"
+                    لتغييره بأي وقت، أو تعديله يدوياً، أو تركه فارغاً.
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '10px',
+                    marginTop: '6px',
+                  }}
+                >
                   <button
                     type="button"
                     className="btn-inbody-done-close"
@@ -1695,9 +1857,31 @@ export function AdminPatients() {
         title={createPatientSuccess ? 'تم فتح الملف الطبي بنجاح! 🌿' : 'فتح ملف وحساب مريض جديد'}
       >
         {createPatientSuccess ? (
-          <div className="new-patient-success-view" style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'center' }}>
-            <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '14px', padding: '18px 16px' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', background: '#22c55e', color: '#fff', borderRadius: '50%', margin: '0 auto 10px' }}>
+          <div
+            className="new-patient-success-view"
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'center' }}
+          >
+            <div
+              style={{
+                background: '#f0fdf4',
+                border: '1.5px solid #86efac',
+                borderRadius: '14px',
+                padding: '18px 16px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '48px',
+                  height: '48px',
+                  background: '#22c55e',
+                  color: '#fff',
+                  borderRadius: '50%',
+                  margin: '0 auto 10px',
+                }}
+              >
                 <Check size={26} />
               </div>
               <h3 style={{ margin: '0 0 6px', color: '#166534', fontSize: '19px' }}>
@@ -1707,24 +1891,70 @@ export function AdminPatients() {
                 تم فتح ملف طبي تسلسلي جديد ومطابقة أي بيانات سابقة.
               </p>
               <div style={{ marginTop: '12px' }}>
-                <span style={{ background: '#183d33', color: '#fff', padding: '6px 16px', borderRadius: '20px', fontWeight: 'bold', fontSize: '16px' }}>
+                <span
+                  style={{
+                    background: '#183d33',
+                    color: '#fff',
+                    padding: '6px 16px',
+                    borderRadius: '20px',
+                    fontWeight: 'bold',
+                    fontSize: '16px',
+                  }}
+                >
                   ملف #{createPatientSuccess?.user?.fileNumber ?? 'جديد'}
                 </span>
               </div>
             </div>
 
-            <div style={{ background: '#fbfdfa', border: '1px solid #dce4d1', borderRadius: '12px', padding: '14px 18px', textAlign: 'right' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px dashed #e2e8f0' }}>
+            <div
+              style={{
+                background: '#fbfdfa',
+                border: '1px solid #dce4d1',
+                borderRadius: '12px',
+                padding: '14px 18px',
+                textAlign: 'right',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '6px 0',
+                  borderBottom: '1px dashed #e2e8f0',
+                }}
+              >
                 <span style={{ color: '#64748b', fontSize: '13.5px' }}>اسم المريض:</span>
-                <strong style={{ color: '#0f172a' }}>{createPatientSuccess?.user?.name || newPatientName}</strong>
+                <strong style={{ color: '#0f172a' }}>
+                  {createPatientSuccess?.user?.name || newPatientName}
+                </strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px dashed #e2e8f0' }}>
-                <span style={{ color: '#64748b', fontSize: '13.5px' }}>رقم الهاتف (اسم المستخدم):</span>
-                <bdi dir="ltr" style={{ fontWeight: '600', color: '#0f172a' }}>{createPatientSuccess?.user?.phone || newPatientPhone}</bdi>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '6px 0',
+                  borderBottom: '1px dashed #e2e8f0',
+                }}
+              >
+                <span style={{ color: '#64748b', fontSize: '13.5px' }}>
+                  رقم الهاتف (اسم المستخدم):
+                </span>
+                <bdi dir="ltr" style={{ fontWeight: '600', color: '#0f172a' }}>
+                  {createPatientSuccess?.user?.phone || newPatientPhone}
+                </bdi>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
                 <span style={{ color: '#64748b', fontSize: '13.5px' }}>كلمة المرور الأولية:</span>
-                <bdi dir="ltr" style={{ fontWeight: '700', color: '#166534', background: '#e2f5e8', padding: '2px 8px', borderRadius: '6px' }}>
+                <bdi
+                  dir="ltr"
+                  style={{
+                    fontWeight: '700',
+                    color: '#166534',
+                    background: '#e2f5e8',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                  }}
+                >
                   {createPatientSuccess?.initialPassword || newPatientPhone}
                 </bdi>
               </div>
@@ -1734,7 +1964,7 @@ export function AdminPatients() {
               <a
                 href={whatsappUrl(
                   createPatientSuccess?.user?.phone || newPatientPhone,
-                  `أهلاً بك أستاذ/ة ${createPatientSuccess?.user?.name || newPatientName} في مركز المستقبل للتغذية والعلاج الطبيعي 🌿.\nتم فتح ملفك الطبي رقم ${createPatientSuccess?.user?.fileNumber ?? 'جديد'} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess?.user?.phone || newPatientPhone}\n• كلمة المرور: ${createPatientSuccess?.initialPassword || newPatientPhone}\n(يمكنك تغيير كلمة المرور بأي وقت من داخل حسابك).`
+                  `أهلاً بك أستاذ/ة ${createPatientSuccess?.user?.name || newPatientName} في مركز المستقبل للتغذية والعلاج الطبيعي 🌿.\nتم فتح ملفك الطبي رقم ${createPatientSuccess?.user?.fileNumber ?? 'جديد'} بنجاح.\n\nيمكنك الوصول وفحصك عبر الرابط:\n${window.location.origin}/auth/login\n\nبيانات الدخول:\n• رقم الهاتف: ${createPatientSuccess?.user?.phone || newPatientPhone}\n• كلمة المرور: ${createPatientSuccess?.initialPassword || newPatientPhone}\n(يمكنك تغيير كلمة المرور بأي وقت من داخل حسابك).`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1766,7 +1996,12 @@ export function AdminPatients() {
                   type="button"
                   kind="primary"
                   icon={false}
-                  style={{ flex: 1, justifyContent: 'center', background: '#183d33', color: '#fff' }}
+                  style={{
+                    flex: 1,
+                    justifyContent: 'center',
+                    background: '#183d33',
+                    color: '#fff',
+                  }}
                   onClick={() => {
                     const targetId = createPatientSuccess?.user?.id;
                     setCreatePatientModal(false);
@@ -1791,13 +2026,22 @@ export function AdminPatients() {
             </div>
           </div>
         ) : (
-          <form onSubmit={handleCreatePatientSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form
+            onSubmit={handleCreatePatientSubmit}
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          >
             <p style={{ margin: '0 0 4px', fontSize: '13.5px', color: '#556b5c', lineHeight: 1.6 }}>
-              سجّلي بيانات المريضة لفتح ملف طبي تسلسلي جديد لها فوراً ومنحها صلاحية الدخول للمنصة وحجز ومتابعة المواعيد.
+              سجّلي بيانات المريضة لفتح ملف طبي تسلسلي جديد لها فوراً ومنحها صلاحية الدخول للمنصة
+              وحجز ومتابعة المواعيد.
             </p>
 
-            <label className="field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>اسم المريضة بالكامل *</span>
+            <label
+              className="field"
+              style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+            >
+              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>
+                اسم المريضة بالكامل *
+              </span>
               <input
                 type="text"
                 value={newPatientName}
@@ -1805,12 +2049,21 @@ export function AdminPatients() {
                 required
                 minLength={2}
                 maxLength={100}
-                style={{ padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #cfdfcc' }}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #cfdfcc',
+                }}
               />
             </label>
 
-            <label className="field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>رقم الهاتف / الواتساب *</span>
+            <label
+              className="field"
+              style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+            >
+              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>
+                رقم الهاتف / الواتساب *
+              </span>
               <input
                 type="tel"
                 dir="ltr"
@@ -1823,15 +2076,24 @@ export function AdminPatients() {
                   setNewPatientPhone(val);
                 }}
                 required
-                style={{ padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #cfdfcc' }}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #cfdfcc',
+                }}
               />
               <small style={{ color: '#7a8c68', fontSize: '12px' }}>
                 يمكن كتابته بالصيغة المحلية (010...) أو الدولية (+20...).
               </small>
             </label>
 
-            <label className="field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>السن / العمر (اختياري)</span>
+            <label
+              className="field"
+              style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+            >
+              <span style={{ fontWeight: '600', fontSize: '13.5px', color: '#1e3a29' }}>
+                السن / العمر (اختياري)
+              </span>
               <input
                 type="number"
                 min="1"
@@ -1839,21 +2101,44 @@ export function AdminPatients() {
                 placeholder="مثال: 32 سنة"
                 value={newPatientAge}
                 onChange={(e) => setNewPatientAge(e.target.value)}
-                style={{ padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #cfdfcc' }}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #cfdfcc',
+                }}
               />
               <small style={{ color: '#7a8c68', fontSize: '12px' }}>
                 يُستخدم في حسابات معدل الحرق وبرامج التغذية وجلسات التفتيت.
               </small>
             </label>
 
-            <div style={{ background: '#f8faf6', border: '1px solid #e2ebd8', borderRadius: '10px', padding: '10px 12px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', color: '#2d4d38' }}>
+            <div
+              style={{
+                background: '#f8faf6',
+                border: '1px solid #e2ebd8',
+                borderRadius: '10px',
+                padding: '10px 12px',
+              }}
+            >
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  color: '#2d4d38',
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={useCustomPassword}
                   onChange={(e) => setUseCustomPassword(e.target.checked)}
                 />
-                <span>تحديد كلمة مرور مخصصة (افتراضياً: سيتم استخدام رقم الهاتف نفسه ككلمة مرور لسهولة تذكره)</span>
+                <span>
+                  تحديد كلمة مرور مخصصة (افتراضياً: سيتم استخدام رقم الهاتف نفسه ككلمة مرور لسهولة
+                  تذكره)
+                </span>
               </label>
 
               {useCustomPassword && (
@@ -1865,19 +2150,35 @@ export function AdminPatients() {
                     value={newPatientCustomPassword}
                     onChange={(e) => setNewPatientCustomPassword(e.target.value)}
                     minLength={6}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cfdfcc' }}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cfdfcc',
+                    }}
                   />
                 </div>
               )}
             </div>
 
             {createPatientError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 14px', borderRadius: '8px', fontSize: '13px' }}>
+              <div
+                style={{
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#b91c1c',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                }}
+              >
                 ⚠️ {createPatientError}
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+            <div
+              style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}
+            >
               <Button
                 type="button"
                 kind="light"

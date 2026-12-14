@@ -5,7 +5,7 @@ const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const page = await browser.newPage();
-  
+
   // Test at 360px (very small mobile viewport)
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('http://127.0.0.1:5176/login', { waitUntil: 'domcontentloaded' });
@@ -13,12 +13,16 @@ async function main() {
   await page.click('button.role-admin');
   await page.waitForTimeout(1000);
 
-  await page.goto('http://127.0.0.1:5176/admin/patients?tab=patients', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://127.0.0.1:5176/admin/patients?tab=patients', {
+    waitUntil: 'domcontentloaded',
+  });
   await page.waitForTimeout(1200);
 
   // Click on "إضافة اشتراك" on the first patient
   await page.evaluate(() => {
-    const subBtns = Array.from(document.querySelectorAll('button')).filter(b => b.innerText.includes('إضافة اشتراك') && b.classList.contains('btn-patient-subaction'));
+    const subBtns = Array.from(document.querySelectorAll('button')).filter(
+      (b) => b.innerText.includes('إضافة اشتراك') && b.classList.contains('btn-patient-subaction'),
+    );
     if (subBtns.length > 0) subBtns[0].click();
   });
   await page.waitForTimeout(800);
@@ -38,7 +42,7 @@ async function main() {
       const nRect = name ? name.getBoundingClientRect() : null;
       results.patientCard = {
         changeOverlapsAvatar: !(cRect.right < aRect.left || cRect.left > aRect.right),
-        changeOverlapsName: nRect ? !(cRect.right < nRect.left || cRect.left > nRect.right) : false
+        changeOverlapsName: nRect ? !(cRect.right < nRect.left || cRect.left > nRect.right) : false,
       };
     }
 
@@ -51,7 +55,7 @@ async function main() {
       const wRect = waLink.getBoundingClientRect();
       results.patientBottom = {
         waOverflowsCardLeftBy: Math.max(0, cpRect.left - wRect.left),
-        phoneOverflowsCardRightBy: Math.max(0, pRect.right - cpRect.right)
+        phoneOverflowsCardRightBy: Math.max(0, pRect.right - cpRect.right),
       };
     }
 
@@ -64,7 +68,16 @@ async function main() {
       results.sessionsLead = {
         figuresWidth: fRect.width,
         pillWidth: pRect.width,
-        overlaps2D: !(fRect.left >= pRect.right || fRect.right <= pRect.left || fRect.bottom <= pRect.top || fRect.top >= pRect.bottom), fTop: fRect.top, fBottom: fRect.bottom, pTop: pRect.top, pBottom: pRect.bottom
+        overlaps2D: !(
+          fRect.left >= pRect.right ||
+          fRect.right <= pRect.left ||
+          fRect.bottom <= pRect.top ||
+          fRect.top >= pRect.bottom
+        ),
+        fTop: fRect.top,
+        fBottom: fRect.bottom,
+        pTop: pRect.top,
+        pBottom: pRect.bottom,
       };
     }
 
@@ -79,7 +92,7 @@ async function main() {
         totalChipsLeft: tcRect.left,
         totalChipsRight: tcRect.right,
         totalChipsOverflowLeftBy: Math.max(0, sbRect.left - tcRect.left),
-        totalChipsOverflowRightBy: Math.max(0, tcRect.right - sbRect.right)
+        totalChipsOverflowRightBy: Math.max(0, tcRect.right - sbRect.right),
       };
     }
 
@@ -88,7 +101,7 @@ async function main() {
     const durationChips = Array.from(document.querySelectorAll('.sub-duration-pill-btn'));
     if (durationStrip && durationChips.length > 0) {
       const dsRect = durationStrip.getBoundingClientRect();
-      results.durationChips = durationChips.map(btn => {
+      results.durationChips = durationChips.map((btn) => {
         const bRect = btn.getBoundingClientRect();
         return {
           text: btn.innerText.trim(),
@@ -96,7 +109,7 @@ async function main() {
           scrollWidth: btn.scrollWidth,
           isClipped: btn.scrollWidth > bRect.width + 1,
           overflowsStripLeftBy: Math.max(0, Math.round(dsRect.left - bRect.left)),
-          overflowsStripRightBy: Math.max(0, Math.round(bRect.right - dsRect.right))
+          overflowsStripRightBy: Math.max(0, Math.round(bRect.right - dsRect.right)),
         };
       });
     }
@@ -117,7 +130,7 @@ async function main() {
             left: r.left,
             right: r.right,
             modalLeft: mRect.left,
-            modalRight: mRect.right
+            modalRight: mRect.right,
           });
         }
       }
@@ -126,7 +139,7 @@ async function main() {
         modalScrollWidth: modal.scrollWidth,
         hasHorizontalScroll: modal.scrollWidth > modal.clientWidth,
         overflowingElementsCount: overflowingElements.length,
-        overflowingElements
+        overflowingElements,
       };
     }
 
@@ -137,11 +150,11 @@ async function main() {
 
   // Capture pristine screenshots for the user
   const basePath = 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
-  
+
   // 1. Top Section (Banner, Patient Card, Inputs)
   await page.screenshot({
     path: `${basePath}/verified_subscription_modal_mobile_top.png`,
-    animations: 'disabled'
+    animations: 'disabled',
   });
 
   // 2. Middle Section (Programs, Status, Sessions Box)
@@ -152,7 +165,7 @@ async function main() {
   await page.waitForTimeout(300);
   await page.screenshot({
     path: `${basePath}/verified_subscription_modal_mobile_middle.png`,
-    animations: 'disabled'
+    animations: 'disabled',
   });
 
   // 3. Bottom Section (Duration, Dates, Pricing, Actions)
@@ -163,7 +176,7 @@ async function main() {
   await page.waitForTimeout(300);
   await page.screenshot({
     path: `${basePath}/verified_subscription_modal_mobile_bottom.png`,
-    animations: 'disabled'
+    animations: 'disabled',
   });
 
   console.log('All 3 mobile verification screenshots captured successfully!');

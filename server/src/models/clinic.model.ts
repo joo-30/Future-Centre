@@ -13,6 +13,8 @@ export interface ClinicRecord {
   timezone: string;
   demoSchedule: boolean;
   demoPrices: boolean;
+  zakatEnabled?: boolean;
+  zakatPerCase?: number;
   safetyBufferMinutes?: number;
   hours: DayHours[];
   blocks: { date: string; start: string; end: string; reason: string }[];
@@ -60,13 +62,15 @@ export const Clinic = mongoose.model<ClinicRecord>(
       timezone: String,
       demoSchedule: Boolean,
       demoPrices: Boolean,
+      zakatEnabled: { type: Boolean, default: true },
+      zakatPerCase: { type: Number, default: 5, min: 0 },
       safetyBufferMinutes: { type: Number, default: 0 },
       hours: { type: [hoursSchema], required: true },
       blocks: { type: [blockSchema], default: [] },
       dailyLimit: {
         enabled: { type: Boolean, default: false },
         showToPatients: { type: Boolean, default: true },
-        maxPatients: { type: Number, default: 12 },
+        maxPatients: { type: Number, default: 20 },
         slotCapacity: { type: Number, default: 1 },
         slotIntervalMinutes: { type: Number, default: 30 },
         weekdayLimits: { type: Map, of: Number, default: {} },

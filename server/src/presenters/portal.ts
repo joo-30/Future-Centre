@@ -86,7 +86,6 @@ export const patientNotePublic = (n: any) => ({
   createdAt: new Date(n.createdAt).toISOString(),
 });
 
-
 export const notificationPublic = (n: any): NotificationPublic => ({
   id: String(n._id),
   userId: n.userId ? String(n.userId) : null,
@@ -98,7 +97,6 @@ export const notificationPublic = (n: any): NotificationPublic => ({
   read: Boolean(n.read),
   createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : new Date().toISOString(),
 });
-
 
 export const storyPublic = (s: any) => ({
   id: String(s._id),

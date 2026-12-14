@@ -31,12 +31,15 @@ export async function createNotification(params: CreateNotificationParams) {
   let resolvedUserId: mongoose.Types.ObjectId | null = null;
 
   if (params.userId) {
-    resolvedUserId = typeof params.userId === 'string'
-      ? new mongoose.Types.ObjectId(params.userId)
-      : params.userId;
+    resolvedUserId =
+      typeof params.userId === 'string'
+        ? new mongoose.Types.ObjectId(params.userId)
+        : params.userId;
   } else if (params.patientPhone) {
     const variants = extractPhoneVariants(params.patientPhone);
-    const user = await User.findOne({ phone: { $in: variants } }).select('_id').lean();
+    const user = await User.findOne({ phone: { $in: variants } })
+      .select('_id')
+      .lean();
     if (user) {
       resolvedUserId = user._id;
     }
@@ -86,10 +89,7 @@ export async function getUserNotifications(
   const filter = { $or: orConditions };
 
   const [items, unreadCount] = await Promise.all([
-    Notification.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean(),
+    Notification.find(filter).sort({ createdAt: -1 }).limit(limit).lean(),
     Notification.countDocuments({
       ...filter,
       read: false,

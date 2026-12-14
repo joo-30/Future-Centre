@@ -2,7 +2,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -14,7 +15,7 @@ async function main() {
   await page.waitForTimeout(500);
 
   const phoneInput = page.locator('input[type="tel"]');
-  if (await phoneInput.count() > 0) {
+  if ((await phoneInput.count()) > 0) {
     console.log('Filling admin credentials...');
     await phoneInput.fill('01285523418');
     await page.fill('input[type="password"]', 'Admin@123456');
@@ -28,14 +29,14 @@ async function main() {
 
   console.log('3. Opening modal...');
   const openBtn = page.locator('button:has-text("تسجيل فحص InBody جديد")').first();
-  if (await openBtn.count() > 0) {
+  if ((await openBtn.count()) > 0) {
     await openBtn.click();
     await page.waitForTimeout(1000);
   }
 
   console.log('4. Capturing modal screenshot...');
   const modalDialog = page.locator('dialog.modal').first();
-  if (await modalDialog.count() > 0) {
+  if ((await modalDialog.count()) > 0) {
     await modalDialog.screenshot({
       path: path.join(ARTIFACT_DIR, 'new_inbody_redesign_modal.png'),
     });

@@ -71,11 +71,14 @@ export const api = {
     } else {
       body = params;
     }
-    return request<{ appointment: AppointmentPublic; trackingToken?: string }>('/appointments/lookup', {
-      method: 'POST',
-      headers: json({}),
-      body: JSON.stringify(body),
-    });
+    return request<{ appointment: AppointmentPublic; trackingToken?: string }>(
+      '/appointments/lookup',
+      {
+        method: 'POST',
+        headers: json({}),
+        body: JSON.stringify(body),
+      },
+    );
   },
   cancel: (token: string) =>
     request<AppointmentPublic>('/appointments/cancel', {
@@ -120,7 +123,10 @@ export const dateLabel = (
   if (!date) return '';
   const d = date.includes('T') ? new Date(date) : new Date(date + 'T12:00:00Z');
   if (isNaN(d.getTime())) return date;
-  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', ...options }).format(d);
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone: 'Africa/Cairo',
+    ...options,
+  }).format(d);
 };
 
 export const fullDateLabel = (date: string) =>

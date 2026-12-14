@@ -20,7 +20,12 @@ export function DoctorPauseModal({ open, onClose, onConfirm, isBusy }: DoctorPau
     await onConfirm(reason, notes.trim());
   };
 
-  const reasonsList: { id: DoctorPauseReason; label: string; icon: React.ReactNode; desc: string }[] = [
+  const reasonsList: {
+    id: DoctorPauseReason;
+    label: string;
+    icon: React.ReactNode;
+    desc: string;
+  }[] = [
     {
       id: 'break',
       label: 'استراحة قصيرة',
@@ -62,7 +67,9 @@ export function DoctorPauseModal({ open, onClose, onConfirm, isBusy }: DoctorPau
             </span>
             <div>
               <h3 className="font-bold text-slate-800 text-base">تسجيل توقف مؤقت للدكتورة</h3>
-              <p className="text-xs text-slate-500">سيتوقف احتساب وقت الاستعداد ويُحسب التوقف في تحليل التأخير</p>
+              <p className="text-xs text-slate-500">
+                سيتوقف احتساب وقت الاستعداد ويُحسب التوقف في تحليل التأخير
+              </p>
             </div>
           </div>
           <button

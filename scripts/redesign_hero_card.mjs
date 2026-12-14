@@ -133,7 +133,8 @@ const cssFile = 'Future-Centre/client/src/styles/reference/home.css';
 let css = fs.readFileSync(cssFile, 'utf8').replace(/\r\n/g, '\n');
 
 // Replace the previous hero-doctor-showcase CSS block
-const cssMarker = '/* ==========================================================================\n   HERO DOCTOR SHOWCASE (UI/UX Pro Max Edition)';
+const cssMarker =
+  '/* ==========================================================================\n   HERO DOCTOR SHOWCASE (UI/UX Pro Max Edition)';
 if (css.includes(cssMarker)) {
   css = css.substring(0, css.indexOf(cssMarker));
 }

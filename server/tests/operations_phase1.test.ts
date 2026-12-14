@@ -342,10 +342,9 @@ describe('Phase 1: Clinic Time & Operations Management Engine', () => {
     const { analyzeAppointmentDrift } = await import(
       '../src/services/operations/schedule-drift.service.js'
     );
-    const drift = await analyzeAppointmentDrift(
-      nextAppt.toObject() as any,
-      [prevAppt.toObject() as any],
-    );
+    const drift = await analyzeAppointmentDrift(nextAppt.toObject() as any, [
+      prevAppt.toObject() as any,
+    ]);
     expect(drift.driftMinutes).toBe(21);
     expect(drift.primaryCause).toBe('prior_consultation_overrun');
     expect(drift.breakdown.priorOverrunMinutes).toBe(20);
@@ -394,6 +393,9 @@ describe('Phase 1: Clinic Time & Operations Management Engine', () => {
       .post(`/api/admin/appointments/${appt.reference}/decision`)
       .set('X-Admin-Key', config.ADMIN_API_KEY)
       .send({ action: 'check_in' });
+
+    // Doctor arrives & starts shift before starting session
+    await startDoctorShift(testDate);
 
     // Doctor starts session
     await request(app)
@@ -519,11 +521,154 @@ describe('Phase 1: Clinic Time & Operations Management Engine', () => {
       .set('X-Admin-Key', config.ADMIN_API_KEY);
 
     expect(res.status).toBe(200);
-    const waitingPred = res.body.predictions.find((p: { reference: string }) => p.reference === 'FC-EMP-W');
-    const bookedPred = res.body.predictions.find((p: { reference: string }) => p.reference === 'FC-EMP-B');
+    const waitingPred = res.body.predictions.find(
+      (p: { reference: string }) => p.reference === 'FC-EMP-W',
+    );
+    const bookedPred = res.body.predictions.find(
+      (p: { reference: string }) => p.reference === 'FC-EMP-B',
+    );
     expect(waitingPred.expectedDurationMinutes).toBe(20);
     expect(waitingPred.note).toBeTruthy();
     expect(bookedPred.queueStage).toBe('booked');
     expect(bookedPred.expectedDurationMinutes).toBe(45);
+  });
+
+  it('Scenario 10: Two-step open-day then doctor-arrived flow and reset returns shift to pre-start state', async () => {
+    const openRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/open-day')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    expect(openRes.status).toBe(200);
+    expect(openRes.body.shift.dayOpenedAt).toBeTruthy();
+    expect(openRes.body.shift.startedAt).toBeNull();
+
+    const startRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/start')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    expect(startRes.status).toBe(200);
+    expect(startRes.body.shift.dayOpenedAt).toBeTruthy();
+    expect(startRes.body.shift.startedAt).toBeTruthy();
+
+    const resetRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/reset')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.shift.dayOpenedAt).toBeNull();
+    expect(resetRes.body.shift.startedAt).toBeNull();
+    expect(resetRes.body.shift.endedAt).toBeNull();
+    expect(resetRes.body.shift.isPaused).toBe(false);
+    expect(resetRes.body.shift.pauses).toEqual([]);
+  });
+
+  it('Scenario 12: Blocks ending shift while an in-room session is active and closes drift when shift ends', async () => {
+    await startDoctorShift(testDate);
+
+    await Appointment.create({
+      reference: 'FC-OPEN-1',
+      name: 'مريض داخل الغرفة',
+      phone: '+20100000999',
+      serviceId: 'nutrition',
+      serviceTitle: 'كشف تغذية',
+      price: 200,
+      date: testDate,
+      time: '13:00',
+      duration: 20,
+      status: 'confirmed',
+      consent: true,
+      arrivedAt: new Date(),
+      sessionStartedAt: new Date(),
+      sessionEndedAt: null,
+      idempotencyHash: 'h-open-1',
+      payloadHash: 'p-open-1',
+      tokenHash: 't-open-1',
+    });
+
+    const blockedRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/end')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    expect(blockedRes.status).toBe(409);
+
+    await Appointment.updateOne(
+      { reference: 'FC-OPEN-1' },
+      { $set: { status: 'completed', sessionEndedAt: new Date() } },
+    );
+
+    const endRes = await request(app)
+      .post('/api/admin/operations/doctor-shift/end')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    expect(endRes.status).toBe(200);
+    expect(endRes.body.shift.endedAt).toBeTruthy();
+
+    const driftRes = await request(app)
+      .get(`/api/admin/operations/clinic-drift?date=${testDate}`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY);
+
+    expect(driftRes.status).toBe(200);
+    expect(driftRes.body.doctorShiftEnded).toBe(true);
+    expect(driftRes.body.status).toBe('not_started');
+  });
+
+  it('Scenario 13: Blocks starting consultation session before opening day and doctor arrival', async () => {
+    const appt = await Appointment.create({
+      reference: 'FC-START-GUARD-1',
+      name: 'حالة اختبار البداية',
+      phone: '+201022223333',
+      serviceId: 'nutrition',
+      serviceTitle: 'كشف واستشارة بالعيادة',
+      duration: 45,
+      date: testDate,
+      time: '13:00',
+      startMinute: 780,
+      endMinute: 825,
+      status: 'confirmed',
+      idempotencyHash: 'h-guard-1',
+      payloadHash: 'p-guard-1',
+      tokenHash: 't-guard-1',
+    });
+
+    // 1. Before day is opened -> 409 DAY_NOT_OPENED
+    const resNoDay = await request(app)
+      .post(`/api/admin/appointments/${appt.reference}/decision`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ action: 'start_session' });
+    expect(resNoDay.status).toBe(409);
+    expect(resNoDay.body.error.code).toBe('DAY_NOT_OPENED');
+
+    // 2. Day opened, doctor not arrived yet -> check-in still allowed, start_session 409 DOCTOR_NOT_ARRIVED
+    await request(app)
+      .post('/api/admin/operations/doctor-shift/open-day')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ date: testDate });
+
+    const checkInBeforeArrival = await request(app)
+      .post(`/api/admin/appointments/${appt.reference}/decision`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ action: 'check_in' });
+    expect(checkInBeforeArrival.status).toBe(200);
+
+    const resNoDoctor = await request(app)
+      .post(`/api/admin/appointments/${appt.reference}/decision`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ action: 'start_session' });
+    expect(resNoDoctor.status).toBe(409);
+    expect(resNoDoctor.body.error.code).toBe('DOCTOR_NOT_ARRIVED');
+
+    // 3. Doctor arrives -> start_session succeeds (200)
+    await startDoctorShift(testDate);
+    const resStarted = await request(app)
+      .post(`/api/admin/appointments/${appt.reference}/decision`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .send({ action: 'start_session' });
+    expect(resStarted.status).toBe(200);
+    expect(resStarted.body.sessionStartedAt).toBeTruthy();
   });
 });

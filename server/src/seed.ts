@@ -48,7 +48,8 @@ export async function seed() {
       id: 'followup',
       slug: 'followup-consultation',
       title: 'إعادة كشف واستشارة متابعة بالعيادة',
-      description: 'جلسة متابعة دورية لمراجعي العيادة لمتابعة تطور الوزن والقياسات وتحديث الخطة الغذائية.',
+      description:
+        'جلسة متابعة دورية لمراجعي العيادة لمتابعة تطور الوزن والقياسات وتحديث الخطة الغذائية.',
       price: 70,
       duration: 30,
       sessions: 1,
@@ -170,15 +171,38 @@ export async function seed() {
             revision: 0,
             blocks: [],
             hours: defaultHours,
+            ...(isTest
+              ? {}
+              : {
+                  dailyLimit: {
+                    enabled: true,
+                    showToPatients: true,
+                    maxPatients: 20,
+                    slotCapacity: 1,
+                    slotIntervalMinutes: 30,
+                    weekdayLimits: {},
+                    dateOverrides: {},
+                    closedMessage:
+                      'عفواً، اكتمل الحد الأقصى للحجوزات لهذا اليوم لضمان أعلى جودة رعاية لكل مريض. يُرجى اختيار موعد في يوم آخر.',
+                  },
+                }),
           },
         },
         { upsert: true, timestamps: false, session },
       );
       if (!clinic.upsertedCount) return;
       for (const service of services)
-        await ServiceModel.updateOne({ id: service.id }, { $setOnInsert: service }, { upsert: true, session });
+        await ServiceModel.updateOne(
+          { id: service.id },
+          { $setOnInsert: service },
+          { upsert: true, session },
+        );
       for (const article of articles)
-        await ArticleModel.updateOne({ slug: article.slug }, { $setOnInsert: article }, { upsert: true, session });
+        await ArticleModel.updateOne(
+          { slug: article.slug },
+          { $setOnInsert: article },
+          { upsert: true, session },
+        );
       if (!(await StoryModel.exists({}).session(session))) {
         await StoryModel.insertMany(DEFAULT_STORIES, { session });
       }

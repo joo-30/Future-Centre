@@ -68,7 +68,10 @@ describe('Senior QA Deep Security, Patient Data Isolation & Concurrency Audit', 
 
     for (const ep of endpoints) {
       const res = await (request(app) as any)[ep.method](ep.path);
-      expect(res.status, `Expected 401 on unauthenticated ${ep.method.toUpperCase()} ${ep.path}`).toBe(401);
+      expect(
+        res.status,
+        `Expected 401 on unauthenticated ${ep.method.toUpperCase()} ${ep.path}`,
+      ).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHORIZED');
     }
   });
@@ -196,7 +199,7 @@ describe('Senior QA Deep Security, Patient Data Isolation & Concurrency Audit', 
           name: `عميلة تنافس ${idx + 1}`,
           phone: `0104444444${idx}`,
           consent: true,
-        })
+        }),
     );
 
     const responses = await Promise.all(promises);
@@ -300,7 +303,8 @@ describe('Senior QA Deep Security, Patient Data Isolation & Concurrency Audit', 
 
     const validSignedToken = generateSignedQrToken('FC-8899', date, time);
     // Tamper with the last character of the signature
-    const tamperedToken = validSignedToken.slice(0, -1) + (validSignedToken.endsWith('a') ? 'b' : 'a');
+    const tamperedToken =
+      validSignedToken.slice(0, -1) + (validSignedToken.endsWith('a') ? 'b' : 'a');
 
     const res = await request(app)
       .post('/api/admin/appointments/verify-qr')

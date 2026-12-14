@@ -52,45 +52,59 @@ export function parseInBodyText(text: string): ExtractedInBodyData {
   const result: ExtractedInBodyData = { source: 'text_parser' };
   if (!text || typeof text !== 'string') return result;
 
-  const cleanText = text.replace(/,/g, '.').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
+  const cleanText = text
+    .replace(/,/g, '.')
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
 
   // 1. Weight (kg / كجم / WT / Weight)
-  const weightMatch = cleanText.match(/(?:وزن|الوزن|weight|wt|body weight)\s*[:=]?\s*([0-9]{2,3}(?:\.[0-9]{1,2})?)/i);
+  const weightMatch = cleanText.match(
+    /(?:وزن|الوزن|weight|wt|body weight)\s*[:=]?\s*([0-9]{2,3}(?:\.[0-9]{1,2})?)/i,
+  );
   if (weightMatch?.[1]) {
     const val = parseFloat(weightMatch[1]);
     if (val >= 20 && val <= 300) result.weight = val;
   }
 
   // 2. Body Fat % (PBF / FAT% / نسبة الدهون / الدهون)
-  const fatMatch = cleanText.match(/(?:نسبة الدهون|الدهون|body fat|fat percent|pbf|fat%|%fat)\s*[:=]?\s*([0-9]{1,2}(?:\.[0-9]{1,2})?)/i);
+  const fatMatch = cleanText.match(
+    /(?:نسبة الدهون|الدهون|body fat|fat percent|pbf|fat%|%fat)\s*[:=]?\s*([0-9]{1,2}(?:\.[0-9]{1,2})?)/i,
+  );
   if (fatMatch?.[1]) {
     const val = parseFloat(fatMatch[1]);
     if (val >= 3 && val <= 75) result.bodyFatPercent = val;
   }
 
   // 3. Muscle Mass (SMM / الكتلة العضلية / العضلات / Muscle)
-  const muscleMatch = cleanText.match(/(?:الكتلة العضلية|العضلات|عضلات|muscle mass|smm|skeletal muscle)\s*[:=]?\s*([0-9]{1,3}(?:\.[0-9]{1,2})?)/i);
+  const muscleMatch = cleanText.match(
+    /(?:الكتلة العضلية|العضلات|عضلات|muscle mass|smm|skeletal muscle)\s*[:=]?\s*([0-9]{1,3}(?:\.[0-9]{1,2})?)/i,
+  );
   if (muscleMatch?.[1]) {
     const val = parseFloat(muscleMatch[1]);
     if (val >= 5 && val <= 150) result.muscleMass = val;
   }
 
   // 4. Total Body Water % (TBW / الماء / نسبة الماء / السوائل)
-  const waterMatch = cleanText.match(/(?:نسبة الماء|ماء الجسم|الماء|السوائل|body water|water%|tbw)\s*[:=]?\s*([0-9]{1,2}(?:\.[0-9]{1,2})?)/i);
+  const waterMatch = cleanText.match(
+    /(?:نسبة الماء|ماء الجسم|الماء|السوائل|body water|water%|tbw)\s*[:=]?\s*([0-9]{1,2}(?:\.[0-9]{1,2})?)/i,
+  );
   if (waterMatch?.[1]) {
     const val = parseFloat(waterMatch[1]);
     if (val >= 10 && val <= 85) result.waterPercent = val;
   }
 
   // 5. Visceral Fat (الدهون الحشوية / VFA / Visceral Fat level)
-  const visceralMatch = cleanText.match(/(?:الدهون الحشوية|دهون حشوية|حشوية|visceral fat|vfl|vfa)\s*[:=]?\s*([0-9]{1,2})/i);
+  const visceralMatch = cleanText.match(
+    /(?:الدهون الحشوية|دهون حشوية|حشوية|visceral fat|vfl|vfa)\s*[:=]?\s*([0-9]{1,2})/i,
+  );
   if (visceralMatch?.[1]) {
     const val = parseInt(visceralMatch[1], 10);
     if (val >= 1 && val <= 25) result.visceralFat = val;
   }
 
   // 6. Waist Circumference (محيط الخصر / الخصر / Waist)
-  const waistMatch = cleanText.match(/(?:محيط الخصر|الخصر|waist)\s*[:=]?\s*([0-9]{2,3}(?:\.[0-9]{1,2})?)/i);
+  const waistMatch = cleanText.match(
+    /(?:محيط الخصر|الخصر|waist)\s*[:=]?\s*([0-9]{2,3}(?:\.[0-9]{1,2})?)/i,
+  );
   if (waistMatch?.[1]) {
     const val = parseFloat(waistMatch[1]);
     if (val >= 30 && val <= 250) result.waistCm = val;
@@ -242,7 +256,10 @@ Rules:
     parsed = JSON.parse(rawJson);
   } catch {
     // Attempt cleaning backticks if model wrapped JSON
-    const clean = rawJson.replace(/```json/gi, '').replace(/```/g, '').trim();
+    const clean = rawJson
+      .replace(/```json/gi, '')
+      .replace(/```/g, '')
+      .trim();
     parsed = JSON.parse(clean);
   }
 

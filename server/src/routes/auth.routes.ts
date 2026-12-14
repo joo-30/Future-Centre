@@ -19,7 +19,13 @@ import { rateLimit } from 'express-rate-limit';
 
 import { z } from 'zod';
 
-import { loginSchema, passwordSchema, phoneSchema, registerSchema } from '@future/shared';
+import {
+  isStaffRole,
+  loginSchema,
+  passwordSchema,
+  phoneSchema,
+  registerSchema,
+} from '@future/shared';
 
 import { Session } from '../models/session.model.js';
 import { User, type UserRecord } from '../models/user.model.js';
@@ -62,7 +68,8 @@ authRouter.get('/me', (req, res) => {
 
   let user: UserRecord | null | undefined = req.authUser;
   if (isExplicitAdmin) {
-    user = req.authAdmin || (['admin', 'doctor', 'receptionist'].includes(req.authUser?.role as any) ? req.authUser : undefined);
+    user =
+      req.authAdmin || (isStaffRole(req.authUser?.role) ? req.authUser : undefined);
   } else if (isExplicitPatient) {
     user = req.authPatient || (req.authUser?.role === 'patient' ? req.authUser : undefined);
   }
@@ -92,18 +99,40 @@ const localQuickLogin = (req: Request) => {
 authRouter.get('/quick-login', (req, res) => {
   if (!localQuickLogin(req))
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'المسار غير موجود.' } });
-  res.json({ roles: ['admin', 'patient'] });
+  res.json({ roles: ['admin', 'receptionist', 'patient'] });
 });
 
 authRouter.post('/quick-login', limit, async (req, res) => {
   if (!localQuickLogin(req)) throw new ApiError(404, 'NOT_FOUND', 'المسار غير موجود.');
   const { role } = z
-    .object({ role: z.enum(['admin', 'patient']) })
+    .object({ role: z.enum(['admin', 'receptionist', 'patient']) })
     .strict()
     .parse(req.body);
   let user = await User.findOne(
-    role === 'admin' ? { role: 'admin' } : { localDemoKey: 'quick-patient', role: 'patient' },
+    role === 'admin'
+      ? { role: 'admin' }
+      : role === 'receptionist'
+        ? { role: 'receptionist' }
+        : { localDemoKey: 'quick-patient', role: 'patient' },
   ).lean();
+  if (!user && role === 'receptionist') {
+    const password = crypto.randomBytes(32).toString('base64url');
+    try {
+      user = (
+        await User.create({
+          name: 'إدارة العيادة',
+          phone: '+2010' + crypto.randomInt(10000000, 99999999),
+          role: 'receptionist',
+          passwordHash: await passwordHash(password),
+          recoveryHash: hash(recoveryCode()),
+          localDemoKey: 'quick-receptionist',
+        })
+      ).toObject();
+    } catch (e) {
+      if ((e as { code?: number }).code !== 11000) throw e;
+      user = await User.findOne({ role: 'receptionist' }).lean();
+    }
+  }
   if (!user && role === 'patient') {
     const password = crypto.randomBytes(32).toString('base64url');
     try {
@@ -177,11 +206,14 @@ authRouter.post('/logout', async (req, res) => {
     if (userToken) await Session.deleteOne({ tokenHash: hash(userToken) });
     res.clearCookie(adminCookieName, cookieOptions);
     res.clearCookie(cookieName, cookieOptions);
-  } else if (context === 'admin' || (!context && ['admin', 'doctor', 'receptionist'].includes(req.authUser?.role as any) && req.authAdmin)) {
+  } else if (
+    context === 'admin' ||
+    (!context && isStaffRole(req.authUser?.role) && req.authAdmin)
+  ) {
     const adminToken = readAdminCookie(req);
     if (adminToken) await Session.deleteOne({ tokenHash: hash(adminToken) });
     res.clearCookie(adminCookieName, cookieOptions);
-    if (req.authUser?.role === 'admin' && !req.authPatient) {
+    if (isStaffRole(req.authUser?.role) && !req.authPatient) {
       res.clearCookie(cookieName, cookieOptions);
     }
   } else {
@@ -225,10 +257,7 @@ authRouter.patch('/profile', requireUser, async (req, res) => {
         { $or: [{ userId: user._id }, { phone: user.phone }] },
         { $set: { patientName: name, userId: user._id } },
       ),
-      PatientNote.updateMany(
-        { userId: user._id },
-        { $set: { patientName: name } },
-      ),
+      PatientNote.updateMany({ userId: user._id }, { $set: { patientName: name } }),
     ]);
   }
 

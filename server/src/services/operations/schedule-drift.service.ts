@@ -39,7 +39,9 @@ export async function analyzeAppointmentDrift(
   let actualStartMinute = scheduledMinute;
 
   if (appointment.sessionStartedAt) {
-    const startedDT = DateTime.fromJSDate(new Date(appointment.sessionStartedAt), { zone: timezone });
+    const startedDT = DateTime.fromJSDate(new Date(appointment.sessionStartedAt), {
+      zone: timezone,
+    });
     actualStartTime = startedDT.toFormat('HH:mm');
     actualStartMinute = startedDT.hour * 60 + startedDT.minute;
   } else if (appointment.arrivedAt) {
@@ -73,7 +75,10 @@ export async function analyzeAppointmentDrift(
         a.reference !== appointment.reference &&
         a.status === 'completed' &&
         a.sessionEndedAt &&
-        new Date(a.sessionEndedAt).getTime() <= (appointment.sessionStartedAt ? new Date(appointment.sessionStartedAt).getTime() : Date.now()),
+        new Date(a.sessionEndedAt).getTime() <=
+          (appointment.sessionStartedAt
+            ? new Date(appointment.sessionStartedAt).getTime()
+            : Date.now()),
     )
     .sort((x, y) => new Date(y.sessionEndedAt!).getTime() - new Date(x.sessionEndedAt!).getTime());
 
@@ -119,13 +124,15 @@ export async function analyzeAppointmentDrift(
 
     const reasons: string[] = [];
     if (patientLateArrivalMinutes >= 3) reasons.push(`تأخر المريض ${patientLateArrivalMinutes} د`);
-    if (doctorShiftDelayMinutes >= 3) reasons.push(`تأخر بداية الدكتورة ${doctorShiftDelayMinutes} د`);
+    if (doctorShiftDelayMinutes >= 3)
+      reasons.push(`تأخر بداية الدكتورة ${doctorShiftDelayMinutes} د`);
     if (priorOverrunMinutes >= 3) reasons.push(`طول الكشف السابق ${priorOverrunMinutes} د`);
     if (doctorPauseMinutes >= 3) reasons.push(`توقف مؤقت ${doctorPauseMinutes} د`);
 
-    explanation = reasons.length > 0
-      ? `تأخر بدء الكشف بمقدار ${driftMinutes} دقيقة (${reasons.join('، ')}).`
-      : `تأخر بدء الكشف بمقدار ${driftMinutes} دقيقة.`;
+    explanation =
+      reasons.length > 0
+        ? `تأخر بدء الكشف بمقدار ${driftMinutes} دقيقة (${reasons.join('، ')}).`
+        : `تأخر بدء الكشف بمقدار ${driftMinutes} دقيقة.`;
   } else if (driftMinutes < -3) {
     primaryCause = 'ahead_of_schedule';
     explanation = `بدأ الكشف مبكراً عن الموعد المجدول بـ ${Math.abs(driftMinutes)} دقيقة.`;
@@ -177,6 +184,18 @@ export async function getClinicOperationalStatus(
 
   const activeInSession = appointments.find((a) => a.sessionStartedAt && !a.sessionEndedAt);
 
+  if (doctorShiftEnded) {
+    return {
+      status: 'not_started',
+      driftMinutes: 0,
+      signedDriftMinutes: 0,
+      label: 'انتهى عمل اليوم',
+      doctorShiftStarted,
+      doctorShiftEnded: true,
+      isPaused: false,
+    };
+  }
+
   if (!doctorShiftStarted && appointments.length === 0) {
     return {
       status: 'not_started',
@@ -193,7 +212,10 @@ export async function getClinicOperationalStatus(
   let signedDrift = 0;
 
   if (activeInSession && activeInSession.sessionStartedAt) {
-    const sessionStartMinute = parseMinuteOfDay(new Date(activeInSession.sessionStartedAt).toISOString(), timezone);
+    const sessionStartMinute = parseMinuteOfDay(
+      new Date(activeInSession.sessionStartedAt).toISOString(),
+      timezone,
+    );
     const scheduledApptMinute = minutes(activeInSession.time);
     const startDrift = sessionStartMinute - scheduledApptMinute;
     const elapsedMinutes = Math.max(0, currentMinute - sessionStartMinute);
@@ -202,13 +224,17 @@ export async function getClinicOperationalStatus(
     signedDrift = startDrift + overrunSoFar;
   } else {
     // If between appointments:
-    const waitingPatients = appointments.filter((a) => a.status === 'confirmed' && a.arrivedAt && !a.sessionStartedAt);
+    const waitingPatients = appointments.filter(
+      (a) => a.status === 'confirmed' && a.arrivedAt && !a.sessionStartedAt,
+    );
     if (waitingPatients.length > 0) {
       const nextDue = waitingPatients[0];
       const scheduledDueMinute = minutes(nextDue.time);
       signedDrift = currentMinute - scheduledDueMinute;
     } else {
-      const upcomingNotArrived = appointments.filter((a) => a.status === 'confirmed' && !a.sessionStartedAt);
+      const upcomingNotArrived = appointments.filter(
+        (a) => a.status === 'confirmed' && !a.sessionStartedAt,
+      );
       if (upcomingNotArrived.length > 0) {
         const nextAppt = upcomingNotArrived[0];
         const nextMinute = minutes(nextAppt.time);

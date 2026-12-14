@@ -7,10 +7,13 @@ import { generateSignedQrToken } from '../services/qr.service.js';
  * Present patients enter by their booked turn: a patient who arrives late goes in right
  * after whoever is inside, ahead of later turns. A manual reorder (queueOrder) wins.
  */
-export function waitingQueueKey(a: Pick<AppointmentRecord, 'queueOrder' | 'date' | 'time'>) {
+export function waitingQueueKey(
+  a: Pick<AppointmentRecord, 'queueOrder' | 'date' | 'time' | 'turnNumber'>,
+) {
   if (typeof a.queueOrder === 'number') return a.queueOrder;
   const scheduled = DateTime.fromISO(`${a.date}T${a.time}`, { zone: 'Africa/Cairo' });
-  return scheduled.isValid ? scheduled.toMillis() : Number.MAX_SAFE_INTEGER;
+  const base = scheduled.isValid ? scheduled.toMillis() : Number.MAX_SAFE_INTEGER;
+  return typeof a.turnNumber === 'number' && a.turnNumber > 0 ? base + a.turnNumber : base;
 }
 
 function resolveQueueStage(a: AppointmentRecord): ClinicQueueStage {
@@ -44,6 +47,7 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
     overlapOverridden: Boolean(appointment.overlapOverridden),
     turnNumber: typeof appointment.turnNumber === 'number' ? appointment.turnNumber : null,
     turnSpan: typeof appointment.turnSpan === 'number' ? appointment.turnSpan : 1,
+    isQueueOnly: Boolean(appointment.isQueueOnly),
     status: appointment.status,
     firstName: appointment.name.split(/\s+/)[0],
     phoneMasked: appointment.phone

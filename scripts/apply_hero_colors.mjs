@@ -308,7 +308,8 @@ fs.writeFileSync(homePath, home, 'utf8');
 // 3. Update mobile.css
 let mobile = fs.readFileSync(mobilePath, 'utf8');
 
-const mobileHeroBtnRegex = /\.btn-hero-primary\s*\{[\s\S]*?\.btn-hero-secondary\s*\{[\s\S]*?box-sizing: border-box;\s*\}/;
+const mobileHeroBtnRegex =
+  /\.btn-hero-primary\s*\{[\s\S]*?\.btn-hero-secondary\s*\{[\s\S]*?box-sizing: border-box;\s*\}/;
 const replacementMobileHeroBtns = `.btn-hero-primary {
     width: 100%;
     min-height: 50px;

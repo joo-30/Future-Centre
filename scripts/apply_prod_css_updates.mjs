@@ -41,7 +41,7 @@ introCss = introCss.replace(
   height: 8px;
   border-radius: 50%;
   background: #16a34a;
-}`
+}`,
 );
 
 // Replace .clinic-intro-index and items with streamlined luxury ribbon
@@ -107,7 +107,7 @@ introCss = introCss.replace(
   line-height: 1.5;
   display: block;
   margin-top: 2px;
-}`
+}`,
 );
 
 // Enlarge service cards sika and add features list styling
@@ -124,7 +124,7 @@ introCss = introCss.replace(
   justify-content: space-between;
   position: relative;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-}`
+}`,
 );
 
 if (!introCss.includes('clinic-card-features-list')) {
@@ -158,7 +158,7 @@ if (!introCss.includes('clinic-card-features-list')) {
   margin-block-start: 3px;
 }
 
-.clinic-card-desc {`
+.clinic-card-desc {`,
   );
 }
 
@@ -179,7 +179,7 @@ storiesCss = storiesCss.replace(
   position: relative;
   overflow: hidden;
   background: #063F32;
-}`
+}`,
 );
 
 storiesCss = storiesCss.replace(
@@ -194,7 +194,7 @@ storiesCss = storiesCss.replace(
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
-}`
+}`,
 );
 
 fs.writeFileSync(storiesCssPath, storiesCss, 'utf8');

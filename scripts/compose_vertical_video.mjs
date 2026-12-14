@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const RAW_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/raw';
-const OUT_DIR = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/output';
+const OUT_DIR =
+  'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/output';
 const AUDIO_DIR = 'E:/Project Work/videos media🔥❤️/sound UI UX';
 
 if (!fs.existsSync(OUT_DIR)) {

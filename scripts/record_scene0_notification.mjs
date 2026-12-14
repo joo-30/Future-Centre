@@ -389,13 +389,15 @@ async function recordNotificationScene() {
   await browser.close();
 
   // Find recorded file and rename
-  const files = fs.readdirSync(sceneDir).filter(f => f.endsWith('.webm'));
+  const files = fs.readdirSync(sceneDir).filter((f) => f.endsWith('.webm'));
   if (files.length > 0) {
     const oldPath = path.join(sceneDir, files[0]);
     const finalPath = path.join(RAW_DIR, 'scene0_notification.webm');
     if (fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
     fs.renameSync(oldPath, finalPath);
-    try { fs.rmdirSync(sceneDir); } catch(e){}
+    try {
+      fs.rmdirSync(sceneDir);
+    } catch (e) {}
     console.log(`Saved: ${finalPath}`);
   }
 }

@@ -3,7 +3,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/site_tour';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/site_tour';
 
 if (!fs.existsSync(ARTIFACT_DIR)) {
   fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
@@ -39,10 +40,12 @@ async function runDeepTour() {
 
     // Check navbar links
     const navLinks = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll('.site-head nav a, .site-head .nav a')).map((a) => ({
-        text: a.innerText.trim(),
-        href: a.getAttribute('href'),
-      }));
+      return Array.from(document.querySelectorAll('.site-head nav a, .site-head .nav a')).map(
+        (a) => ({
+          text: a.innerText.trim(),
+          href: a.getAttribute('href'),
+        }),
+      );
     });
     console.log('Homepage Nav Links:', navLinks);
 
@@ -58,8 +61,12 @@ async function runDeepTour() {
 
       // Test calculator interaction
       const canTypeBmi = await page.evaluate(() => {
-        const weightInput = document.querySelector('input[name="weight"], input[placeholder*="وزن"], input[id*="weight"]');
-        const heightInput = document.querySelector('input[name="height"], input[placeholder*="طول"], input[id*="height"]');
+        const weightInput = document.querySelector(
+          'input[name="weight"], input[placeholder*="وزن"], input[id*="weight"]',
+        );
+        const heightInput = document.querySelector(
+          'input[name="height"], input[placeholder*="طول"], input[id*="height"]',
+        );
         if (weightInput && heightInput) {
           weightInput.value = '90';
           weightInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -71,7 +78,9 @@ async function runDeepTour() {
       });
       if (canTypeBmi) {
         await page.waitForTimeout(300);
-        await page.screenshot({ path: path.join(ARTIFACT_DIR, '02b_visitor_calculator_result.png') });
+        await page.screenshot({
+          path: path.join(ARTIFACT_DIR, '02b_visitor_calculator_result.png'),
+        });
       }
     }
 
@@ -96,7 +105,11 @@ async function runDeepTour() {
 
     // Inspect Booking Elements
     const bookingInfo = await page.evaluate(() => {
-      const programs = Array.from(document.querySelectorAll('.program-choice, .service-card, .booking-program-card, input[type="radio"]')).map((el) => el.innerText || el.getAttribute('value'));
+      const programs = Array.from(
+        document.querySelectorAll(
+          '.program-choice, .service-card, .booking-program-card, input[type="radio"]',
+        ),
+      ).map((el) => el.innerText || el.getAttribute('value'));
       const slots = Array.from(document.querySelectorAll('.slot-btn, .time-slot')).length;
       return { programsCount: programs.length, slotsCount: slots };
     });
@@ -135,7 +148,13 @@ async function runDeepTour() {
     await page.screenshot({ path: path.join(ARTIFACT_DIR, '11_visitor_mobile_booking.png') });
 
     if (consoleErrors.length) {
-      logFinding('Visitor', 'Console', `Found ${consoleErrors.length} console errors`, consoleErrors.slice(0, 3).join(' | '), 'high');
+      logFinding(
+        'Visitor',
+        'Console',
+        `Found ${consoleErrors.length} console errors`,
+        consoleErrors.slice(0, 3).join(' | '),
+        'high',
+      );
     }
 
     await page.close();
@@ -178,7 +197,9 @@ async function runDeepTour() {
 
     await page.evaluate(() => window.scrollTo(0, 1100));
     await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, '15_patient_account_subscriptions.png') });
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, '15_patient_account_subscriptions.png'),
+    });
 
     // Patient Mobile View
     await page.setViewportSize({ width: 390, height: 844 });
@@ -216,7 +237,9 @@ async function runDeepTour() {
 
     // Click first patient to test slide-over / profile drawer
     const clickedPatient = await page.evaluate(() => {
-      const row = document.querySelector('.patient-row, tr[data-patient-id], .table-row-clickable, tbody tr');
+      const row = document.querySelector(
+        '.patient-row, tr[data-patient-id], .table-row-clickable, tbody tr',
+      );
       if (row) {
         row.click();
         return true;

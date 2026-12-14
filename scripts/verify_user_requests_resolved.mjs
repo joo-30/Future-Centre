@@ -2,7 +2,8 @@ import { chromium } from '@playwright/test';
 import path from 'node:path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const artifactsDir = 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
+const artifactsDir =
+  'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
 
 async function run() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -27,10 +28,16 @@ async function run() {
     const box = await c.boundingBox();
     cardBoxes.push(box);
   }
-  console.log('Card Y positions:', cardBoxes.map(b => b?.y));
+  console.log(
+    'Card Y positions:',
+    cardBoxes.map((b) => b?.y),
+  );
 
   // If all 3 cards have the same Y position (+/- 2px), they are on ONE ROW!
-  const allInOneRow = cardBoxes.length === 3 && Math.abs(cardBoxes[0].y - cardBoxes[1].y) < 3 && Math.abs(cardBoxes[1].y - cardBoxes[2].y) < 3;
+  const allInOneRow =
+    cardBoxes.length === 3 &&
+    Math.abs(cardBoxes[0].y - cardBoxes[1].y) < 3 &&
+    Math.abs(cardBoxes[1].y - cardBoxes[2].y) < 3;
   console.log('All 3 cards in one row on 1280px laptop?', allInOneRow);
 
   // Take screenshot of booking step 1
@@ -82,7 +89,9 @@ async function run() {
     await firstCard.click();
     await homePage.waitForTimeout(600);
 
-    const lightboxModal = homePage.locator('.gallery-lightbox-overlay, .modal-lightbox, [role="dialog"]').first();
+    const lightboxModal = homePage
+      .locator('.gallery-lightbox-overlay, .modal-lightbox, [role="dialog"]')
+      .first();
     if (await lightboxModal.isVisible()) {
       await lightboxModal.screenshot({
         path: path.join(artifactsDir, 'verified_whatsapp_lightbox_no_names.png'),

@@ -6,7 +6,9 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 950 } });
-  await desktop.goto('http://127.0.0.1:5176/booking?service=nutrition', { waitUntil: 'networkidle' });
+  await desktop.goto('http://127.0.0.1:5176/booking?service=nutrition', {
+    waitUntil: 'networkidle',
+  });
   await desktop.waitForTimeout(600);
 
   // Click next open day button if closed
@@ -31,7 +33,7 @@ async function main() {
   await browser.close();
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

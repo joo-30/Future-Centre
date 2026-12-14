@@ -11,11 +11,15 @@ async function testScreen(viewport, prefix) {
   await page.click('button.role-admin');
   await page.waitForTimeout(1000);
 
-  await page.goto('http://127.0.0.1:5176/admin/patients?tab=patients', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://127.0.0.1:5176/admin/patients?tab=patients', {
+    waitUntil: 'domcontentloaded',
+  });
   await page.waitForTimeout(1200);
 
   await page.evaluate(() => {
-    const subBtns = Array.from(document.querySelectorAll('button')).filter(b => b.innerText.includes('إضافة اشتراك') && b.classList.contains('btn-patient-subaction'));
+    const subBtns = Array.from(document.querySelectorAll('button')).filter(
+      (b) => b.innerText.includes('إضافة اشتراك') && b.classList.contains('btn-patient-subaction'),
+    );
     if (subBtns.length > 0) subBtns[0].click();
   });
   await page.waitForTimeout(800);
@@ -29,7 +33,11 @@ async function testScreen(viewport, prefix) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (r.left < mRect.left - 2 || r.right > mRect.right + 2) {
-        overflowing.push({ tag: el.tagName, className: el.className, text: el.innerText ? el.innerText.slice(0, 20) : '' });
+        overflowing.push({
+          tag: el.tagName,
+          className: el.className,
+          text: el.innerText ? el.innerText.slice(0, 20) : '',
+        });
       }
     }
     return {
@@ -37,7 +45,7 @@ async function testScreen(viewport, prefix) {
       modalScrollWidth: modal.scrollWidth,
       modalClientWidth: modal.clientWidth,
       hasHorizontalScroll: modal.scrollWidth > modal.clientWidth,
-      overflowingCount: overflowing.length
+      overflowingCount: overflowing.length,
     };
   });
 
@@ -46,7 +54,7 @@ async function testScreen(viewport, prefix) {
   const basePath = 'C:/Users/asus1/.gemini/antigravity/brain/8e61b3db-cb1a-48d8-a864-e3eea3ec64d7';
   await page.screenshot({
     path: `${basePath}/verified_subscription_${prefix}.png`,
-    animations: 'disabled'
+    animations: 'disabled',
   });
 
   await browser.close();

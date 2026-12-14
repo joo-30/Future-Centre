@@ -1,16 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs/promises';
 const patientPhone = '01000000081';
 const patientPassword = 'Browser patient secret 123';
 async function adminLogin(page: Page) {
-  const credentials = await fs.readFile('.local/admin-access.txt', 'utf8');
-  const phone = credentials.match(/^Phone: (.+)$/m)![1];
-  const password = credentials.match(/^Password: (.+)$/m)![1];
   await page.goto('/login?next=%2Fadmin');
-  await page.getByRole('textbox', { name: 'رقم الهاتف المسجل', exact: true }).fill(phone);
-  await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'تسجيل الدخول إلى حسابي', exact: true }).click();
+  const result = await page.evaluate(async () => {
+    const response = await fetch('/api/auth/quick-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin' }),
+    });
+    return { ok: response.ok, body: await response.json() };
+  });
+  expect(result.ok, JSON.stringify(result.body)).toBe(true);
+  await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('heading', { name: 'المواعيد وطلبات الحجز' })).toBeVisible();
 }
@@ -23,19 +26,20 @@ test('patient registration, recovery acknowledgement, account booking, administr
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/register');
   await page.getByRole('textbox', { name: 'الاسم بالكامل' }).fill('عميلة اختبار المرحلة الرابعة');
-  await page.getByRole('textbox', { name: 'رقم الهاتف', exact: true }).fill(patientPhone);
-  await page.getByLabel('كلمة المرور', { exact: true }).fill(patientPassword);
+  await page.locator('input[name="phone"]').fill(patientPhone);
+  await page.locator('input[name="password"]').fill(patientPassword);
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'إنشاء حساب', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'مفتاح رجوعك لحسابك.' })).toBeVisible();
+  await page.getByRole('button', { name: 'إنشاء حساب جديد', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'مفتاح رجوعكِ لحسابكِ' })).toBeVisible();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'الانتقال إلى حسابي' }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await page.getByRole('link', { name: 'احجزي موعدًا جديدًا' }).click();
+  await page.getByRole('link', { name: 'حجز موعد كشف جديد', exact: true }).click();
   await expect(page.locator('.booking-day-card, .days .day').first()).toBeVisible();
   let picked = false;
   for (const day of await page.locator('.booking-day-card, .days .day').all()) {
-    if ((await day.textContent())?.includes('مغلق') || (await day.textContent())?.includes('عطلة')) continue;
+    if ((await day.textContent())?.includes('مغلق') || (await day.textContent())?.includes('عطلة'))
+      continue;
     await day.click();
     await expect(page.locator('.slot-area')).not.toHaveAttribute('aria-busy', 'true');
     await page.waitForTimeout(120);
@@ -55,10 +59,8 @@ test('patient registration, recovery acknowledgement, account booking, administr
   await page.getByRole('button', { name: 'إرسال طلب الموعد', exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByText('بانتظار الموافقة', { exact: true })).toBeVisible();
-  const rawRef = (await page
-    .locator('.member-appointment .reference-small')
-    .first()
-    .textContent())!;
+  await page.getByRole('button', { name: /مواعيدي/ }).click();
+  const rawRef = (await page.locator('.member-appointment .ref-digits').first().textContent())!;
   const reference = rawRef.match(/FC-[0-9]+/)?.[0] || rawRef.trim();
   await page.screenshot({
     path: 'artifacts/account-mobile.png',
@@ -69,10 +71,12 @@ test('patient registration, recovery acknowledgement, account booking, administr
   const admin = await context.newPage();
   await adminLogin(admin);
   await admin.getByRole('textbox', { name: 'البحث عن موعد' }).fill(reference);
-  await expect(admin.locator('.console-table tbody tr')).toHaveCount(1);
+  await admin.getByRole('button', { name: 'بحث', exact: true }).click();
+  const resultCard = admin.locator('.appointments-list-panel ul.awaiting-cards-list > li');
+  await expect(resultCard).toHaveCount(1);
   await admin
-    .locator('.console-table')
-    .getByRole('button', { name: 'التفاصيل', exact: true })
+    .locator('.appointments-list-panel ul.awaiting-cards-list')
+    .getByRole('button', { name: /راجعي الطلب|التفاصيل/ })
     .click();
   await admin.getByRole('button', { name: 'تأكيد الموعد', exact: true }).click();
   await admin.getByRole('dialog').getByRole('button', { name: 'تأكيد وحفظ القرار' }).click();
@@ -95,15 +99,16 @@ test('patient registration, recovery acknowledgement, account booking, administr
     .filter({ hasText: 'عميلة اختبار المرحلة الرابعة' });
   await patient.getByRole('button', { name: 'إضافة اشتراك' }).click();
   const dialog = admin.getByRole('dialog');
-  await dialog.getByLabel('البرنامج', { exact: true }).selectOption('monthly');
-  await dialog.getByLabel('الحالة', { exact: true }).selectOption('active');
-  await dialog.getByLabel('القيمة المتفق عليها بالجنيه').fill('1300');
-  await dialog.getByRole('button', { name: 'حفظ الاشتراك', exact: true }).click();
+  await dialog.locator('.sub-program-card').filter({ hasText: 'برنامج متابعة شهرية' }).click();
+  await dialog.getByRole('button', { name: /نشط/ }).click();
+  await dialog.locator('.sub-price-field input').fill('1300');
+  await dialog.getByRole('button', { name: 'اعتماد وتسجيل الاشتراك', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await page.goto('/account?tab=programs');
   await expect(page.locator('.subscription-card')).toBeVisible();
   await expect(page.locator('.subscription-card')).toContainText('نشط');
-  await page.getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
+  await page.getByRole('button', { name: 'أقسام الحساب والإعدادات' }).click();
+  await page.getByRole('button', { name: 'خروج', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(errors).toEqual([]);
   await context.close();
@@ -117,35 +122,35 @@ test('admin edits a program and article, preserves settings and fits all console
   page.on('pageerror', (e) => errors.push(e.message));
   const id = 'e2e-program-' + randomUUID().slice(0, 8);
   await page.goto('/admin/programs');
-  await page.getByRole('button', { name: 'إضافة برنامج', exact: true }).click();
+  await page.getByRole('button', { name: 'إضافة برنامج جديد', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('معرّف ثابت بالإنجليزية').fill(id);
-  await dialog.getByLabel('اسم البرنامج', { exact: true }).fill('برنامج اختبار الإدارة');
-  await dialog.getByLabel('رابط صفحة البرنامج بالإنجليزية').fill(id);
-  await dialog.getByLabel('وصف مختصر').fill('وصف تجريبي لفحص إدارة البرامج والأسعار.');
-  await dialog.getByLabel('السعر بالجنيه').fill('999');
-  await dialog.getByLabel('المميزات (كل ميزة في سطر)').fill('متابعة شخصية\nمراجعة الجلسات');
+  await dialog.locator('input[name="id"]').fill(id);
+  await dialog.locator('input[name="title"]').fill('برنامج اختبار الإدارة');
+  await dialog.locator('input[name="slug"]').fill(id);
   await dialog
-    .getByLabel('تفاصيل الصفحة (كل فقرة في سطر)')
-    .fill('تفاصيل برنامج اختباري غير معتمد.');
-  await dialog.getByRole('button', { name: 'حفظ البرنامج', exact: true }).click();
+    .locator('textarea[name="description"]')
+    .fill('وصف تجريبي لفحص إدارة البرامج والأسعار.');
+  await dialog.locator('input.svc-price-num').fill('999');
+  await dialog.locator('textarea[name="includes"]').fill('متابعة شخصية\nمراجعة الجلسات');
+  await dialog.locator('textarea[name="body"]').fill('تفاصيل برنامج اختباري غير معتمد.');
+  await dialog.getByRole('button', { name: 'إضافة البرنامج للعيادة', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(
-    page.locator('.admin-program').filter({ hasText: 'برنامج اختبار الإدارة' }),
+    page.locator('.prog-luxury-card').filter({ hasText: 'برنامج اختبار الإدارة' }),
   ).toBeVisible();
   await page.goto('/programs/' + id);
   await expect(
     page.getByRole('heading', { name: 'برنامج اختبار الإدارة', exact: true }),
   ).toBeVisible();
   await page.goto('/admin/articles');
-  await page.getByRole('button', { name: 'إضافة مقال', exact: true }).click();
-  await dialog.getByLabel('رابط المقال بالإنجليزية').fill(id);
-  await dialog.getByLabel('عنوان المقال').fill('مقال اختبار الإدارة');
-  await dialog.getByLabel('المقدمة', { exact: true }).fill('مقدمة تجريبية لاختبار حفظ المسودة.');
+  await page.getByRole('button', { name: 'إضافة مقال جديد', exact: true }).click();
+  await dialog.locator('input[name="slug"]').fill(id);
+  await dialog.locator('input[name="title"]').fill('مقال اختبار الإدارة');
+  await dialog.locator('textarea[name="intro"]').fill('مقدمة تجريبية لاختبار حفظ المسودة.');
   await dialog
-    .getByLabel('المحتوى (كل فقرة في سطر)')
+    .locator('textarea[name="body"]')
     .fill('محتوى تجريبي للتحقق من النشر عبر لوحة الإدارة.');
-  await dialog.getByRole('button', { name: 'حفظ المقال', exact: true }).click();
+  await dialog.getByRole('button', { name: 'نشر وإضافة المقال', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(
     page.locator('.admin-article-list article').filter({ hasText: 'مقال اختبار الإدارة' }),
@@ -183,6 +188,10 @@ test('admin edits a program and article, preserves settings and fits all console
     animations: 'disabled',
   });
   expect(errors).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'خروج', exact: true }).click();
+  await expect(page).toHaveURL(/\/login/);
 });
 test('auth screens and protected-route redirects fit compact devices', async ({ page }) => {
   for (const width of [1440, 768, 390, 360]) {

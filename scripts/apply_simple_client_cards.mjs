@@ -7,43 +7,41 @@ let storiesCode = fs.readFileSync(storiesFilePath, 'utf8');
 // Update GSAP selector if needed
 storiesCode = storiesCode.replace(
   "'.transform-card-compact',",
-  "'.transform-card-luxury, .transform-card-compact',"
+  "'.transform-card-luxury, .transform-card-compact',",
 );
 
 // Update Header kicker & tabs
 storiesCode = storiesCode.replace(
   '<span>رحلات تحول موثقة إكلينيكياً</span>',
-  '<span>نتائج وتجارب حقيقية</span>'
+  '<span>نتائج وتجارب حقيقية</span>',
 );
 
-storiesCode = storiesCode.replace(
-  '<span>كل التحولات والنتائج</span>',
-  '<span>كل التجارب</span>'
-);
+storiesCode = storiesCode.replace('<span>كل التحولات والنتائج</span>', '<span>كل التجارب</span>');
 
 storiesCode = storiesCode.replace(
   '<span>دراسات الحالات والنتائج</span>',
-  '<span>بعض عملائنا</span>'
+  '<span>بعض عملائنا</span>',
 );
 
 storiesCode = storiesCode.replace(
   '<span>انطباعات المراجِعات</span>',
-  '<span>انطباعات ورسائل المراجعين</span>'
+  '<span>انطباعات ورسائل المراجعين</span>',
 );
 
 // Update Block A Title & Subtitle ("بعض عملائنا")
 storiesCode = storiesCode.replace(
   '<h3 className="block-title">دراسات التحول والنتائج الإكلينيكية</h3>',
-  '<h3 className="block-title">بعض عملائنا</h3>'
+  '<h3 className="block-title">بعض عملائنا</h3>',
 );
 
 storiesCode = storiesCode.replace(
   'حالات واقعية موثقة بالقياسات الإكلينيكية — اضغطي على أي بطاقة لمشاهدة تفاصيل النتيجة كاملة.',
-  'حالات واقعية بدأت رحلتها مع دكتورة رنا، ووصلوا لوزنهم المثالي وصحتهم الأفضل — اضغطي على أي كارت لمشاهدة التفاصيل والصور كاملة.'
+  'حالات واقعية بدأت رحلتها مع دكتورة رنا، ووصلوا لوزنهم المثالي وصحتهم الأفضل — اضغطي على أي كارت لمشاهدة التفاصيل والصور كاملة.',
 );
 
 // Replace transformation cards grid with the new simple luxury card structure
-const oldGridRegex = /<div className="transformations-grid">[\s\S]*?<\/div>\s*<\/div>\s*\)\s*\}\s*\{\/\* 5\. Section B/;
+const oldGridRegex =
+  /<div className="transformations-grid">[\s\S]*?<\/div>\s*<\/div>\s*\)\s*\}\s*\{\/\* 5\. Section B/;
 
 const newGridCode = `<div className="transformations-grid">
             {transformations.map((c) => (
@@ -117,12 +115,12 @@ storiesCode = storiesCode.replace(oldGridRegex, newGridCode);
 // Update Block B Title to "انطباعات ورسائل المراجعين"
 storiesCode = storiesCode.replace(
   '<h3 className="block-title">انطباعات ورسائل المراجعات</h3>',
-  '<h3 className="block-title">انطباعات ورسائل المراجعين</h3>'
+  '<h3 className="block-title">انطباعات ورسائل المراجعين</h3>',
 );
 
 storiesCode = storiesCode.replace(
   'رسائل وانطباعات حقيقية موثقة من مراجعي المركز بعد الوصول للوزن المثالي وتحسن المؤشرات الحيوية.',
-  'رسائل وانطباعات حقيقية موثقة من مراجعي المركز وفرحتهم بالوصول للوزن المثالي مع دكتورة رنا.'
+  'رسائل وانطباعات حقيقية موثقة من مراجعي المركز وفرحتهم بالوصول للوزن المثالي مع دكتورة رنا.',
 );
 
 fs.writeFileSync(storiesFilePath, storiesCode, 'utf8');

@@ -31,7 +31,9 @@ async function main() {
       timesCount: slots.length,
       timesColumns: timesStyle ? timesStyle.gridTemplateColumns : null,
       timesColsCount: timesStyle ? timesStyle.gridTemplateColumns.split(' ').length : null,
-      capacityBannerHeight: capacityBanner ? Math.round(capacityBanner.getBoundingClientRect().height) : null,
+      capacityBannerHeight: capacityBanner
+        ? Math.round(capacityBanner.getBoundingClientRect().height)
+        : null,
       mobileNextBg: nextStyle ? nextStyle.backgroundColor : null,
     };
   });
@@ -40,7 +42,7 @@ async function main() {
 
   // Screenshot 1: Scrolled to calendar and times
   const calCard = page.locator('.booking-calendar-card');
-  if (await calCard.count() > 0) {
+  if ((await calCard.count()) > 0) {
     await calCard.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await page.screenshot({
@@ -51,7 +53,7 @@ async function main() {
 
   // Click a time slot
   const slotBtn = page.locator('.times button:not(:disabled)').first();
-  if (await slotBtn.count() > 0) {
+  if ((await slotBtn.count()) > 0) {
     await slotBtn.click();
     await page.waitForTimeout(400);
     await page.screenshot({

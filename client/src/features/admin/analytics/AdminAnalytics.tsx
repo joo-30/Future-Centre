@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock3,
   Coins,
+  FileSpreadsheet,
   FileText,
   Gauge,
   Sparkles,
@@ -17,10 +18,12 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DatePicker } from '../../../components/forms/DatePicker';
+import { useAuth } from '../../../components/Auth';
 import { ErrorState, Loading } from '../../../components/ui';
 import { formatPrice } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { EndOfDayReportModal } from '../reports/EndOfDayReportModal';
+import { MonthlyReportModal } from '../reports/MonthlyReportModal';
 
 const number = new Intl.NumberFormat('ar-EG-u-nu-latn');
 const dayName = new Intl.DateTimeFormat('ar-EG', {
@@ -37,6 +40,18 @@ const dateLabel = (date: string) => dayName.format(new Date(date + 'T12:00:00Z')
 const shortDateLabel = (date: string) => {
   const d = new Date(date + 'T12:00:00Z');
   return `${shortDayFormat.format(d)} ${d.getUTCDate()}`;
+};
+const compactDayMonth = new Intl.DateTimeFormat('ar-EG', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const rangeLabel = (startDate?: string, endDate?: string) => {
+  if (!startDate || !endDate) return '';
+  const startText = compactDayMonth.format(new Date(startDate + 'T12:00:00Z'));
+  if (startDate === endDate) return startText;
+  const endText = compactDayMonth.format(new Date(endDate + 'T12:00:00Z'));
+  return `${startText} – ${endText}`;
 };
 
 function hours(minutes: number) {
@@ -155,10 +170,12 @@ const SERVICE_COLORS = [
 ];
 
 export function AdminAnalytics() {
-  const [timeframe, setTimeframe] = useState<Timeframe>('week');
+  const { user } = useAuth();
+  const [timeframe, setTimeframe] = useState<Timeframe>('today');
   const [date, setDate] = useState('');
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [eodReportOpen, setEodReportOpen] = useState(false);
+  const [monthlyReportOpen, setMonthlyReportOpen] = useState(false);
 
   const effectiveRange = date ? 'today' : timeframe;
 
@@ -184,8 +201,9 @@ export function AdminAnalytics() {
     : timeframe === 'today'
       ? 'اليوم'
       : timeframe === 'week'
-        ? 'آخر 7 أيام'
+        ? 'هذا الأسبوع'
         : 'هذا الشهر';
+  const periodRangeText = !date ? rangeLabel(period?.startDate, period?.endDate) : '';
 
   // 1. Revenue Metrics (Dynamic by Period)
   const totalRevenue = useMemo(() => {
@@ -238,7 +256,10 @@ export function AdminAnalytics() {
   const totalBooked = useMemo(() => {
     if (period) return period.booked;
     if (effectiveRange === 'today') return overview?.todayTotal || (data?.day.booked ?? 0);
-    return data?.week.days.reduce((s, d) => s + (d.booked || d.completed), 0) ?? (overview?.todayTotal || 0);
+    return (
+      data?.week.days.reduce((s, d) => s + (d.booked || d.completed), 0) ??
+      (overview?.todayTotal || 0)
+    );
   }, [period, effectiveRange, overview, data]);
 
   const totalCompleted = useMemo(() => {
@@ -263,7 +284,12 @@ export function AdminAnalytics() {
     return data?.day.noShow ?? 0;
   }, [period, data]);
 
-  const attendanceRate = totalBooked > 0 ? Math.round((totalCompleted / totalBooked) * 100) : (totalCompleted > 0 ? 100 : 0);
+  const attendanceRate =
+    totalBooked > 0
+      ? Math.round((totalCompleted / totalBooked) * 100)
+      : totalCompleted > 0
+        ? 100
+        : 0;
 
   // 3. Subscriptions & Patients
   const activeSubs = overview?.activeSubscriptionsCount || (data?.week.subscriptionsActive ?? 0);
@@ -287,11 +313,12 @@ export function AdminAnalytics() {
     return data?.week.days.reduce((sum, day) => sum + (day.turnCapacity ?? 0), 0) ?? 0;
   }, [period, data]);
 
-  const capacityUtilization = turnCapacityTotal > 0
-    ? Math.min(100, Math.round((totalBooked / turnCapacityTotal) * 100))
-    : scheduledMinutes > 0
-      ? Math.min(100, Math.round((visitMinutes / scheduledMinutes) * 100))
-      : 0;
+  const capacityUtilization =
+    turnCapacityTotal > 0
+      ? Math.min(100, Math.round((totalBooked / turnCapacityTotal) * 100))
+      : scheduledMinutes > 0
+        ? Math.min(100, Math.round((visitMinutes / scheduledMinutes) * 100))
+        : 0;
 
   const activeWorkDays = useMemo(() => {
     if (period?.days) return period.days.filter((d) => d.scheduledMinutes > 0).length;
@@ -318,7 +345,8 @@ export function AdminAnalytics() {
         shortLabel: shortDateLabel(d.date),
         fullLabel: dateLabel(d.date),
         completed: d.completed,
-        booked: d.booked || (d.completed > 0 ? d.completed : (d.date === data.date ? totalBooked : 0)),
+        booked:
+          d.booked || (d.completed > 0 ? d.completed : d.date === data.date ? totalBooked : 0),
         scheduledMinutes: d.scheduledMinutes,
         visitMinutes: d.visitMinutes,
       }));
@@ -377,8 +405,18 @@ export function AdminAnalytics() {
       return data.day.services;
     }
     return [
-      { id: '1', title: 'كشف واستشارة بالعيادة (حضور شخصي)', booked: totalBooked > 0 ? totalBooked : 1, completed: totalCompleted },
-      { id: '2', title: 'متابعة أسبوعية وقياس InBody', booked: Math.max(0, totalBooked - 1), completed: 0 },
+      {
+        id: '1',
+        title: 'كشف واستشارة بالعيادة (حضور شخصي)',
+        booked: totalBooked > 0 ? totalBooked : 1,
+        completed: totalCompleted,
+      },
+      {
+        id: '2',
+        title: 'متابعة أسبوعية وقياس InBody',
+        booked: Math.max(0, totalBooked - 1),
+        completed: 0,
+      },
     ];
   }, [period, data, totalBooked, totalCompleted]);
 
@@ -417,6 +455,7 @@ export function AdminAnalytics() {
             </span>
             <span className="analytics-date-tag">
               الفترة: {timeframeBadgeLabel}
+              {periodRangeText ? ` (${periodRangeText})` : ''}
             </span>
           </div>
           <h1 id="analytics-dashboard-title">تحليلات العيادة والأداء العام</h1>
@@ -425,7 +464,11 @@ export function AdminAnalytics() {
 
         {/* 🎛️ Timeframe Controls & Custom Arabic DatePicker */}
         <div className="analytics-timeframe-controls">
-          <div className="timeframe-segmented-pills" role="radiogroup" aria-label="المدى الزمني للتقرير">
+          <div
+            className="timeframe-segmented-pills"
+            role="radiogroup"
+            aria-label="المدى الزمني للتقرير"
+          >
             <button
               type="button"
               className={`pill-btn ${effectiveRange === 'today' && !date ? 'is-active' : ''}`}
@@ -444,7 +487,7 @@ export function AdminAnalytics() {
                 setDate('');
               }}
             >
-              آخر 7 أيام
+              هذا الأسبوع
             </button>
             <button
               type="button"
@@ -488,6 +531,17 @@ export function AdminAnalytics() {
               <FileText size={15} />
               <span>تقرير نهاية اليوم</span>
             </button>
+            {user?.role !== 'receptionist' && (
+              <button
+                type="button"
+                className="analytics-eod-btn"
+                onClick={() => setMonthlyReportOpen(true)}
+                style={{ background: '#064e3b', color: '#ffffff', borderColor: '#064e3b' }}
+              >
+                <FileSpreadsheet size={15} />
+                <span>التقرير الشهري</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -507,11 +561,13 @@ export function AdminAnalytics() {
             <div className="kpi-card is-revenue">
               <div className="kpi-card-header">
                 <span className="kpi-label">
-                  {periodExpenses > 0
-                    ? effectiveRange === 'today'
+                  {effectiveRange === 'today'
+                    ? periodDrawerExpenses > 0
                       ? `صافي درج اليوم (${timeframeBadgeLabel})`
-                      : `صافي إيراد العيادة (${timeframeBadgeLabel})`
-                    : `إجمالي دخل العيادة (${timeframeBadgeLabel})`}
+                      : `إجمالي دخل العيادة (${timeframeBadgeLabel})`
+                    : periodExpenses > 0
+                      ? `صافي إيراد العيادة (${timeframeBadgeLabel})`
+                      : `إجمالي دخل العيادة (${timeframeBadgeLabel})`}
                 </span>
                 <span className="kpi-icon-pill icon-emerald">
                   <Coins size={18} />
@@ -523,7 +579,7 @@ export function AdminAnalytics() {
                   <span className="kpi-currency">ج.م</span>
                 </div>
                 <div className="kpi-sub-breakdown">
-                  {periodExpenses > 0 && (
+                  {(effectiveRange === 'today' ? periodDrawerExpenses > 0 : periodExpenses > 0) && (
                     <>
                       <span>الإيراد الكلي: {formatPrice(totalRevenue)} ج.م</span>
                       <span className="dot-sep">•</span>
@@ -532,6 +588,15 @@ export function AdminAnalytics() {
                   <span>{formatPrice(apptRevenue)} ج.م كشوفات</span>
                   <span className="dot-sep">•</span>
                   <span>{formatPrice(subRevenue)} ج.م باقات</span>
+                  {effectiveRange === 'today' && (period?.budgetExpenses || 0) > 0 && (
+                    <>
+                      <span className="dot-sep">•</span>
+                      <span title="تُخصم من صافي الشهر/الفترة وليس من درج اليوم">
+                        {formatPrice(period?.budgetExpenses || 0)} ج.م ميزانية شهرية (تُحسب في
+                        الشهر)
+                      </span>
+                    </>
+                  )}
                   {expectedRevenue > 0 && (
                     <>
                       <span className="dot-sep">•</span>
@@ -543,7 +608,8 @@ export function AdminAnalytics() {
                 </div>
                 {uncoveredDeficit > 0 && (
                   <div className="kpi-deficit-note">
-                    مصروفات أكبر من إيراد الفترة بـ {formatPrice(uncoveredDeficit)} ج.م (مغطاة من الخزنة)
+                    مصروفات أكبر من إيراد الفترة بـ {formatPrice(uncoveredDeficit)} ج.م (مغطاة من
+                    الخزنة)
                   </div>
                 )}
               </div>
@@ -562,11 +628,19 @@ export function AdminAnalytics() {
                   <strong>{number.format(totalBooked)}</strong>
                   <span className="kpi-unit">حالة بالعيادة</span>
                 </div>
-                <div className="kpi-progress-bar-wrap" title={`نسبة الحضور الفعلي: ${attendanceRate}%`}>
-                  <div className="kpi-progress-fill is-blue" style={{ width: `${attendanceRate}%` }} />
+                <div
+                  className="kpi-progress-bar-wrap"
+                  title={`نسبة الحضور الفعلي: ${attendanceRate}%`}
+                >
+                  <div
+                    className="kpi-progress-fill is-blue"
+                    style={{ width: `${attendanceRate}%` }}
+                  />
                 </div>
                 <div className="kpi-sub-breakdown">
-                  <span className="highlight-text">{number.format(totalCompleted)} حضروا بالفعل</span>
+                  <span className="highlight-text">
+                    {number.format(totalCompleted)} حضروا بالفعل
+                  </span>
                   <span className="dot-sep">•</span>
                   <span>{number.format(totalConfirmed)} قيد الحضور</span>
                 </div>
@@ -614,7 +688,9 @@ export function AdminAnalytics() {
             {/* Card 4: Capacity */}
             <div className="kpi-card is-capacity">
               <div className="kpi-card-header">
-                <span className="kpi-label">كفاءة السعة وتشغيل العيادة ({timeframeBadgeLabel})</span>
+                <span className="kpi-label">
+                  كفاءة السعة وتشغيل العيادة ({timeframeBadgeLabel})
+                </span>
                 <span className="kpi-icon-pill icon-amber">
                   <Gauge size={18} />
                 </span>
@@ -624,8 +700,14 @@ export function AdminAnalytics() {
                   <strong>{capacityUtilization}%</strong>
                   <span className="kpi-unit">نسبة الإشغال</span>
                 </div>
-                <div className="kpi-progress-bar-wrap" title={`نسبة استغلال ساعات العمل: ${capacityUtilization}%`}>
-                  <div className="kpi-progress-fill is-emerald" style={{ width: `${capacityUtilization}%` }} />
+                <div
+                  className="kpi-progress-bar-wrap"
+                  title={`نسبة استغلال ساعات العمل: ${capacityUtilization}%`}
+                >
+                  <div
+                    className="kpi-progress-fill is-emerald"
+                    style={{ width: `${capacityUtilization}%` }}
+                  />
                 </div>
                 <div className="kpi-sub-breakdown">
                   {turnCapacityTotal > 0 ? (
@@ -655,7 +737,9 @@ export function AdminAnalytics() {
             <div className="chart-card trend-area-card">
               <div className="chart-card-head">
                 <div>
-                  <h2 className="chart-card-title">منحنى مسار المواعيد والنشاط ({timeframeBadgeLabel})</h2>
+                  <h2 className="chart-card-title">
+                    منحنى مسار المواعيد والنشاط ({timeframeBadgeLabel})
+                  </h2>
                   <p className="chart-card-sub">
                     حركة المواعيد المحجوزة والزيارات الفعلية عبر الأيام
                   </p>
@@ -686,7 +770,13 @@ export function AdminAnalytics() {
                       <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
                     </linearGradient>
                     <filter id="glowCircle" x="-20%" y="-20%" width="140%" height="140%">
-                      <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#10b981" floodOpacity="0.6" />
+                      <feDropShadow
+                        dx="0"
+                        dy="0"
+                        stdDeviation="3"
+                        floodColor="#10b981"
+                        floodOpacity="0.6"
+                      />
                     </filter>
                   </defs>
 
@@ -708,9 +798,7 @@ export function AdminAnalytics() {
                   })}
 
                   {/* Gradient Area Fill */}
-                  {splineAreaPath && (
-                    <path d={splineAreaPath} fill="url(#splineAreaGradient)" />
-                  )}
+                  {splineAreaPath && <path d={splineAreaPath} fill="url(#splineAreaGradient)" />}
 
                   {/* Smooth Spline Stroke */}
                   {splineCurvePath && (
@@ -729,7 +817,7 @@ export function AdminAnalytics() {
                       <circle
                         cx={p.x}
                         cy={p.y}
-                        r={hoveredPointIndex === idx ? 6.5 : (p.val > 0 ? 4.5 : 3)}
+                        r={hoveredPointIndex === idx ? 6.5 : p.val > 0 ? 4.5 : 3}
                         fill={p.day.completed > 0 ? '#3b82f6' : '#ffffff'}
                         stroke="#10b981"
                         strokeWidth={hoveredPointIndex === idx ? 3.5 : 2.5}
@@ -785,7 +873,9 @@ export function AdminAnalytics() {
                       <span>{splinePoints[hoveredPointIndex].day.booked} مواعيد مسجلة</span>
                       <span>{splinePoints[hoveredPointIndex].day.completed} حضروا</span>
                       {splinePoints[hoveredPointIndex].day.visitMinutes > 0 && (
-                        <span>{hours(splinePoints[hoveredPointIndex].day.visitMinutes)} كشوفات</span>
+                        <span>
+                          {hours(splinePoints[hoveredPointIndex].day.visitMinutes)} كشوفات
+                        </span>
                       )}
                     </div>
                   </div>
@@ -797,7 +887,9 @@ export function AdminAnalytics() {
             <div className="chart-card donut-services-card">
               <div className="chart-card-head">
                 <div>
-                  <h2 className="chart-card-title">توزيع المواعيد حسب الخدمة ({timeframeBadgeLabel})</h2>
+                  <h2 className="chart-card-title">
+                    توزيع المواعيد حسب الخدمة ({timeframeBadgeLabel})
+                  </h2>
                   <p className="chart-card-sub">نسبة الإقبال على باقات وكشوفات المركز</p>
                 </div>
               </div>
@@ -910,7 +1002,8 @@ export function AdminAnalytics() {
               <div className="domain-insight-banner">
                 <Sparkles size={16} className="insight-star-icon" />
                 <span>
-                  <strong>ساعات الذروة:</strong> الفترات المسائية من 5:00 م حتى 8:30 م هي الأكثر طلبًا بالعيادة.
+                  <strong>ساعات الذروة:</strong> الفترات المسائية من 5:00 م حتى 8:30 م هي الأكثر
+                  طلبًا بالعيادة.
                 </span>
               </div>
 
@@ -934,7 +1027,9 @@ export function AdminAnalytics() {
 
               <div className="client-metrics-summary">
                 <div className="client-metric-pill">
-                  <span className="pill-metric-value">{number.format(overview?.patients || 25)}</span>
+                  <span className="pill-metric-value">
+                    {number.format(overview?.patients || 25)}
+                  </span>
                   <span className="pill-metric-label">إجمالي المرضى المسجلين</span>
                 </div>
                 <div className="client-metric-pill">
@@ -1016,6 +1111,11 @@ export function AdminAnalytics() {
         open={eodReportOpen}
         onClose={() => setEodReportOpen(false)}
         initialDate={date || undefined}
+      />
+      <MonthlyReportModal
+        open={monthlyReportOpen}
+        onClose={() => setMonthlyReportOpen(false)}
+        initialMonth={date ? date.slice(0, 7) : undefined}
       />
     </section>
   );

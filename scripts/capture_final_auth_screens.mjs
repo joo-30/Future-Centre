@@ -12,7 +12,7 @@ async function main() {
     { name: 'desktop_1440', w: 1440, h: 900 },
     { name: 'desktop_1920', w: 1920, h: 1080 },
     { name: 'tablet_768', w: 768, h: 1024 },
-    { name: 'mobile_375', w: 375, h: 812 }
+    { name: 'mobile_375', w: 375, h: 812 },
   ];
 
   for (const vp of viewports) {
@@ -31,7 +31,7 @@ async function main() {
   console.log('All final auth screenshots saved successfully!');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

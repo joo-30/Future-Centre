@@ -38,7 +38,7 @@ async function main() {
   console.log('Verification finished.');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

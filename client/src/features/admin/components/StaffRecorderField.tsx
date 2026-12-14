@@ -140,16 +140,15 @@ export function StaffRecorderField({
   };
 
   const displayChips =
-    savedStaffNames.length > 0
-      ? savedStaffNames
-      : user?.name?.trim()
-        ? [user.name.trim()]
-        : [];
+    savedStaffNames.length > 0 ? savedStaffNames : user?.name?.trim() ? [user.name.trim()] : [];
 
   return (
     <div className="exp-staff-box">
       <div className="exp-staff-head">
-        <span className="exp-section-mini-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+        <span
+          className="exp-section-mini-label"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+        >
           <UserCheck size={14} />
           {label}
         </span>

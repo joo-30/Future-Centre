@@ -9,7 +9,8 @@ async function testRecord() {
     headless: true,
   });
 
-  const outDir = 'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/raw';
+  const outDir =
+    'E:/Project Work/videos media🔥❤️/Future Center/Future-Centre/video_production/raw';
   const context = await browser.newContext({
     recordVideo: {
       dir: outDir,

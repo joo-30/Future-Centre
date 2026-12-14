@@ -1,24 +1,23 @@
-import type { DeviceCourse, DevicePaymentMethod } from '@future/shared';
+import { isClinicAdminRole, type DevicePaymentMethod } from '@future/shared';
 import { Router } from 'express';
 import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error.js';
-import {
-  nextSequentialNumericRef,
-  normalizeLegacyNumericRefs,
-} from '../../lib/sequential-ref.js';
+import { nextSequentialNumericRef, normalizeLegacyNumericRefs } from '../../lib/sequential-ref.js';
 import { Clinic } from '../../models/clinic.model.js';
-import {
-  DeviceCourseModel,
-  type DeviceCourseRecord,
-} from '../../models/device-course.model.js';
+import { DeviceCourseModel, type DeviceCourseRecord } from '../../models/device-course.model.js';
 import {
   DevicePackageModel,
   ensureDefaultDevicePackages,
 } from '../../models/device-package.model.js';
 import { User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
+import {
+  coursesPublicWithFiles,
+  singleCoursePublicWithFile,
+} from '../../presenters/device-course.js';
+import { ensureUnifiedPatientFile } from '../../services/patients/patient-file.service.js';
 
 export const router = Router();
 
@@ -50,55 +49,15 @@ function recalculateCourseBalances(course: DeviceCourseRecord) {
         : 'unpaid';
 }
 
-function coursePublic(doc: DeviceCourseRecord): DeviceCourse {
-  return {
-    id: doc._id.toString(),
-    reference: doc.reference,
-    patientId: doc.patientId ? doc.patientId.toString() : null,
-    patientName: doc.patientName,
-    patientPhone: doc.patientPhone,
-    patientAge: typeof doc.patientAge === 'number' ? doc.patientAge : null,
-    packageId: doc.packageId,
-    packageTitle: doc.packageTitle,
-    deviceType: doc.deviceType,
-    basePrice: doc.basePrice,
-    discount: doc.discount,
-    finalPrice: doc.finalPrice,
-    paidAmount: doc.paidAmount,
-    remainingAmount: doc.remainingAmount,
-    totalSessions: doc.totalSessions,
-    completedSessions: doc.completedSessions,
-    status: doc.status,
-    paymentStatus: doc.paymentStatus,
-    startDate: doc.startDate,
-    expiryDate: doc.expiryDate || '',
-    notes: doc.notes || '',
-    recordedByName: doc.recordedByName || '',
-    payments: (doc.payments || []).map((p) => ({
-      id: p._id.toString(),
-      date: p.date,
-      time: p.time || '',
-      amount: p.amount,
-      sessionNumber: p.sessionNumber || 0,
-      method: p.method || 'cash',
-      notes: p.notes || '',
-      recordedByName: p.recordedByName || '',
-      createdAt: p.createdAt ? p.createdAt.toISOString() : undefined,
-    })),
-    sessionsLog: (doc.sessionsLog || []).map((s) => ({
-      id: s._id.toString(),
-      sessionNumber: s.sessionNumber,
-      date: s.date,
-      time: s.time || '',
-      targetArea: s.targetArea || '',
-      notes: s.notes || '',
-      paidAmount: s.paidAmount || 0,
-      recordedByName: s.recordedByName || '',
-      createdAt: s.createdAt ? s.createdAt.toISOString() : undefined,
-    })),
-    createdAt: (doc as unknown as { createdAt?: Date }).createdAt?.toISOString?.() || '',
-    updatedAt: (doc as unknown as { updatedAt?: Date }).updatedAt?.toISOString?.() || '',
-  };
+async function ensureCourseMetadata(course: mongoose.HydratedDocument<DeviceCourseRecord>) {
+  if (course.packageTitle?.trim()) return;
+  const pkg = course.packageId
+    ? await DevicePackageModel.findOne({ id: course.packageId }).lean()
+    : null;
+  course.packageTitle = pkg?.name || course.packageId || 'كورس جلسات تفتيت';
+  if (!course.deviceType?.trim() && pkg?.deviceType) {
+    course.deviceType = pkg.deviceType;
+  }
 }
 
 // -------------------------------------------------------------
@@ -208,7 +167,7 @@ router.get('/device-sessions/courses', async (req, res) => {
   const courses = await DeviceCourseModel.find(filter).sort({ createdAt: -1 }).limit(300).lean();
 
   res.json({
-    courses: courses.map(coursePublic),
+    courses: await coursesPublicWithFiles(courses),
   });
 });
 
@@ -225,13 +184,18 @@ router.post('/device-sessions/courses', async (req, res) => {
     discount: z.coerce.number().min(0).max(1000000).default(0),
     finalPrice: z.coerce.number().min(0).max(1000000).optional(),
     totalSessions: z.coerce.number().int().min(1).max(100).default(5),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default(() => DateTime.now().toISODate()!),
-    expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .default(() => DateTime.now().toISODate()!),
+    expiryDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .or(z.literal('')),
     notes: z.string().trim().max(2000).default(''),
     initialPayment: z.coerce.number().min(0).max(1000000).default(0),
-    paymentMethod: z
-      .enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other'])
-      .default('cash'),
+    paymentMethod: z.enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other']).default('cash'),
     recordedByName: z.string().trim().max(60).optional(),
   });
 
@@ -239,17 +203,13 @@ router.post('/device-sessions/courses', async (req, res) => {
   const cleanPhoneNum = cleanPhone(body.patientPhone);
   const staffName = body.recordedByName?.trim() || req.authUser?.name || 'إدارة العيادة';
 
-  // Link to existing user if patientId not provided
-  let patientUserId = body.patientId ? new mongoose.Types.ObjectId(body.patientId) : null;
-  if (!patientUserId) {
-    const existingUser = await User.findOne({
-      $or: [{ phone: cleanPhoneNum }, { phone: body.patientPhone.trim() }],
-      role: 'patient',
-    }).select('_id');
-    if (existingUser) {
-      patientUserId = existingUser._id;
-    }
-  }
+  // Ensure every device-sessions patient is linked to (or gets) a unified patient file number
+  const { patientId: patientUserId } = await ensureUnifiedPatientFile({
+    patientId: body.patientId ? new mongoose.Types.ObjectId(body.patientId) : null,
+    patientName: body.patientName.trim(),
+    patientPhone: cleanPhoneNum,
+    patientAge: typeof body.patientAge === 'number' ? body.patientAge : null,
+  });
 
   // Find package title if missing
   let title = body.packageTitle;
@@ -290,11 +250,7 @@ router.post('/device-sessions/courses', async (req, res) => {
 
   const remainingAmount = Math.max(0, computedFinalPrice - paidAmount);
   const paymentStatus =
-    remainingAmount === 0
-      ? 'paid_in_full'
-      : paidAmount > 0
-        ? 'partially_paid'
-        : 'unpaid';
+    remainingAmount === 0 ? 'paid_in_full' : paidAmount > 0 ? 'partially_paid' : 'unpaid';
 
   let ref = await generateEasyCourseRef();
   let createdCourse: mongoose.HydratedDocument<DeviceCourseRecord> | null = null;
@@ -329,10 +285,7 @@ router.post('/device-sessions/courses', async (req, res) => {
       createdCourse = candidate;
 
       if (patientUserId && typeof body.patientAge === 'number') {
-        await User.updateOne(
-          { _id: patientUserId, age: null },
-          { $set: { age: body.patientAge } },
-        );
+        await User.updateOne({ _id: patientUserId, age: null }, { $set: { age: body.patientAge } });
       }
       break;
     } catch (err: unknown) {
@@ -346,7 +299,7 @@ router.post('/device-sessions/courses', async (req, res) => {
   if (!createdCourse) throw new ApiError(500, 'CREATE_FAILED', 'تعذر إنشاء الكورس.');
 
   await audit(req.authUser?._id, 'device_course.create', String(createdCourse._id));
-  res.json({ ok: true, course: coursePublic(createdCourse.toObject()) });
+  res.json({ ok: true, course: await singleCoursePublicWithFile(createdCourse.toObject()) });
 });
 
 router.put('/device-sessions/courses/:id', async (req, res) => {
@@ -359,7 +312,10 @@ router.put('/device-sessions/courses/:id', async (req, res) => {
     finalPrice: z.coerce.number().min(0).max(1000000).optional(),
     totalSessions: z.coerce.number().int().min(1).max(100).optional(),
     status: z.enum(['active', 'completed', 'paused', 'cancelled']).optional(),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     expiryDate: z.string().optional(),
     notes: z.string().trim().max(2000).optional(),
   });
@@ -389,16 +345,21 @@ router.put('/device-sessions/courses/:id', async (req, res) => {
   if (body.notes !== undefined) course.notes = body.notes;
 
   recalculateCourseBalances(course);
+  await ensureCourseMetadata(course);
 
   if (course.completedSessions >= course.totalSessions && course.status === 'active') {
     course.status = 'completed';
-  } else if (course.completedSessions < course.totalSessions && course.status === 'completed' && !body.status) {
+  } else if (
+    course.completedSessions < course.totalSessions &&
+    course.status === 'completed' &&
+    !body.status
+  ) {
     course.status = 'active';
   }
 
   await course.save();
   await audit(req.authUser?._id, 'device_course.update', String(course._id));
-  res.json({ ok: true, course: coursePublic(course.toObject()) });
+  res.json({ ok: true, course: await singleCoursePublicWithFile(course.toObject()) });
 });
 
 router.delete('/device-sessions/courses/:id', async (req, res) => {
@@ -422,9 +383,7 @@ router.post('/device-sessions/courses/:id/attend', async (req, res) => {
     targetArea: z.string().trim().max(120).optional().default(''),
     notes: z.string().trim().max(1000).default(''),
     paidAmount: z.coerce.number().min(0).max(1000000).default(0),
-    paymentMethod: z
-      .enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other'])
-      .default('cash'),
+    paymentMethod: z.enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other']).default('cash'),
     recordedByName: z.string().trim().max(60).optional(),
   });
 
@@ -492,6 +451,7 @@ router.post('/device-sessions/courses/:id/attend', async (req, res) => {
   }
 
   recalculateCourseBalances(course);
+  await ensureCourseMetadata(course);
 
   if (course.completedSessions >= course.totalSessions) {
     course.status = 'completed';
@@ -499,7 +459,7 @@ router.post('/device-sessions/courses/:id/attend', async (req, res) => {
 
   await course.save();
   await audit(req.authUser?._id, 'device_course.attend', String(course._id));
-  res.json({ ok: true, course: coursePublic(course.toObject()) });
+  res.json({ ok: true, course: await singleCoursePublicWithFile(course.toObject()) });
 });
 
 router.delete('/device-sessions/courses/:id/sessions/:sessionId', async (req, res) => {
@@ -520,9 +480,14 @@ router.delete('/device-sessions/courses/:id/sessions/:sessionId', async (req, re
     course.status = 'active';
   }
 
+  await ensureCourseMetadata(course);
   await course.save();
-  await audit(req.authUser?._id, 'device_course.session_delete', `${course._id}:${req.params.sessionId}`);
-  res.json({ ok: true, course: coursePublic(course.toObject()) });
+  await audit(
+    req.authUser?._id,
+    'device_course.session_delete',
+    `${course._id}:${req.params.sessionId}`,
+  );
+  res.json({ ok: true, course: await singleCoursePublicWithFile(course.toObject()) });
 });
 
 // -------------------------------------------------------------
@@ -537,9 +502,7 @@ router.post('/device-sessions/courses/:id/payments', async (req, res) => {
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .default(() => DateTime.now().setZone('Africa/Cairo').toISODate()!),
     time: z.string().default(() => DateTime.now().setZone('Africa/Cairo').toFormat('HH:mm')),
-    method: z
-      .enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other'])
-      .default('cash'),
+    method: z.enum(['cash', 'vodafone_cash', 'card', 'instapay', 'other']).default('cash'),
     notes: z.string().trim().max(500).default(''),
     recordedByName: z.string().trim().max(60).optional(),
   });
@@ -571,10 +534,11 @@ router.post('/device-sessions/courses/:id/payments', async (req, res) => {
   });
 
   recalculateCourseBalances(course);
+  await ensureCourseMetadata(course);
 
   await course.save();
   await audit(req.authUser?._id, 'device_course.payment', String(course._id));
-  res.json({ ok: true, course: coursePublic(course.toObject()) });
+  res.json({ ok: true, course: await singleCoursePublicWithFile(course.toObject()) });
 });
 
 router.delete('/device-sessions/courses/:id/payments/:paymentId', async (req, res) => {
@@ -586,10 +550,15 @@ router.delete('/device-sessions/courses/:id/payments/:paymentId', async (req, re
 
   course.payments.splice(idx, 1);
   recalculateCourseBalances(course);
+  await ensureCourseMetadata(course);
 
   await course.save();
-  await audit(req.authUser?._id, 'device_course.payment_delete', `${course._id}:${req.params.paymentId}`);
-  res.json({ ok: true, course: coursePublic(course.toObject()) });
+  await audit(
+    req.authUser?._id,
+    'device_course.payment_delete',
+    `${course._id}:${req.params.paymentId}`,
+  );
+  res.json({ ok: true, course: await singleCoursePublicWithFile(course.toObject()) });
 });
 
 // -------------------------------------------------------------
@@ -603,8 +572,23 @@ router.get('/device-sessions/analytics', async (req, res) => {
   const todayISO = todayDT.toISODate()!;
 
   const rangeRaw = req.query.range;
-  const rangeType: 'today' | 'week' | 'month' | 'all' =
-    rangeRaw === 'today' || rangeRaw === 'week' || rangeRaw === 'month' || rangeRaw === 'all'
+  const isClinicAdmin = isClinicAdminRole(req.authUser?.role);
+  if (
+    isClinicAdmin &&
+    typeof rangeRaw === 'string' &&
+    rangeRaw !== '' &&
+    rangeRaw !== 'today'
+  ) {
+    throw new ApiError(
+      403,
+      'FORBIDDEN_DEVICE_ANALYTICS_RANGE',
+      'إيرادات وإحصائيات التفتيت الأسبوعية والشهرية مخصصة للدكتورة فقط.',
+    );
+  }
+
+  const rangeType: 'today' | 'week' | 'month' | 'all' = isClinicAdmin
+    ? 'today'
+    : rangeRaw === 'today' || rangeRaw === 'week' || rangeRaw === 'month' || rangeRaw === 'all'
       ? rangeRaw
       : 'month';
 

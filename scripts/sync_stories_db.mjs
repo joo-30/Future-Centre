@@ -12,7 +12,8 @@ async function syncCategoriesAndGallery() {
   const col = db.collection('stories');
 
   // Copy Safia with doctor photo
-  const safiaDoctorSrc = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314883918_d024ff79.jpg';
+  const safiaDoctorSrc =
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/.user_uploaded/media_1794314883918_d024ff79.jpg';
   const dstPub = path.resolve('client/public/stories/safia_with_dr.jpg');
   const dstDist = path.resolve('client/dist/stories/safia_with_dr.jpg');
   if (fs.existsSync(safiaDoctorSrc)) {
@@ -31,9 +32,9 @@ async function syncCategoriesAndGallery() {
     {
       $set: {
         category: 'إنقاص وزن',
-        additionalImages: ['/stories/safia_with_dr.jpg']
-      }
-    }
+        additionalImages: ['/stories/safia_with_dr.jpg'],
+      },
+    },
   );
   await col.updateOne({ name: { $regex: 'نهى' } }, { $set: { category: 'إنقاص وزن' } });
   await col.updateOne({ name: { $regex: 'إيمان' } }, { $set: { category: 'تغذية' } });

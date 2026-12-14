@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dateSchema, timeSchema } from './dates.js';
 import { phoneSchema } from './phone.js';
+import type { DailyZakatStatus, ExpenseCategory } from './portal.js';
 
 export const bookingSchema = z
   .object({
@@ -58,6 +59,8 @@ export interface Availability {
     turnNumber?: number;
     /** Turn-based scheduling: when this turn ends (start of the next one). */
     endTime?: string;
+    /** True for extra overflow turns offered only to the dashboard after the daily cap is reached. */
+    isExtraTurn?: boolean;
   }[];
   closed: boolean;
   message: string;
@@ -104,6 +107,8 @@ export interface AppointmentPublic {
   turnNumber?: number | null;
   /** Turn-based scheduling: 2 for a long visit holding two consecutive turns. */
   turnSpan?: number;
+  /** True when added from the dashboard as an unscheduled flex-queue turn (no fixed clock time). */
+  isQueueOnly?: boolean;
   status: AppointmentStatus;
   firstName: string;
   phoneMasked: string;
@@ -215,6 +220,7 @@ export interface DoctorPauseEntry {
 export interface DoctorShiftPublic {
   date: string;
   doctorName?: string;
+  dayOpenedAt?: string | null;
   startedAt?: string | null;
   endedAt?: string | null;
   isPaused: boolean;
@@ -377,6 +383,9 @@ export interface EndOfDayReport {
     subscriptionsCollectedRevenue: number;
     outstandingUncollectedAmount: number;
     refundedAmount: number;
+    dailyDrawerExpenses?: number;
+    monthlyBudgetExpenses?: number;
+    netDailyDrawerRevenue?: number;
 
     newPatientsCount: number;
     returningPatientsCount: number;
@@ -396,6 +405,7 @@ export interface EndOfDayReport {
 
   appointmentsList: Array<{
     reference: string;
+    fileNumber?: number | null;
     patientName: string;
     phone: string;
     channel: ConsultationChannel;
@@ -418,6 +428,148 @@ export interface EndOfDayReport {
     serviceTitle: string;
     status: string;
   }>;
+
+  expensesList?: Array<{
+    id: string;
+    title: string;
+    category: string;
+    fundingSource: 'daily_drawer' | 'monthly_budget';
+    amount: number;
+    createdByName?: string;
+  }>;
+
+  zakat?: DailyZakatStatus;
 }
 
+export type MonthlyReportStatus = 'draft' | 'final';
 
+export interface MonthlyReport {
+  month: string; // YYYY-MM
+  monthLabel: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  generatedAt: string; // ISO
+  status: MonthlyReportStatus;
+  finalizedAt?: string | null;
+  finalizedByName?: string;
+  clinicName: string;
+  doctorName: string;
+  summaryNotes?: string;
+
+  metrics: {
+    grossRevenue: number;
+    clinicAppointmentsRevenue: number;
+    deviceSessionsCollectedRevenue: number;
+    subscriptionsCollectedRevenue: number;
+
+    totalExpenses: number;
+    dailyDrawerExpenses: number;
+    monthlyBudgetExpenses: number;
+    refundedAmount: number;
+    zakatExpectedAmount: number;
+    zakatRecordedAmount: number;
+    zakatRemainingAmount: number;
+
+    netClinicIncome: number;
+    profitMarginPercent: number;
+    outstandingAppointmentsAmount: number;
+    outstandingDeviceDebtAmount: number;
+
+    totalBookings: number;
+    completedTotal: number;
+    clinicVisitsCompleted: number;
+    onlineConsultationsCompleted: number;
+    noShowCount: number;
+    cancelledCount: number;
+    unresolvedCount: number;
+
+    uniquePatientsCount: number;
+    newPatientsCount: number;
+    returningPatientsCount: number;
+    subscriptionsStartedCount: number;
+    deviceCoursesStartedCount: number;
+    deviceSessionsAttendedCount: number;
+
+    workingDaysCount: number;
+    averageWaitMinutes: number;
+    averageConsultationDurationMinutes: number;
+    totalDoctorShiftActiveMinutes: number;
+    totalDoctorShiftPausedMinutes: number;
+  };
+
+  previousMonth: {
+    month: string;
+    monthLabel: string;
+    grossRevenue: number;
+    totalExpenses: number;
+    netClinicIncome: number;
+    completedTotal: number;
+    uniquePatientsCount: number;
+    revenueDeltaPercent: number | null;
+    netIncomeDeltaPercent: number | null;
+    patientsDeltaPercent: number | null;
+  };
+
+  servicesBreakdown: Array<{
+    serviceId: string;
+    title: string;
+    bookingsCount: number;
+    completedCount: number;
+    revenue: number;
+    sharePercent: number;
+  }>;
+
+  subscriptionsBreakdown: Array<{
+    programId: string;
+    title: string;
+    count: number;
+    revenue: number;
+  }>;
+
+  devicePackagesBreakdown: Array<{
+    packageId: string;
+    title: string;
+    coursesCount: number;
+    sessionsAttended: number;
+    collectedRevenue: number;
+  }>;
+
+  paymentMethodsBreakdown: Array<{
+    method: 'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other';
+    count: number;
+    amount: number;
+  }>;
+
+  expensesByCategory: Array<{
+    category: ExpenseCategory;
+    amount: number;
+    count: number;
+    drawerAmount: number;
+    budgetAmount: number;
+  }>;
+
+  monthlyBudgetItems: Array<{
+    id: string;
+    date: string;
+    title: string;
+    category: ExpenseCategory;
+    billingMonth?: string;
+    amount: number;
+    createdByName?: string;
+  }>;
+
+  dailyBreakdown: Array<{
+    date: string;
+    completedCount: number;
+    clinicCount: number;
+    onlineCount: number;
+    appointmentsRevenue: number;
+    deviceRevenue: number;
+    subscriptionsRevenue: number;
+    grossRevenue: number;
+    drawerExpenses: number;
+    budgetExpenses: number;
+    netRevenue: number;
+    reportStatus: 'final' | 'draft' | 'none';
+  }>;
+}

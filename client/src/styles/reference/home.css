@@ -177,8 +177,15 @@
 }
 
 @keyframes pulse-dot {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.6; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.6;
+  }
 }
 
 .hbp-title {
@@ -2079,7 +2086,9 @@
   min-width: 0;
   box-sizing: border-box;
   box-shadow: 0 2px 10px rgba(7, 63, 51, 0.03);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .doc-stat-card:hover {
@@ -2571,7 +2580,6 @@
   }
 }
 
-
 /* PFP Preview Highlights & Interactive Toggle */
 .pfp-preview-highlights {
   display: flex;
@@ -2646,9 +2654,6 @@
   }
 }
 
-
-
-
 /* ==========================================================================
    HERO DOCTOR SHOWCASE (UI/UX Pro Max Edition - Zero Collisions)
    ========================================================================== */
@@ -2664,7 +2669,12 @@
 .hds-glow-layer {
   position: absolute;
   inset: -12px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.26) 0%, rgba(16, 185, 129, 0.08) 50%, transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.26) 0%,
+    rgba(16, 185, 129, 0.08) 50%,
+    transparent 72%
+  );
   filter: blur(36px);
   z-index: 1;
   pointer-events: none;
@@ -2685,7 +2695,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease;
 }
 
 .hds-card:hover {
@@ -2765,10 +2777,12 @@
 .hds-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg,
+  background: linear-gradient(
+    180deg,
     rgba(255, 255, 255, 0) 42%,
     rgba(255, 255, 255, 0.88) 68%,
-    #ffffff 94%);
+    #ffffff 94%
+  );
   z-index: 3;
   pointer-events: none;
 }
@@ -2882,7 +2896,8 @@
   .hds-top-bar {
     padding: 12px 14px 0;
   }
-  .hds-badge-verified, .hds-badge-pulse {
+  .hds-badge-verified,
+  .hds-badge-pulse {
     font-size: 10.5px;
     padding: 4px 9px;
   }
@@ -2904,18 +2919,27 @@
   }
 }
 
-
 /* ==========================================================================
    HERO FLOATING GLASS CHIPS & REFINEMENTS (Luxury Medical Edition)
    ========================================================================== */
 @keyframes hdsFloatSlow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 @keyframes hdsFloatDelayed {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
 .hds-float-badge {
@@ -3067,7 +3091,6 @@
   }
 }
 
-
 .btn-hero-secondary {
   display: inline-flex !important;
   align-items: center !important;
@@ -3093,4 +3116,3 @@
   color: #ffffff !important;
   border-color: #14442a !important;
 }
-

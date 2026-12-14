@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import path from 'path';
 
 const chromeSystem = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ARTIFACT_DIR = 'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
+const ARTIFACT_DIR =
+  'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b';
 
 async function main() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
@@ -33,11 +34,17 @@ async function main() {
   await page.waitForTimeout(500);
 
   // Capture Hero section
-  await page.screenshot({ path: path.join(ARTIFACT_DIR, 'home_hero_audit.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
+  await page.screenshot({
+    path: path.join(ARTIFACT_DIR, 'home_hero_audit.png'),
+    clip: { x: 0, y: 0, width: 1440, height: 900 },
+  });
   console.log('Saved home_hero_audit.png');
 
   // Capture Full Page
-  await page.screenshot({ path: path.join(ARTIFACT_DIR, 'home_full_page_audit.png'), fullPage: true });
+  await page.screenshot({
+    path: path.join(ARTIFACT_DIR, 'home_full_page_audit.png'),
+    fullPage: true,
+  });
   console.log('Saved home_full_page_audit.png');
 
   // Mobile 390
@@ -45,11 +52,14 @@ async function main() {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
   });
   await mobilePage.goto('http://127.0.0.1:5176/', { waitUntil: 'networkidle' });
   await mobilePage.waitForTimeout(800);
-  await mobilePage.screenshot({ path: path.join(ARTIFACT_DIR, 'home_mobile_hero_audit.png'), clip: { x: 0, y: 0, width: 390, height: 844 } });
+  await mobilePage.screenshot({
+    path: path.join(ARTIFACT_DIR, 'home_mobile_hero_audit.png'),
+    clip: { x: 0, y: 0, width: 390, height: 844 },
+  });
   console.log('Saved home_mobile_hero_audit.png');
 
   await browser.close();

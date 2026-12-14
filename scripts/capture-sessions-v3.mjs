@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function main() {
   const browser = await chromium.launch({
@@ -40,7 +41,10 @@ async function main() {
     await historyBtns.first().click();
     await page.waitForTimeout(1000);
 
-    const historyModalSessionsPath = path.join(ARTIFACT_DIR, 'course_history_modal_sessions_v3.png');
+    const historyModalSessionsPath = path.join(
+      ARTIFACT_DIR,
+      'course_history_modal_sessions_v3.png',
+    );
     await page.screenshot({ path: historyModalSessionsPath });
     console.log('Saved history modal sessions:', historyModalSessionsPath);
 
@@ -50,7 +54,10 @@ async function main() {
     if ((await paymentsTab.count()) > 0) {
       await paymentsTab.click();
       await page.waitForTimeout(600);
-      const historyModalPaymentsPath = path.join(ARTIFACT_DIR, 'course_history_modal_payments_v3.png');
+      const historyModalPaymentsPath = path.join(
+        ARTIFACT_DIR,
+        'course_history_modal_payments_v3.png',
+      );
       await page.screenshot({ path: historyModalPaymentsPath });
       console.log('Saved history modal payments:', historyModalPaymentsPath);
     }

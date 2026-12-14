@@ -5,7 +5,7 @@ const artifactDir = 'C:/Users/makah/.gemini/antigravity/brain/c5420236-75f6-4eb0
 
 async function capture() {
   const browser = await chromium.launch({ executablePath: chromeSystem, headless: true });
-  
+
   // 1. Desktop (1440px)
   const pageDesk = await browser.newPage();
   await pageDesk.setViewportSize({ width: 1440, height: 900 });
@@ -14,7 +14,8 @@ async function capture() {
 
   // Pillars & Hero
   const heroIndex = await pageDesk.$('.clinic-intro');
-  if (heroIndex) await heroIndex.screenshot({ path: `${artifactDir}/spacious_pillars_live_1440.png` });
+  if (heroIndex)
+    await heroIndex.screenshot({ path: `${artifactDir}/spacious_pillars_live_1440.png` });
 
   // Doctor section
   const doctor = await pageDesk.$('.clinic-doctor-profile');
@@ -27,7 +28,8 @@ async function capture() {
   await pageMob.waitForTimeout(1000);
 
   const heroIndexMob = await pageMob.$('.clinic-intro-index');
-  if (heroIndexMob) await heroIndexMob.screenshot({ path: `${artifactDir}/spacious_pillars_live_390.png` });
+  if (heroIndexMob)
+    await heroIndexMob.screenshot({ path: `${artifactDir}/spacious_pillars_live_390.png` });
 
   const doctorMob = await pageMob.$('.clinic-doctor-profile');
   if (doctorMob) await doctorMob.screenshot({ path: `${artifactDir}/master_doctor_live_390.png` });

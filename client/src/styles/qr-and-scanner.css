@@ -267,7 +267,9 @@
   background: #ffffff;
   border: 1.5px solid #d4e3cb;
   border-radius: 16px;
-  box-shadow: 0 14px 40px rgba(18, 52, 31, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 14px 40px rgba(18, 52, 31, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.04);
   z-index: 120;
   overflow: hidden;
   animation: pssMenuIn 0.16s ease-out;
@@ -530,7 +532,9 @@
   border: 1.5px solid #d5e5cf;
   border-radius: 20px;
   padding: 14px 14px 12px;
-  box-shadow: 0 8px 24px rgba(18, 52, 31, 0.08), 0 2px 6px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 8px 24px rgba(18, 52, 31, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.02);
   direction: rtl;
   text-align: center;
   position: relative;
@@ -596,7 +600,6 @@
   font-weight: 700;
   color: #5d7c67;
 }
-
 
 /* Reassuring Pending Booking Receipt Hero */
 .bqp-pending-hero {
@@ -949,7 +952,9 @@
 }
 
 @keyframes btnSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .bqp-btn-print {
@@ -1043,8 +1048,6 @@
   .bqp-qr-image {
     max-width: 108px;
   }
-
-
 }
 
 @media (max-width: 360px) {
@@ -1099,8 +1102,12 @@
 }
 
 @keyframes qrScrimIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .admin-qr-modal-dialog {
@@ -1111,7 +1118,9 @@
   background: #ffffff;
   border: 1.5px solid #d5e5cf;
   border-radius: 24px;
-  box-shadow: 0 24px 64px rgba(9, 27, 16, 0.32), 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 24px 64px rgba(9, 27, 16, 0.32),
+    0 4px 12px rgba(0, 0, 0, 0.08);
   overflow: hidden;
   animation: qrModalZoom 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1330,7 +1339,9 @@
   right: 6px;
   height: 3px;
   background: linear-gradient(90deg, transparent, #22c55e, #86efac, #22c55e, transparent);
-  box-shadow: 0 0 12px #22c55e, 0 0 24px rgba(34, 197, 94, 0.8);
+  box-shadow:
+    0 0 12px #22c55e,
+    0 0 24px rgba(34, 197, 94, 0.8);
   border-radius: 2px;
   animation: laserScan 2s ease-in-out infinite alternate;
 }
@@ -1488,8 +1499,14 @@
 }
 
 @keyframes qrSuccessPop {
-  0% { transform: scale(0.9); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .success-icon-pulse {
@@ -1498,8 +1515,13 @@
 }
 
 @keyframes pulseGreen {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
 }
 
 .qr-scan-success-pane h4 {
@@ -1565,7 +1587,6 @@ select.input:hover:not(:disabled) {
   border-color: #215e35 !important;
   background-color: #fafdf9 !important;
 }
-
 
 /* --------------------------------------------------------------------------
    5. Admin Topbar QR Scan Button
@@ -2838,9 +2859,15 @@ select.input:hover:not(:disabled) {
   color: #728c71;
 }
 
-.cap-stat-val.text-forest { color: #153c25; }
-.cap-stat-val.text-emerald { color: #1e7e45; }
-.cap-stat-val.text-gold { color: #b45309; }
+.cap-stat-val.text-forest {
+  color: #153c25;
+}
+.cap-stat-val.text-emerald {
+  color: #1e7e45;
+}
+.cap-stat-val.text-gold {
+  color: #b45309;
+}
 
 .capacity-progress-track {
   height: 10px;
@@ -2855,9 +2882,15 @@ select.input:hover:not(:disabled) {
   transition: width 0.4s ease;
 }
 
-.capacity-progress-fill.is-normal { background: linear-gradient(90deg, #2e7d32, #43a047); }
-.capacity-progress-fill.is-warning { background: linear-gradient(90deg, #f59e0b, #d97706); }
-.capacity-progress-fill.is-danger { background: linear-gradient(90deg, #ef4444, #dc2626); }
+.capacity-progress-fill.is-normal {
+  background: linear-gradient(90deg, #2e7d32, #43a047);
+}
+.capacity-progress-fill.is-warning {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+.capacity-progress-fill.is-danger {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
 
 /* Form Layout */
 .capacity-form-grid {
@@ -2930,7 +2963,7 @@ select.input:hover:not(:disabled) {
 }
 
 .capacity-switch-slider::before {
-  content: "";
+  content: '';
   position: absolute;
   height: 20px;
   width: 20px;
@@ -2939,7 +2972,7 @@ select.input:hover:not(:disabled) {
   background-color: white;
   border-radius: 50%;
   transition: transform 0.25s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 .capacity-switch-input:checked + .capacity-switch-slider {
@@ -3580,7 +3613,10 @@ select.input:hover:not(:disabled) {
   background: #fbfdf9;
   border: 2px solid #e5ede0;
   border-radius: 12px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
   cursor: pointer;
   user-select: none;
   box-sizing: border-box;
@@ -3814,9 +3850,15 @@ select.input:hover:not(:disabled) {
   border-radius: 6px;
 }
 
-.bg-emerald { background: #22c55e; }
-.bg-warning { background: #f59e0b; }
-.bg-danger { background: #ef4444; }
+.bg-emerald {
+  background: #22c55e;
+}
+.bg-warning {
+  background: #f59e0b;
+}
+.bg-danger {
+  background: #ef4444;
+}
 
 /* Mobile responsiveness */
 @media (max-width: 992px) {
@@ -4511,7 +4553,9 @@ select.input:hover:not(:disabled) {
   border: 1.5px solid #d4e3cf;
   border-radius: 18px;
   padding: 16px;
-  box-shadow: 0 16px 40px rgba(20, 56, 32, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 16px 40px rgba(20, 56, 32, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.06);
   animation: datepickerSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   direction: rtl;
   box-sizing: border-box;
@@ -5225,9 +5269,15 @@ select.input:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
-.bg-forest-light { background: #e8f5e9; }
-.bg-blue-light { background: #e0f2fe; }
-.text-blue { color: #0284c7; }
+.bg-forest-light {
+  background: #e8f5e9;
+}
+.bg-blue-light {
+  background: #e0f2fe;
+}
+.text-blue {
+  color: #0284c7;
+}
 
 .kpi-val {
   font-size: 22px;
@@ -5439,8 +5489,12 @@ select.input:hover:not(:disabled) {
 }
 
 @keyframes fadeInCrosshair {
-  from { opacity: 0; }
-  to { opacity: 0.65; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.65;
+  }
 }
 
 /* Node Rings and Markers */
@@ -5508,7 +5562,9 @@ select.input:hover:not(:disabled) {
   font-weight: 700;
   fill: #4c6f4b;
   font-family: inherit;
-  transition: fill 0.15s ease, font-weight 0.15s ease;
+  transition:
+    fill 0.15s ease,
+    font-weight 0.15s ease;
 }
 
 .curve-day-lbl.is-active-day {
@@ -5663,11 +5719,15 @@ select.input:hover:not(:disabled) {
   border-color: #2e7d32 !important;
 }
 
-.ic-dot.is-light { background: #22c55e; }
-.ic-dot.is-busy { background: #f59e0b; }
-.ic-dot.is-full { background: #ef4444; }
-
-
+.ic-dot.is-light {
+  background: #22c55e;
+}
+.ic-dot.is-busy {
+  background: #f59e0b;
+}
+.ic-dot.is-full {
+  background: #ef4444;
+}
 
 /* ==========================================================================
    UI/UX PRO MAX: STREAMLINED CAPACITY BAR, NOTIFICATIONS & BMI CONTROLS
@@ -5900,8 +5960,15 @@ select.input:hover:not(:disabled) {
 }
 
 @keyframes nlabPing {
-  0% { transform: scale(0.95); opacity: 0.8; }
-  70%, 100% { transform: scale(1.25); opacity: 0; }
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
 }
 
 .nlab-header-row {
@@ -6078,8 +6145,13 @@ select.input:hover:not(:disabled) {
 }
 
 @keyframes pulseTabBadge {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 .tab-count-pill {
@@ -6370,7 +6442,6 @@ select.input:hover:not(:disabled) {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-
 
 /* InBody, Patients & Prescription Search Engine Styles */
 .inbody-records-list {
@@ -6669,7 +6740,6 @@ input.search-pill-input:focus,
   line-height: 1.6 !important;
 }
 
-
 /* ========================================================
    DATEPICKER OVERFLOW & POPUP ELEVATION FIX (DESKTOP)
    ======================================================== */
@@ -6717,7 +6787,9 @@ input.search-pill-input:focus,
     top: auto !important;
     bottom: calc(100% + 8px) !important;
     transform: none !important;
-    box-shadow: 0 -16px 45px -6px rgba(20, 45, 25, 0.22), 0 0 0 1px rgba(35, 60, 40, 0.06) !important;
+    box-shadow:
+      0 -16px 45px -6px rgba(20, 45, 25, 0.22),
+      0 0 0 1px rgba(35, 60, 40, 0.06) !important;
   }
 
   .custom-datepicker-popup:not(.is-portal-popup).align-left,
@@ -6763,7 +6835,9 @@ input.search-pill-input:focus,
     border-radius: 20px !important;
     background: #ffffff !important;
     border: 1.5px solid #d4e3cf !important;
-    box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+    box-shadow:
+      0 25px 60px -10px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.2) !important;
     z-index: 999999 !important;
     direction: rtl !important;
     display: block !important;
@@ -6844,7 +6918,9 @@ input.search-pill-input:focus,
    ========================================================================== */
 .bqp-clickable-zoom {
   cursor: zoom-in;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s ease;
   position: relative;
 }
 
@@ -6855,7 +6931,9 @@ input.search-pill-input:focus,
 
 .bqp-clickable-code {
   cursor: pointer;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
   user-select: none;
 }
 
@@ -6880,8 +6958,12 @@ input.search-pill-input:focus,
 }
 
 @keyframes bqpFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes bqpScaleUp {
@@ -6903,7 +6985,9 @@ input.search-pill-input:focus,
   width: 100%;
   max-width: 420px;
   padding: 30px 26px 26px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), 0 10px 20px rgba(19, 61, 35, 0.15);
+  box-shadow:
+    0 25px 60px rgba(0, 0, 0, 0.35),
+    0 10px 20px rgba(19, 61, 35, 0.15);
   animation: bqpScaleUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: center;
   box-sizing: border-box;
@@ -7112,7 +7196,6 @@ input.search-pill-input:focus,
   }
 }
 
-
 /* ==========================================================================
    BMI & PatientSearchSelect Mobile Responsiveness & Touch Enhancements
    ========================================================================== */
@@ -7231,7 +7314,6 @@ input.search-pill-input:focus,
   }
 }
 
-
 /* Universal Centered Modal DatePicker on Mobile (< 768px or .is-mobile-dialog) */
 .custom-datepicker-popup.is-mobile-dialog,
 @media (max-width: 768px) {
@@ -7256,7 +7338,6 @@ input.search-pill-input:focus,
     box-sizing: border-box !important;
   }
 }
-
 
 /* BMI Prescription CTA Button - Zero Text Overflow */
 .bmi-create-rx-btn {

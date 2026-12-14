@@ -30,16 +30,13 @@ const PAYMENT_METHODS: {
   { id: 'card', label: 'فيزا / بطاقة', icon: <CreditCard size={16} color="#2563eb" /> },
 ];
 
-export function DevicePaymentModal({
-  open,
-  onClose,
-  onSaved,
-  course,
-}: DevicePaymentModalProps) {
+export function DevicePaymentModal({ open, onClose, onSaved, course }: DevicePaymentModalProps) {
   const { user } = useAuth();
   const [amountStr, setAmountStr] = useState<string>('');
   const [date, setDate] = useState(today());
-  const [method, setMethod] = useState<'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'>('cash');
+  const [method, setMethod] = useState<'cash' | 'vodafone_cash' | 'card' | 'instapay' | 'other'>(
+    'cash',
+  );
   const [notes, setNotes] = useState('');
   const [recordedByName, setRecordedByName] = useState(() => getInitialStaffName(user?.name || ''));
   const [busy, setBusy] = useState(false);
@@ -103,11 +100,7 @@ export function DevicePaymentModal({
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={`تحصيل دفعة مالية للمريض: ${course.patientName}`}
-    >
+    <Modal open={open} onClose={onClose} title={`تحصيل دفعة مالية للمريض: ${course.patientName}`}>
       <form onSubmit={handleSubmit} className="ds-modal-form">
         {error && (
           <div
@@ -137,9 +130,12 @@ export function DevicePaymentModal({
           }}
         >
           <div>
-            <div style={{ fontWeight: 850, color: '#0f172a', fontSize: '0.98rem' }}>{course.packageTitle}</div>
+            <div style={{ fontWeight: 850, color: '#0f172a', fontSize: '0.98rem' }}>
+              {course.packageTitle}
+            </div>
             <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '0.2rem' }}>
-              المدفوع سابقاً: {formatPrice(course.paidAmount)} من إجمالي {formatPrice(course.finalPrice)}
+              المدفوع سابقاً: {formatPrice(course.paidAmount)} من إجمالي{' '}
+              {formatPrice(course.finalPrice)}
             </div>
           </div>
           <div style={{ textAlign: 'left' }}>
@@ -249,20 +245,13 @@ export function DevicePaymentModal({
         </div>
 
         <div className="ds-modal-actions-sticky">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ds-btn-outline"
-            disabled={busy}
-          >
+          <button type="button" onClick={onClose} className="ds-btn-outline" disabled={busy}>
             إلغاء
           </button>
-          <button
-            type="submit"
-            className="ds-btn-main"
-            disabled={busy}
-          >
-            {busy ? 'جاري التسجيل...' : `تأكيد استلام ${parsedAmount > 0 ? formatPrice(parsedAmount) : ''}`}
+          <button type="submit" className="ds-btn-main" disabled={busy}>
+            {busy
+              ? 'جاري التسجيل...'
+              : `تأكيد استلام ${parsedAmount > 0 ? formatPrice(parsedAmount) : ''}`}
           </button>
         </div>
       </form>

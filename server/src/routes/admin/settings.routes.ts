@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { phoneSchema } from '@future/shared';
+import { isClinicAdminRole, phoneSchema } from '@future/shared';
 import { z } from 'zod';
 import { Audit } from '../../models/audit.model.js';
 import { Clinic } from '../../models/clinic.model.js';
@@ -17,6 +17,8 @@ router.get('/settings', async (_req, res) => {
     address: c?.address,
     city: c?.city,
     demoPrices: c?.demoPrices,
+    zakatEnabled: c?.zakatEnabled ?? true,
+    zakatPerCase: typeof c?.zakatPerCase === 'number' ? c.zakatPerCase : 5,
   });
 });
 
@@ -30,6 +32,8 @@ router.put('/settings', async (req, res) => {
       address: z.string().trim().min(5).max(300),
       city: z.string().max(100),
       demoPrices: z.boolean(),
+      zakatEnabled: z.boolean().optional(),
+      zakatPerCase: z.coerce.number().min(0).max(1000).optional(),
     })
     .strict()
     .parse(req.body);
@@ -65,6 +69,9 @@ router.put('/staff-names', async (req, res) => {
   res.json({ ok: true, staffNames: unique });
 });
 
-router.get('/audit', async (_req, res) =>
-  res.json({ events: await Audit.find({}).sort({ at: -1 }).limit(100).lean() }),
-);
+router.get('/audit', async (req, res) => {
+  const filter = isClinicAdminRole(req.authUser?.role)
+    ? { action: { $nin: ['expense.create', 'expense.update', 'expense.delete', 'monthly_report.finalize', 'daily_report.finalize'] } }
+    : {};
+  res.json({ events: await Audit.find(filter).sort({ at: -1 }).limit(100).lean() });
+});

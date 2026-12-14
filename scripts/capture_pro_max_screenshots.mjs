@@ -10,7 +10,9 @@ async function captureProMaxScreenshots() {
   // Step 1: Login
   console.log('Logging into admin...');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5176/login?next=%2Fadmin%2Fstories', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:5176/login?next=%2Fadmin%2Fstories', {
+    waitUntil: 'networkidle',
+  });
   await page.click('button.role-admin');
   await page.waitForTimeout(300);
   await page.click('.auth-submit-btn');

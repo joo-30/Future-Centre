@@ -26,7 +26,8 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { gsap, isReducedMotion, useGSAP } from '../../lib/motion';
 import { Link, useLocation } from 'react-router-dom';
-import { Button, ButtonLink, Loading, Modal, WhatsAppLink } from '../../components/ui';
+import { TrackingSkeleton } from '../../components/Skeleton';
+import { Button, ButtonLink, Modal, WhatsAppLink } from '../../components/ui';
 import { BookingQrPass } from '../../components/appointments/BookingQrPass';
 import { WhatsAppIcon } from '../../components/icons/WhatsAppIcon';
 import { useCatalog } from '../../hooks/useCatalog';
@@ -64,7 +65,11 @@ export function Tracking() {
       serviceTitle?: string;
     } | null;
     if (st?.bookingSuccess) {
-      const idLabel = st.reference ? `#${st.reference}` : (st.trackingToken ? `#${st.trackingToken.slice(0, 8)}` : '');
+      const idLabel = st.reference
+        ? `#${st.reference}`
+        : st.trackingToken
+          ? `#${st.trackingToken.slice(0, 8)}`
+          : '';
       return {
         type: 'warning',
         message: 'تم استلام طلبك — يرجى انتظار تأكيد الحجز ⏳',
@@ -184,7 +189,9 @@ export function Tracking() {
     try {
       const textToCopy = cleanToken ? window.location.href : `#${a?.reference || ''}`;
       await navigator.clipboard.writeText(textToCopy);
-      setCopyMessage(cleanToken ? 'تم نسخ رابط المتابعة الخاص بكِ بنجاح.' : 'تم نسخ رقم الحجز بنجاح.');
+      setCopyMessage(
+        cleanToken ? 'تم نسخ رابط المتابعة الخاص بكِ بنجاح.' : 'تم نسخ رقم الحجز بنجاح.',
+      );
     } catch {
       setCopyMessage('تعذر النسخ التلقائي. يمكنك نسخ رقم الحجز يدوياً.');
     }
@@ -194,29 +201,25 @@ export function Tracking() {
     () => {
       if (!a || !trackingRef.current || isReducedMotion()) return;
       const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
-      tl.fromTo(
-        '.tracking-banner',
-        { opacity: 0, y: -10 },
-        { opacity: 1, y: 0, duration: 0.55 }
-      )
+      tl.fromTo('.tracking-banner', { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.55 })
         .fromTo(
           '.tracking-receipt, .booking-pass-card',
           { opacity: 0, y: 16, scale: 0.98 },
           { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power3.out' },
-          '-=0.3'
+          '-=0.3',
         )
         .fromTo(
           '.tracking-main > *',
           { opacity: 0, y: 14 },
           { opacity: 1, y: 0, duration: 0.55, stagger: 0.08 },
-          '-=0.4'
+          '-=0.4',
         );
     },
-    { scope: trackingRef, dependencies: [a?.reference, a?.status] }
+    { scope: trackingRef, dependencies: [a?.reference, a?.status] },
   );
 
   if (cleanToken && result.isPending && !lookupData) {
-    return <Loading label="جاري تحديث حالة طلبك..." />;
+    return <TrackingSkeleton label="جاري تحديث حالة طلبك..." />;
   }
 
   if (!a) {
@@ -273,7 +276,9 @@ export function Tracking() {
         <div className="tracking-lookup-box">
           <div className="lookup-unified-header">
             <h2>تابعي موعدكِ</h2>
-            <p>اكتبي رقم موبايلكِ اللي حجزتي بيه، أو كود الحجز اللي وصلكِ، وهتلاقي موعدكِ وتذكرتكِ.</p>
+            <p>
+              اكتبي رقم موبايلكِ اللي حجزتي بيه، أو كود الحجز اللي وصلكِ، وهتلاقي موعدكِ وتذكرتكِ.
+            </p>
           </div>
 
           <form onSubmit={handleLookupSubmit} className="lookup-unified-form">
@@ -302,11 +307,7 @@ export function Tracking() {
                     className="lookup-unified-input"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="btn-unified-search"
-                  disabled={lookupBusy}
-                >
+                <button type="submit" className="btn-unified-search" disabled={lookupBusy}>
                   {lookupBusy ? (
                     <span>جارٍ البحث...</span>
                   ) : (
@@ -330,11 +331,16 @@ export function Tracking() {
           <div className="lookup-unified-chips">
             <div className="lookup-chip">
               <Phone size={14} />
-              <span>يقبل أرقام الهواتف: <strong>010xxxxxxxx</strong> أو <strong>+20</strong> أو بالأرقام العربية</span>
+              <span>
+                يقبل أرقام الهواتف: <strong>010xxxxxxxx</strong> أو <strong>+20</strong> أو بالأرقام
+                العربية
+              </span>
             </div>
             <div className="lookup-chip">
               <Ticket size={14} />
-              <span>يقبل كود الحجز الرقمي: <strong>4466</strong> أو <strong>#4466</strong></span>
+              <span>
+                يقبل كود الحجز الرقمي: <strong>4466</strong> أو <strong>#4466</strong>
+              </span>
             </div>
           </div>
 
@@ -421,8 +427,9 @@ export function Tracking() {
               أهلاً بكِ يا {a.firstName}.. نعتذر عن عدم إمكانية اعتماد هذا التوقيت
             </h1>
             <p className="track-hero-desc">
-              راجع فريق عيادة د. رنا الشورى طلب حجزكِ بعناية، وللأسف هذا الموعد غير متاح حالياً بجدول المركز.
-              يسعدنا جداً اختيار موعد بديل فوري يناسبكِ أو التنسيق المباشر معنا عبر واتساب.
+              راجع فريق عيادة د. رنا الشورى طلب حجزكِ بعناية، وللأسف هذا الموعد غير متاح حالياً
+              بجدول المركز. يسعدنا جداً اختيار موعد بديل فوري يناسبكِ أو التنسيق المباشر معنا عبر
+              واتساب.
             </p>
           </div>
         </div>
@@ -435,11 +442,10 @@ export function Tracking() {
             <div className="track-hero-badge-pill">
               <span>تم إلغاء الموعد</span>
             </div>
-            <h1 className="track-hero-title">
-              تم إلغاء طلب الموعد بنجاح
-            </h1>
+            <h1 className="track-hero-title">تم إلغاء طلب الموعد بنجاح</h1>
             <p className="track-hero-desc">
-              تم إلغاء هذا الموعد بناءً على طلبكِ وأصبح الوقت متاحاً للآخرين. يسعدنا استقبالكِ في أي وقت لاحق.
+              تم إلغاء هذا الموعد بناءً على طلبكِ وأصبح الوقت متاحاً للآخرين. يسعدنا استقبالكِ في أي
+              وقت لاحق.
             </p>
           </div>
         </div>
@@ -456,7 +462,8 @@ export function Tracking() {
               أهلاً بكِ يا {a.firstName}.. موعدكِ مؤكد في مركز المستقبل! 🌿
             </h1>
             <p className="track-hero-desc">
-              تم تأكيد واعتماد موعدكِ بنجاح في عيادة د. رنا الشورى. نتطلع لاستقبالكِ بكل ترحاب وتأكيد حضوركِ عبر التذكرة الذكية أدناه.
+              تم تأكيد واعتماد موعدكِ بنجاح في عيادة د. رنا الشورى. نتطلع لاستقبالكِ بكل ترحاب
+              وتأكيد حضوركِ عبر التذكرة الذكية أدناه.
             </p>
           </div>
         </div>
@@ -473,7 +480,8 @@ export function Tracking() {
               أهلاً بكِ يا {a.firstName}.. انتهت مهلة مراجعة الحجز
             </h1>
             <p className="track-hero-desc">
-              نظراً لعدم اعتماد الحجز قبل موعده، تم تحرير الموعد تلقائياً. يمكنكِ إعادة حجز موعد جديد أو التواصل المباشر مع المركز عبر واتساب.
+              نظراً لعدم اعتماد الحجز قبل موعده، تم تحرير الموعد تلقائياً. يمكنكِ إعادة حجز موعد
+              جديد أو التواصل المباشر مع المركز عبر واتساب.
             </p>
           </div>
         </div>
@@ -490,7 +498,8 @@ export function Tracking() {
               أهلاً بكِ يا {a.firstName}.. طلبكِ محفوظ وبانتظار اعتماد المركز
             </h1>
             <p className="track-hero-desc">
-              استلمنا طلب حجزكِ برقم #{a.reference}، وفريق العيادة يراجعه حالياً لتأكيد التوقيت وإرسال إشعار لكِ في أسرع وقت.
+              استلمنا طلب حجزكِ برقم #{a.reference}، وفريق العيادة يراجعه حالياً لتأكيد التوقيت
+              وإرسال إشعار لكِ في أسرع وقت.
             </p>
           </div>
         </div>
@@ -537,7 +546,10 @@ export function Tracking() {
                   <span>نص توضيح العيادة لموعدكِ:</span>
                 </div>
                 <p className="clinic-quote-text">
-                  &ldquo;{latestMessage || 'عفواً، الموعد المختار غير متاح حالياً بجدول المركز. يسعدنا اختيار توقيت آخر يناسبكِ.'}&rdquo;
+                  &ldquo;
+                  {latestMessage ||
+                    'عفواً، الموعد المختار غير متاح حالياً بجدول المركز. يسعدنا اختيار توقيت آخر يناسبكِ.'}
+                  &rdquo;
                 </p>
               </div>
 
@@ -569,7 +581,8 @@ export function Tracking() {
                   <span>طلبكِ قيد المراجعة لدى العيادة</span>
                 </div>
                 <p className="tfc-description">
-                  طلبكِ محفوظ في جدول المواعيد وجارٍ مراجعته من فريق المركز لتأكيد الموعد النهائي معكِ في أقرب وقت.
+                  طلبكِ محفوظ في جدول المواعيد وجارٍ مراجعته من فريق المركز لتأكيد الموعد النهائي
+                  معكِ في أقرب وقت.
                 </p>
               </div>
 
@@ -635,9 +648,10 @@ export function Tracking() {
               <div>
                 <strong>تعليمات هامة قبل الحضور:</strong>
                 <p style={{ margin: '4px 0 0', fontSize: '13.5px', lineHeight: 1.6 }}>
-                  • للحصول على أدق نتائج فحص InBody، يُفضل الصيام عن الطعام والشاي/القهوة ساعتين قبل الكشف.
-                  <br />
-                  • يُرجى الوصول قبل موعد الدخول بـ 15 إلى 30 دقيقة لتسجيل بياناتكِ والاستعداد (ووقت وصولكِ لا يغيّر موعد الدخول المحدد).
+                  • للحصول على أدق نتائج فحص InBody، يُفضل الصيام عن الطعام والشاي/القهوة ساعتين قبل
+                  الكشف.
+                  <br />• يُرجى الوصول قبل موعد الدخول بـ 15 إلى 30 دقيقة لتسجيل بياناتكِ والاستعداد
+                  (ووقت وصولكِ لا يغيّر موعد الدخول المحدد).
                 </p>
               </div>
             </div>
@@ -667,9 +681,7 @@ export function Tracking() {
               />
 
               <div
-                className={`track-step-item ${
-                  isRejected || confirmed ? 'is-done' : 'is-active'
-                }`}
+                className={`track-step-item ${isRejected || confirmed ? 'is-done' : 'is-active'}`}
               >
                 <span className="track-step-circle">
                   {isRejected || confirmed ? <Check size={14} /> : <Clock size={14} />}
@@ -688,11 +700,7 @@ export function Tracking() {
 
               <div
                 className={`track-step-item ${
-                  isRejected
-                    ? 'is-declined'
-                    : confirmed
-                      ? 'is-done'
-                      : 'is-pending'
+                  isRejected ? 'is-declined' : confirmed ? 'is-done' : 'is-pending'
                 }`}
               >
                 <span className="track-step-circle">
@@ -736,7 +744,10 @@ export function Tracking() {
                 <LockKeyhole size={18} />
                 <div>
                   <strong>رابط خاص لمتابعة طلبك</strong>
-                  <p>يمكنكِ الرجوع لهذه الصفحة في أي وقت لمتابعة موعدكِ أو إبراز تذكرتكِ الرقمية لسكرتيرة الاستقبال.</p>
+                  <p>
+                    يمكنكِ الرجوع لهذه الصفحة في أي وقت لمتابعة موعدكِ أو إبراز تذكرتكِ الرقمية
+                    لسكرتيرة الاستقبال.
+                  </p>
                 </div>
               </div>
             </div>
@@ -813,7 +824,12 @@ export function Tracking() {
                 <div className="declined-fact-row">
                   <span className="fact-label">الموعد المطلوب:</span>
                   <span className="fact-value highlight-declined">
-                    {dateLabel(a.date)} · {timeLabel(a.time)}
+                    {dateLabel(a.date)} ·{' '}
+                    {a.isQueueOnly
+                      ? a.turnNumber
+                        ? `طابور اليوم · دور #${a.turnNumber}`
+                        : 'طابور اليوم'
+                      : timeLabel(a.time)}
                   </span>
                 </div>
                 <div className="declined-fact-row">
@@ -849,7 +865,10 @@ export function Tracking() {
 
               <div className="declined-card-reassurance">
                 <ShieldCheck size={18} />
-                <p>لم يتم خصم أي مبالغ مالية. يسعدنا اختيار موعد بديل فوري يناسب جدولكِ في أقل من دقيقة.</p>
+                <p>
+                  لم يتم خصم أي مبالغ مالية. يسعدنا اختيار موعد بديل فوري يناسب جدولكِ في أقل من
+                  دقيقة.
+                </p>
               </div>
 
               <div className="declined-card-actions">
@@ -873,6 +892,7 @@ export function Tracking() {
               clinicAddress={catalog?.clinic.address}
               qrToken={a.qrToken}
               turnNumber={a.turnNumber}
+              isQueueOnly={a.isQueueOnly}
               price={svcPrice || undefined}
             />
 
@@ -911,7 +931,10 @@ export function Tracking() {
                 </span>
                 <div>
                   <strong>الروشتات والبرامج الغذائية</strong>
-                  <p>يمكنك الدخول لحسابك للاطلاع على جميع روشتاتك وبرامجك الغذائية المعتمدة وطباعتها بصيغة PDF في أي وقت.</p>
+                  <p>
+                    يمكنك الدخول لحسابك للاطلاع على جميع روشتاتك وبرامجك الغذائية المعتمدة وطباعتها
+                    بصيغة PDF في أي وقت.
+                  </p>
                 </div>
               </div>
               <Link to="/account?tab=prescriptions" className="track-rx-action-btn">

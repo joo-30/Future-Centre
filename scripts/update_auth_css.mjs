@@ -32,7 +32,10 @@ const mobileShowcaseCss = `
 
 // Insert after access-back-pill rules
 if (!content.includes('.mobile-reception-showcase')) {
-  content = content.replace('.access-back-pill:hover svg {', mobileShowcaseCss + '\n.access-back-pill:hover svg {');
+  content = content.replace(
+    '.access-back-pill:hover svg {',
+    mobileShowcaseCss + '\n.access-back-pill:hover svg {',
+  );
 }
 
 // 2. Update .access-visual to clean reception visual
@@ -77,7 +80,7 @@ if (!content.includes('.showcase-subtle-vignette')) {
   background: linear-gradient(270deg, rgba(4, 31, 23, 0.15) 0%, transparent 15%);
 }
 
-.showcase-img {`
+.showcase-img {`,
   );
   console.log('Added .showcase-subtle-vignette');
 }
@@ -88,7 +91,7 @@ content = content.replace(
   `.mobile-reception-showcase {
     display: block;
     margin-bottom: 18px;
-  }`
+  }`,
 );
 
 // 6. In small mobile (<=440px):
@@ -99,7 +102,7 @@ content = content.replace(
     margin-bottom: 14px !important;
     border-width: 1px !important;
     box-shadow: 0 6px 18px -2px rgba(6, 43, 33, 0.1) !important;
-  }`
+  }`,
 );
 
 fs.writeFileSync(authCssPath, content, 'utf8');

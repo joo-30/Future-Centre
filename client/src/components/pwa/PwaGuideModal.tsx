@@ -37,17 +37,10 @@ export function PwaGuideModal({
               <Laptop size={20} className="text-teal-600" />
             )}
             <h3 id="pwa-modal-title" className="pwa-ios-title">
-              {isIOS
-                ? 'تثبيت التطبيق على جهاز الآيفون (iOS)'
-                : 'تثبيت التطبيق على جهازك'}
+              {isIOS ? 'تثبيت التطبيق على جهاز الآيفون (iOS)' : 'تثبيت التطبيق على جهازك'}
             </h3>
           </div>
-          <button
-            type="button"
-            className="pwa-ios-close"
-            onClick={onClose}
-            aria-label="إغلاق"
-          >
+          <button type="button" className="pwa-ios-close" onClick={onClose} aria-label="إغلاق">
             <X size={18} />
           </button>
         </div>
@@ -56,8 +49,7 @@ export function PwaGuideModal({
           {isIOS ? (
             <>
               <p className="pwa-ios-intro">
-                يمكنك تحويل المنصة لتطبيق رسمي على شاشة الآيفون في ثوانٍ عبر
-                متصفح سفاري (Safari):
+                يمكنك تحويل المنصة لتطبيق رسمي على شاشة الآيفون في ثوانٍ عبر متصفح سفاري (Safari):
               </p>
 
               <ol className="pwa-ios-steps">
@@ -65,18 +57,14 @@ export function PwaGuideModal({
                   <span className="step-num">1</span>
                   <div className="step-text">
                     اضغط على زر <strong>المشاركة (Share)</strong>{' '}
-                    <Share2 size={16} className="inline-icon" /> في شريط متصفح
-                    سفاري بالأسفل.
+                    <Share2 size={16} className="inline-icon" /> في شريط متصفح سفاري بالأسفل.
                   </div>
                 </li>
                 <li className="pwa-ios-step">
                   <span className="step-num">2</span>
                   <div className="step-text">
                     مرر لأسفل القائمة واختر{' '}
-                    <strong>
-                      "إضافة إلى الشاشة الرئيسية" (Add to Home Screen) ➕
-                    </strong>
-                    .
+                    <strong>"إضافة إلى الشاشة الرئيسية" (Add to Home Screen) ➕</strong>.
                   </div>
                 </li>
                 <li className="pwa-ios-step">
@@ -90,33 +78,28 @@ export function PwaGuideModal({
           ) : (
             <>
               <p className="pwa-ios-intro">
-                يمكنك تثبيت منصة مركز المستقبل كتطبيق مستقل على هاتفك أو
-                كمبيوترك:
+                يمكنك تثبيت منصة مركز المستقبل كتطبيق مستقل على هاتفك أو كمبيوترك:
               </p>
 
               <ol className="pwa-ios-steps">
                 <li className="pwa-ios-step">
                   <span className="step-num">1</span>
                   <div className="step-text">
-                    اضغط على أيقونة <strong>التثبيت (Install ⊕)</strong> في شريط
-                    العنوان أعلى المتصفح، أو افتح قائمة الخيارات (⋮).
+                    اضغط على أيقونة <strong>التثبيت (Install ⊕)</strong> في شريط العنوان أعلى
+                    المتصفح، أو افتح قائمة الخيارات (⋮).
                   </div>
                 </li>
                 <li className="pwa-ios-step">
                   <span className="step-num">2</span>
                   <div className="step-text">
-                    اختر{' '}
-                    <strong>
-                      "تثبيت تطبيق مركز المستقبل" (Install App)
-                    </strong>
-                    .
+                    اختر <strong>"تثبيت تطبيق مركز المستقبل" (Install App)</strong>.
                   </div>
                 </li>
                 <li className="pwa-ios-step">
                   <span className="step-num">3</span>
                   <div className="step-text">
-                    سيفتح التطبيق مباشرة في نافذة مستقلة كاملة الشاشة مع أيقونة
-                    على شاشة هاتفك أو سطح المكتب.
+                    سيفتح التطبيق مباشرة في نافذة مستقلة كاملة الشاشة مع أيقونة على شاشة هاتفك أو
+                    سطح المكتب.
                   </div>
                 </li>
               </ol>

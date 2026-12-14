@@ -100,12 +100,16 @@
 .booking-track-pill .track-pill-icon {
   color: #2e603b;
   flex-shrink: 0;
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
 }
 .booking-track-pill .track-pill-arrow {
   color: #55785f;
   flex-shrink: 0;
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
 }
 .booking-track-pill:hover {
   background: #153e28;

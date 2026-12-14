@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+/* Future Center stylesheet entry */
 @import './reference/index.css';
 @import './site/index.css';
 @import './site/stories.css';
@@ -7,4 +8,5 @@
 @import './pwa.css';
 @import './components/notifications.css';
 @import './components/program-interest.css';
+@import './components/skeleton.css';
 @import './touch-targets.css';

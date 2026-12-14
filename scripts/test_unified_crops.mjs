@@ -61,8 +61,16 @@ async function testCrops() {
 
   await page.waitForFunction(() => window.nadaBefore !== undefined);
   const nada = await page.evaluate(() => ({ before: window.nadaBefore, after: window.nadaAfter }));
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_before_full.png', nada.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_after_full.png', nada.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_before_full.png',
+    nada.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/nada_after_full.png',
+    nada.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved Nada full crops');
 
   // Sameh source: transformation_sameh.jpg (540 x 960)
@@ -106,9 +114,20 @@ async function testCrops() {
   </html>`);
 
   await page.waitForFunction(() => window.samehBefore !== undefined);
-  const sameh = await page.evaluate(() => ({ before: window.samehBefore, after: window.samehAfter }));
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_full.png', sameh.before.replace(/^data:image\/png;base64,/, ''), 'base64');
-  fs.writeFileSync('C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_full.png', sameh.after.replace(/^data:image\/png;base64,/, ''), 'base64');
+  const sameh = await page.evaluate(() => ({
+    before: window.samehBefore,
+    after: window.samehAfter,
+  }));
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_before_full.png',
+    sameh.before.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
+  fs.writeFileSync(
+    'C:/Users/asus1/.gemini/antigravity/brain/737eb81e-624f-4504-b938-d04ece747f9b/sameh_after_full.png',
+    sameh.after.replace(/^data:image\/png;base64,/, ''),
+    'base64',
+  );
   console.log('Saved Sameh full crops');
 
   await browser.close();

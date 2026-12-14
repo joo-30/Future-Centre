@@ -1,5 +1,6 @@
 import { AppointmentPublic } from './appointments.js';
 import { DayHours } from './catalog.js';
+import type { DeviceCourse } from './device-sessions.js';
 
 export interface InterestPublic {
   id: string;
@@ -107,7 +108,20 @@ export type ExpenseCategory =
   | 'maintenance'
   | 'transport'
   | 'rent_utilities'
+  | 'zakat'
   | 'other';
+
+export interface DailyZakatStatus {
+  date: string;
+  enabled: boolean;
+  ratePerCase: number;
+  completedCases: number;
+  expectedAmount: number;
+  recordedAmount: number;
+  remainingAmount: number;
+  isSettled: boolean;
+  recordedExpenseId?: string;
+}
 
 export type ExpenseFundingSource = 'daily_drawer' | 'monthly_budget';
 
@@ -146,6 +160,7 @@ export interface ExpenseBalanceInfo {
   monthGrossRevenue: number;
   monthTotalExpenses: number;
   availableMonthBalance: number;
+  monthRestricted?: boolean;
 }
 
 export interface AnalyticsPeriodDay {
@@ -277,4 +292,5 @@ export interface PatientHistoryData {
   prescriptions: PrescriptionPublic[];
   appointments: PatientHistoryAppointment[];
   clinicalNotes: PatientClinicalNote[];
+  deviceCourses?: DeviceCourse[];
 }

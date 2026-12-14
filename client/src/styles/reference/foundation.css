@@ -78,7 +78,14 @@ body {
   margin: 0;
   min-height: 100%;
   background: var(--canvas);
-  font-family: 'Alexandria', Alex, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family:
+    'Alexandria',
+    Alex,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif !important;
   color: var(--ink);
   font-size: 15.5px !important;
   line-height: 1.7;
@@ -382,7 +389,9 @@ button {
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid rgba(215, 230, 212, 0.85);
-  box-shadow: 0 4px 20px -2px rgba(18, 56, 32, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 4px 20px -2px rgba(18, 56, 32, 0.05),
+    0 1px 3px rgba(0, 0, 0, 0.02);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -417,7 +426,9 @@ button {
   justify-content: center;
   box-shadow: 0 3px 10px rgba(7, 63, 51, 0.16);
   border: 1.5px solid rgba(255, 255, 255, 0.25);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease;
   overflow: hidden;
 }
 
@@ -619,12 +630,12 @@ button {
 }
 .whatsapp {
   position: fixed;
-  left: 26px;
-  bottom: 24px;
+  left: calc(26px + env(safe-area-inset-left));
+  bottom: calc(24px + env(safe-area-inset-bottom));
   height: 56px;
   width: 56px;
   border-radius: 50%;
-  background: #25D366;
+  background: #25d366;
   color: white;
   display: flex;
   align-items: center;
@@ -632,7 +643,18 @@ button {
   border: 3.5px solid var(--white);
   box-shadow: 0 8px 25px rgba(37, 211, 102, 0.45);
   z-index: 900;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.22s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.22s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.whatsapp.is-footer-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.9);
 }
 .whatsapp:hover {
   background: #20ba5a;
@@ -644,7 +666,7 @@ button {
   height: 30px;
 }
 .btn-whatsapp {
-  background: #25D366 !important;
+  background: #25d366 !important;
   color: #ffffff !important;
   border: 1px solid #1ebe5d !important;
   box-shadow: 0 2px 8px rgba(37, 211, 102, 0.3) !important;
@@ -807,14 +829,13 @@ button {
   font-size: 22px;
 }
 
-
 /* ==========================================================================
    FLOATING BOOKING CTA (Mobile-First High Conversion)
    ========================================================================== */
 .floating-book-pill {
   position: fixed;
-  right: 28px;
-  bottom: 24px;
+  right: calc(28px + env(safe-area-inset-right));
+  bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 895;
   display: inline-flex;
   align-items: center;
@@ -824,22 +845,32 @@ button {
   color: #ffffff !important;
   border: 1.5px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  box-shadow: 
+  box-shadow:
     0 10px 32px rgba(7, 63, 51, 0.32),
     0 2px 8px rgba(7, 63, 51, 0.12);
   text-decoration: none !important;
   font-weight: 700;
   font-size: 15px;
   cursor: pointer;
-  animation: floatingPillSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+  animation: floatingPillSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition:
+    opacity 0.22s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.22s ease,
+    box-shadow 0.25s ease;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+.floating-book-pill.is-footer-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.92);
 }
 
 .floating-book-pill:hover {
   transform: translateY(-3px) scale(1.02);
-  box-shadow: 
+  box-shadow:
     0 16px 36px rgba(7, 63, 51, 0.42),
     0 4px 12px rgba(7, 63, 51, 0.16);
   background: linear-gradient(135deg, #0a4f40 0%, #116854 100%);
@@ -873,7 +904,9 @@ button {
   height: 26px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
 }
 
 .floating-book-pill:hover .fbp-arrow {
@@ -894,8 +927,8 @@ button {
 
 @media (max-width: 760px) {
   .floating-book-pill {
-    right: 14px;
-    bottom: 18px;
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom));
     padding: 11px 16px;
     font-size: 13.5px;
     gap: 8px;

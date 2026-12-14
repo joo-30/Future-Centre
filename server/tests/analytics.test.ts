@@ -252,9 +252,11 @@ it('enforces drawer balance protection, supports monthly_budget (rent/bills), an
     .query({ startDate: '2026-01-01', endDate: '2026-12-31', billingMonth: '2026-10' })
     .set('X-Admin-Key', config.ADMIN_API_KEY);
   expect(rentByMonthRes.status).toBe(200);
-  expect(rentByMonthRes.body.expenses.some((e: { billingMonth?: string }) => e.billingMonth === '2026-10')).toBe(
-    true,
-  );
+  expect(
+    rentByMonthRes.body.expenses.some(
+      (e: { billingMonth?: string }) => e.billingMonth === '2026-10',
+    ),
+  ).toBe(true);
 
   const emptyDayAnalytics = await request(app)
     .get('/api/admin/analytics')
@@ -334,9 +336,11 @@ it('enforces drawer balance protection, supports monthly_budget (rent/bills), an
     .query({ startDate: today, endDate: today, createdByName: 'سارة - شفت صباحي' })
     .set('X-Admin-Key', config.ADMIN_API_KEY);
   expect(staffFilterRes.status).toBe(200);
-  expect(staffFilterRes.body.expenses.some((e: { createdByName?: string }) => e.createdByName === 'سارة - شفت صباحي')).toBe(
-    true,
-  );
+  expect(
+    staffFilterRes.body.expenses.some(
+      (e: { createdByName?: string }) => e.createdByName === 'سارة - شفت صباحي',
+    ),
+  ).toBe(true);
 
   const exp2Res = await request(app)
     .post('/api/admin/expenses')
@@ -415,8 +419,68 @@ it('enforces drawer balance protection, supports monthly_budget (rent/bills), an
     .get('/api/admin/overview')
     .set('X-Admin-Key', config.ADMIN_API_KEY);
   expect(overviewAfterDelete.body.todayDrawerExpenses).toBe(baseDrawerExpToday + 115);
-  expect(overviewAfterDelete.body.todayNetRevenue).toBe(baseGrossToday - (baseDrawerExpToday + 115));
+  expect(overviewAfterDelete.body.todayNetRevenue).toBe(
+    baseGrossToday - (baseDrawerExpToday + 115),
+  );
 
+  // Verify monthly_budget expense on today does NOT reduce single-day drawer net in /expenses,
+  // while multi-day (e.g. 30-day / monthly) ledger view DOES include monthly_budget in net deduction.
+  const budgetExpRes = await request(app)
+    .post('/api/admin/expenses')
+    .set('X-Admin-Key', config.ADMIN_API_KEY)
+    .send({
+      date: today,
+      title: 'تعقيم شهري',
+      category: 'supplies',
+      fundingSource: 'monthly_budget',
+      amount: 300,
+    });
+  expect(budgetExpRes.status).toBe(201);
+
+  const singleDayLedgerRes = await request(app)
+    .get('/api/admin/expenses')
+    .query({ startDate: today, endDate: today })
+    .set('X-Admin-Key', config.ADMIN_API_KEY);
+  expect(singleDayLedgerRes.status).toBe(200);
+  expect(singleDayLedgerRes.body.summary.drawerAmount).toBe(baseDrawerExpToday + 115);
+  expect(singleDayLedgerRes.body.summary.budgetAmount).toBe(300);
+  expect(singleDayLedgerRes.body.summary.periodNetRevenue).toBe(
+    Math.max(0, baseGrossToday - (baseDrawerExpToday + 115)),
+  );
+
+  const prevDay = cairoNow.minus({ days: 1 }).toISODate()!;
+  const multiDayLedgerRes = await request(app)
+    .get('/api/admin/expenses')
+    .query({ startDate: prevDay, endDate: today })
+    .set('X-Admin-Key', config.ADMIN_API_KEY);
+  expect(multiDayLedgerRes.status).toBe(200);
+  expect(multiDayLedgerRes.body.summary.budgetAmount).toBeGreaterThanOrEqual(300);
+  expect(multiDayLedgerRes.body.summary.periodNetRevenue).toBe(
+    Math.max(
+      0,
+      multiDayLedgerRes.body.summary.periodGrossRevenue -
+        multiDayLedgerRes.body.summary.totalAmount,
+    ),
+  );
+
+  const dailyReportRes = await request(app)
+    .get('/api/admin/reports/daily')
+    .query({ date: today, force: 'true' })
+    .set('X-Admin-Key', config.ADMIN_API_KEY);
+  expect(dailyReportRes.status).toBe(200);
+  expect(dailyReportRes.body.metrics.dailyDrawerExpenses).toBe(baseDrawerExpToday + 115);
+  expect(dailyReportRes.body.metrics.monthlyBudgetExpenses).toBe(300);
+  expect(dailyReportRes.body.metrics.netDailyDrawerRevenue).toBe(
+    Math.max(0, baseGrossToday - (baseDrawerExpToday + 115)),
+  );
+  expect(
+    dailyReportRes.body.expensesList.some(
+      (e: { title: string; fundingSource: string; amount: number }) =>
+        e.title === 'تعقيم شهري' && e.fundingSource === 'monthly_budget' && e.amount === 300,
+    ),
+  ).toBe(true);
+
+  await Expense.deleteOne({ _id: budgetExpRes.body.expense.id });
   await Expense.deleteOne({ _id: expId2 });
   await Appointment.deleteOne({ reference: ref });
 });

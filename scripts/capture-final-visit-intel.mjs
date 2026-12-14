@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import { connectDatabase } from '../server/dist/database/connect.js';
 import { Appointment } from '../server/dist/models/appointment.model.js';
 
-const ARTIFACT_DIR = 'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
+const ARTIFACT_DIR =
+  'C:/Users/makah/.gemini/antigravity/brain/30b46cbf-5ea9-4306-92a3-e19bc342e32b';
 
 async function seedMona() {
   await connectDatabase('mongodb://127.0.0.1:27027/future_center?replicaSet=future-center');

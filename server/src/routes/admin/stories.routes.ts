@@ -12,23 +12,29 @@ import { storyPublic } from '../../presenters/portal.js';
 export const router = Router();
 
 const optionalNumber = (min?: number, max?: number) =>
-  z.preprocess((val) => {
-    if (val === '' || val === null || val === undefined) return null;
-    const n = Number(val);
-    return isNaN(n) ? null : n;
-  }, min !== undefined && max !== undefined
+  z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(val);
+      return isNaN(n) ? null : n;
+    },
+    min !== undefined && max !== undefined
       ? z.number().min(min).max(max).nullable().optional()
       : min !== undefined
         ? z.number().min(min).nullable().optional()
-        : z.number().nullable().optional());
+        : z.number().nullable().optional(),
+  );
 
 const optionalString = (max?: number) =>
-  z.preprocess((val) => {
-    if (val === '' || val === null || val === undefined) return null;
-    return typeof val === 'string' ? val.trim() : String(val).trim();
-  }, max !== undefined
+  z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      return typeof val === 'string' ? val.trim() : String(val).trim();
+    },
+    max !== undefined
       ? z.string().max(max).nullable().optional()
-      : z.string().nullable().optional());
+      : z.string().nullable().optional(),
+  );
 
 const storyInputSchema = z.object({
   name: z.string().trim().min(2, 'الاسم مطلوب (حرفين على الأقل)'),
@@ -98,7 +104,10 @@ router.post('/stories/upload', express.json({ limit: '20mb' }), async (req, res)
   }
 
   const safeName = filename
-    ? path.parse(filename).name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 30)
+    ? path
+        .parse(filename)
+        .name.replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 30)
     : 'story_img';
   const newFileName = `${safeName}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
 
@@ -120,9 +129,7 @@ router.post('/stories/upload', express.json({ limit: '20mb' }), async (req, res)
 });
 
 router.get('/stories', async (_req, res) => {
-  const stories = await StoryModel.find({})
-    .sort({ order: 1, createdAt: -1 })
-    .lean();
+  const stories = await StoryModel.find({}).sort({ order: 1, createdAt: -1 }).lean();
   res.json({ stories: stories.map(storyPublic) });
 });
 
@@ -172,11 +179,9 @@ router.put('/stories/:id', async (req, res) => {
   if (Object.keys(setOps).length > 0) updateOps.$set = setOps;
   if (Object.keys(unsetOps).length > 0) updateOps.$unset = unsetOps;
 
-  const updated = await StoryModel.findByIdAndUpdate(
-    req.params.id,
-    updateOps,
-    { returnDocument: 'after' },
-  ).lean();
+  const updated = await StoryModel.findByIdAndUpdate(req.params.id, updateOps, {
+    returnDocument: 'after',
+  }).lean();
   if (!updated) throw new ApiError(404, 'NOT_FOUND', 'قصة النجاح غير موجودة.');
   res.json({ story: storyPublic(updated) });
 });

@@ -1,10 +1,4 @@
-import {
-  CalendarCheck2,
-  CheckCircle2,
-  Flame,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+import { CalendarCheck2, CheckCircle2, Flame, TrendingUp, Users } from 'lucide-react';
 import type { DayCapacityStat } from '../../../lib/portal-api';
 
 export const RANGE_OPTIONS = [
@@ -121,7 +115,8 @@ export function CapacityAnalyticsCharts({ upcomingDays }: CapacityAnalyticsChart
             </span>
           </div>
           <strong className="kpi-val text-forest">
-            {openDays.length > 0 ? (totalBooked / openDays.length).toFixed(1) : 0} <small>حالة/يوم</small>
+            {openDays.length > 0 ? (totalBooked / openDays.length).toFixed(1) : 0}{' '}
+            <small>حالة/يوم</small>
           </strong>
           <span className="kpi-subtext">معدل صحي ومريح للعيادة</span>
         </div>

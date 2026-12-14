@@ -1,9 +1,15 @@
-import { dateSchema, type ExpenseCategory, type ExpensePublic } from '@future/shared';
-import { Router } from 'express';
+import {
+  dateSchema,
+  isClinicAdminRole,
+  type ExpenseCategory,
+  type ExpensePublic,
+} from '@future/shared';
+import { Router, type Request } from 'express';
 import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error.js';
+import { requireDirectorAccess } from '../../middleware/admin-access.js';
 import { Audit } from '../../models/audit.model.js';
 import {
   Expense,
@@ -12,11 +18,42 @@ import {
   type ExpenseRecord,
 } from '../../models/expense.model.js';
 import {
+  assertDailyDrawerCanCover,
   getDailyAndMonthBalance,
   getPeriodGrossRevenue,
 } from '../../services/expenses/balance.service.js';
+import { getDailyZakatStatus, settleDailyZakat } from '../../services/expenses/zakat.service.js';
 
 export const router = Router();
+
+function cairoToday(): string {
+  return DateTime.now().setZone('Africa/Cairo').toISODate()!;
+}
+
+function assertClinicAdminToday(req: Request, dateStr: string) {
+  if (isClinicAdminRole(req.authUser?.role) && dateStr !== cairoToday()) {
+    throw new ApiError(
+      403,
+      'FORBIDDEN_EXPENSE_DATE',
+      'صلاحية الإدارة مقتصرة على مصروفات اليوم الحالي فقط.',
+    );
+  }
+}
+
+function assertClinicAdminDailyDrawerOnly(
+  req: Request,
+  fundingSource?: string | null,
+  category?: string | null,
+) {
+  if (!isClinicAdminRole(req.authUser?.role)) return;
+  if (fundingSource === 'monthly_budget' || category === 'rent_utilities') {
+    throw new ApiError(
+      403,
+      'FORBIDDEN_EXPENSE_SCOPE',
+      'الميزانية الشهرية والإيجار مخصصة للدكتورة فقط. الإدارة تسجل وتخصم من درج اليوم فقط.',
+    );
+  }
+}
 
 function toPublicExpense(doc: ExpenseRecord): ExpensePublic {
   return {
@@ -58,11 +95,45 @@ const createExpenseSchema = z.object({
 });
 
 router.get('/expenses/balance', async (req, res) => {
-  const date = req.query.date
-    ? dateSchema.parse(req.query.date)
-    : DateTime.now().setZone('Africa/Cairo').toISODate()!;
+  const date = req.query.date ? dateSchema.parse(req.query.date) : cairoToday();
+  assertClinicAdminToday(req, date);
   const balance = await getDailyAndMonthBalance(date);
+  if (isClinicAdminRole(req.authUser?.role)) {
+    return res.json({
+      ...balance,
+      monthGrossRevenue: 0,
+      monthTotalExpenses: 0,
+      availableMonthBalance: 0,
+      monthRestricted: true,
+    });
+  }
   res.json(balance);
+});
+
+router.get('/expenses/zakat', async (req, res) => {
+  const date = req.query.date ? dateSchema.parse(req.query.date) : cairoToday();
+  assertClinicAdminToday(req, date);
+  const status = await getDailyZakatStatus(date);
+  res.json(status);
+});
+
+router.post('/expenses/zakat/settle', async (req, res) => {
+  const body = z
+    .object({
+      date: dateSchema.optional(),
+      createdByName: z.string().trim().max(60).optional(),
+    })
+    .parse(req.body ?? {});
+
+  const date = body.date || cairoToday();
+  assertClinicAdminToday(req, date);
+  const createdByName = body.createdByName?.trim() || req.authUser?.name || 'إدارة العيادة';
+  const result = await settleDailyZakat({
+    date,
+    actorId: req.authUser?._id,
+    createdByName,
+  });
+  res.json({ ok: true, ...result });
 });
 
 router.get('/expenses', async (req, res) => {
@@ -79,17 +150,41 @@ router.get('/expenses', async (req, res) => {
     })
     .parse(req.query);
 
-  const today = DateTime.now().setZone('Africa/Cairo').toISODate()!;
-  const startDate = q.date || q.startDate || today;
-  const endDate = q.date || q.endDate || today;
+  const today = cairoToday();
+  const isClinicAdmin = isClinicAdminRole(req.authUser?.role);
+  if (isClinicAdmin) {
+    if (
+      (q.date && q.date !== today) ||
+      (q.startDate && q.startDate !== today) ||
+      (q.endDate && q.endDate !== today)
+    ) {
+      throw new ApiError(
+        403,
+        'FORBIDDEN_EXPENSE_RANGE',
+        'عرض المصروفات للإدارة مقتصر على اليوم الحالي فقط.',
+      );
+    }
+    if (q.fundingSource === 'monthly_budget' || q.billingMonth || q.category === 'rent_utilities') {
+      throw new ApiError(
+        403,
+        'FORBIDDEN_EXPENSE_SCOPE',
+        'بيانات الميزانية الشهرية والإيجار مخصصة للدكتورة فقط.',
+      );
+    }
+  }
+
+  const startDate = isClinicAdmin ? today : q.date || q.startDate || today;
+  const endDate = isClinicAdmin ? today : q.date || q.endDate || today;
 
   const filter: Record<string, unknown> = {
-    date: q.date ? q.date : { $gte: startDate, $lte: endDate },
+    date: isClinicAdmin ? today : q.date ? q.date : { $gte: startDate, $lte: endDate },
   };
   if (q.category) filter.category = q.category;
   if (q.billingMonth) filter.billingMonth = q.billingMonth;
   if (q.createdByName) filter.createdByName = q.createdByName;
-  if (q.fundingSource) {
+  if (isClinicAdmin) {
+    filter.fundingSource = { $in: ['daily_drawer', null, undefined] };
+  } else if (q.fundingSource) {
     if (q.fundingSource === 'daily_drawer') {
       filter.fundingSource = { $in: ['daily_drawer', null, undefined] };
     } else {
@@ -126,7 +221,11 @@ router.get('/expenses', async (req, res) => {
     .map(([category, stats]) => ({ category, amount: stats.amount, count: stats.count }))
     .sort((a, b) => b.amount - a.amount);
 
-  const rawNet = periodGrossRevenue - totalAmount;
+  // Single-day ledger net strictly reflects daily drawer cash (monthly_budget does not reduce today's drawer);
+  // multi-day / 30-day / monthly views deduct both drawer + monthly budget for true period profit.
+  const isSingleDayView = startDate === endDate;
+  const effectiveDeducted = isSingleDayView ? drawerAmount : totalAmount;
+  const rawNet = periodGrossRevenue - effectiveDeducted;
   const periodNetRevenue = Math.max(0, rawNet);
   const uncoveredDeficit = Math.max(0, -rawNet);
 
@@ -147,42 +246,18 @@ router.get('/expenses', async (req, res) => {
   });
 });
 
-async function assertDailyDrawerCanCover(
-  date: string,
-  amount: number,
-  previousExpense?: { date: string; fundingSource?: string; amount: number } | null,
-) {
-  const balance = await getDailyAndMonthBalance(date);
-  const previousSameDayDrawer =
-    previousExpense &&
-    previousExpense.date === date &&
-    (previousExpense.fundingSource || 'daily_drawer') === 'daily_drawer'
-      ? previousExpense.amount
-      : 0;
-  const effectiveAvailable = balance.availableDailyDrawer + previousSameDayDrawer;
-
-  if (balance.dailyGrossRevenue <= 0) {
-    throw new ApiError(
-      400,
-      'NO_DAILY_REVENUE',
-      'لا يوجد إيراد محصّل في درج هذا اليوم بعد، ولا يمكن الخصم بالسالب من الدرج. اختر «الميزانية الشهرية / الخزنة العامة» أو سجّل بعد تحصيل كشف.',
-    );
-  }
-  if (amount > effectiveAvailable) {
-    throw new ApiError(
-      400,
-      'INSUFFICIENT_DRAWER_FUNDS',
-      `الرصيد المتاح في درج هذا اليوم هو ${effectiveAvailable} ج.م فقط، ولا يكفي لخصم ${amount} ج.م. يمكنك تقليل المبلغ أو الخصم من «الميزانية الشهرية / الخزنة العامة».`,
-    );
-  }
-}
-
 router.post('/expenses', async (req, res) => {
   const input = createExpenseSchema.parse(req.body);
-  const date = input.date || DateTime.now().setZone('Africa/Cairo').toISODate()!;
+  const date = input.date || cairoToday();
+  assertClinicAdminToday(req, date);
+  assertClinicAdminDailyDrawerOnly(req, input.fundingSource, input.category);
+
   const amount = Math.round(input.amount * 100) / 100;
-  const fundingSource =
-    input.fundingSource || (input.category === 'rent_utilities' ? 'monthly_budget' : 'daily_drawer');
+  const isClinicAdmin = isClinicAdminRole(req.authUser?.role);
+  const fundingSource = isClinicAdmin
+    ? 'daily_drawer'
+    : input.fundingSource ||
+      (input.category === 'rent_utilities' ? 'monthly_budget' : 'daily_drawer');
 
   // Strict control: daily_drawer CANNOT spend more than available revenue in that day's drawer
   if (fundingSource === 'daily_drawer') {
@@ -191,8 +266,9 @@ router.post('/expenses', async (req, res) => {
 
   const createdByName = input.createdByName?.trim() || req.authUser?.name || 'إدارة العيادة';
 
-  const billingMonth =
-    input.billingMonth || (input.category === 'rent_utilities' ? date.slice(0, 7) : '');
+  const billingMonth = isClinicAdmin
+    ? ''
+    : input.billingMonth || (input.category === 'rent_utilities' ? date.slice(0, 7) : '');
 
   const doc = await Expense.create({
     date,
@@ -214,8 +290,8 @@ router.post('/expenses', async (req, res) => {
   res.status(201).json({ expense: toPublicExpense(doc.toObject()) });
 });
 
-router.put('/expenses/:id', async (req, res) => {
-  const { id } = req.params;
+router.put('/expenses/:id', requireDirectorAccess, async (req, res) => {
+  const id = String(req.params.id);
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, 'INVALID_ID', 'معرّف المصروف غير صالح.');
   }
@@ -227,9 +303,11 @@ router.put('/expenses/:id', async (req, res) => {
 
   const input = createExpenseSchema.parse(req.body);
   const date = input.date || existing.date;
+
   const amount = Math.round(input.amount * 100) / 100;
   const fundingSource =
-    input.fundingSource || (input.category === 'rent_utilities' ? 'monthly_budget' : 'daily_drawer');
+    input.fundingSource ||
+    (input.category === 'rent_utilities' ? 'monthly_budget' : 'daily_drawer');
 
   if (fundingSource === 'daily_drawer') {
     await assertDailyDrawerCanCover(date, amount, {
@@ -262,8 +340,8 @@ router.put('/expenses/:id', async (req, res) => {
   res.json({ expense: toPublicExpense(existing.toObject()) });
 });
 
-router.delete('/expenses/:id', async (req, res) => {
-  const { id } = req.params;
+router.delete('/expenses/:id', requireDirectorAccess, async (req, res) => {
+  const id = String(req.params.id);
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, 'INVALID_ID', 'معرّف المصروف غير صالح.');
   }

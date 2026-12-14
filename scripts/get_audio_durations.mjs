@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 const dir = 'E:/Project Work/videos media🔥❤️/sound UI UX';
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.mp3'));
+const files = fs.readdirSync(dir).filter((f) => f.endsWith('.mp3'));
 
 for (const f of files) {
   const full = path.join(dir, f);
