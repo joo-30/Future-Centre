@@ -252,6 +252,14 @@ export function AdminAnalytics() {
     return Math.max(0, deducted - totalRevenue);
   }, [period, effectiveRange, totalRevenue, periodDrawerExpenses, periodExpenses]);
 
+  const hasPeriodExpenses =
+    (effectiveRange === 'today' ? periodDrawerExpenses : periodExpenses) > 0;
+  const revenueLabel = hasPeriodExpenses
+    ? effectiveRange === 'today'
+      ? 'صافي الدرج'
+      : 'صافي إيراد العيادة'
+    : 'إجمالي دخل العيادة';
+
   // 2. Appointment & Visits Metrics (Dynamic by Period)
   const totalBooked = useMemo(() => {
     if (period) return period.booked;
@@ -464,14 +472,11 @@ export function AdminAnalytics() {
 
         {/* 🎛️ Timeframe Controls & Custom Arabic DatePicker */}
         <div className="analytics-timeframe-controls">
-          <div
-            className="timeframe-segmented-pills"
-            role="radiogroup"
-            aria-label="المدى الزمني للتقرير"
-          >
+          <div className="timeframe-segmented-pills" role="group" aria-label="المدى الزمني للتقرير">
             <button
               type="button"
               className={`pill-btn ${effectiveRange === 'today' && !date ? 'is-active' : ''}`}
+              aria-pressed={effectiveRange === 'today' && !date}
               onClick={() => {
                 setTimeframe('today');
                 setDate('');
@@ -482,6 +487,7 @@ export function AdminAnalytics() {
             <button
               type="button"
               className={`pill-btn ${effectiveRange === 'week' && !date ? 'is-active' : ''}`}
+              aria-pressed={effectiveRange === 'week' && !date}
               onClick={() => {
                 setTimeframe('week');
                 setDate('');
@@ -492,6 +498,7 @@ export function AdminAnalytics() {
             <button
               type="button"
               className={`pill-btn ${effectiveRange === 'month' && !date ? 'is-active' : ''}`}
+              aria-pressed={effectiveRange === 'month' && !date}
               onClick={() => {
                 setTimeframe('month');
                 setDate('');
@@ -528,17 +535,16 @@ export function AdminAnalytics() {
               className="analytics-eod-btn"
               onClick={() => setEodReportOpen(true)}
             >
-              <FileText size={15} />
+              <FileText size={15} aria-hidden="true" />
               <span>تقرير نهاية اليوم</span>
             </button>
             {user?.role !== 'receptionist' && (
               <button
                 type="button"
-                className="analytics-eod-btn"
+                className="analytics-eod-btn is-monthly"
                 onClick={() => setMonthlyReportOpen(true)}
-                style={{ background: '#064e3b', color: '#ffffff', borderColor: '#064e3b' }}
               >
-                <FileSpreadsheet size={15} />
+                <FileSpreadsheet size={15} aria-hidden="true" />
                 <span>التقرير الشهري</span>
               </button>
             )}
@@ -555,181 +561,198 @@ export function AdminAnalytics() {
         />
       ) : (
         <>
-          {/* 💳 Section 1: Executive KPI Cards Grid */}
-          <div className="kpi-cards-grid">
-            {/* Card 1: Revenue & Net Drawer */}
-            <div className="kpi-card is-revenue">
-              <div className="kpi-card-header">
-                <span className="kpi-label">
-                  {effectiveRange === 'today'
-                    ? periodDrawerExpenses > 0
-                      ? `صافي درج اليوم (${timeframeBadgeLabel})`
-                      : `إجمالي دخل العيادة (${timeframeBadgeLabel})`
-                    : periodExpenses > 0
-                      ? `صافي إيراد العيادة (${timeframeBadgeLabel})`
-                      : `إجمالي دخل العيادة (${timeframeBadgeLabel})`}
+          <section className="analytics-summary-grid" aria-label="ملخص مؤشرات العيادة">
+            <article className="analytics-summary-card">
+              <header className="analytics-summary-heading">
+                <span className="analytics-summary-icon icon-emerald" aria-hidden="true">
+                  <Coins size={17} />
                 </span>
-                <span className="kpi-icon-pill icon-emerald">
-                  <Coins size={18} />
-                </span>
-              </div>
-              <div className="kpi-body">
-                <div className="kpi-primary-val">
-                  <strong>{formatPrice(netRevenue)}</strong>
-                  <span className="kpi-currency">ج.م</span>
-                </div>
-                <div className="kpi-sub-breakdown">
-                  {(effectiveRange === 'today' ? periodDrawerExpenses > 0 : periodExpenses > 0) && (
-                    <>
-                      <span>الإيراد الكلي: {formatPrice(totalRevenue)} ج.م</span>
-                      <span className="dot-sep">•</span>
-                    </>
-                  )}
-                  <span>{formatPrice(apptRevenue)} ج.م كشوفات</span>
-                  <span className="dot-sep">•</span>
-                  <span>{formatPrice(subRevenue)} ج.م باقات</span>
-                  {effectiveRange === 'today' && (period?.budgetExpenses || 0) > 0 && (
-                    <>
-                      <span className="dot-sep">•</span>
-                      <span title="تُخصم من صافي الشهر/الفترة وليس من درج اليوم">
-                        {formatPrice(period?.budgetExpenses || 0)} ج.م ميزانية شهرية (تُحسب في
-                        الشهر)
-                      </span>
-                    </>
-                  )}
-                  {expectedRevenue > 0 && (
-                    <>
-                      <span className="dot-sep">•</span>
-                      <span title="إيراد متوقع عند حضور وتأكيد الكشوفات القادمة">
-                        {formatPrice(expectedRevenue)} ج.م متوقع
-                      </span>
-                    </>
-                  )}
-                </div>
-                {uncoveredDeficit > 0 && (
-                  <div className="kpi-deficit-note">
-                    مصروفات أكبر من إيراد الفترة بـ {formatPrice(uncoveredDeficit)} ج.م (مغطاة من
-                    الخزنة)
+                <h2 className="analytics-summary-title">{revenueLabel}</h2>
+              </header>
+              <p className="analytics-summary-value">
+                <strong>
+                  <bdi dir="ltr">{formatPrice(netRevenue)}</bdi>
+                </strong>
+                <span className="analytics-summary-currency">ج.م</span>
+              </p>
+              <dl className="analytics-summary-details">
+                {hasPeriodExpenses && (
+                  <div>
+                    <dt>الإيراد الكلي</dt>
+                    <dd>
+                      <bdi dir="ltr">{formatPrice(totalRevenue)}</bdi> ج.م
+                    </dd>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Card 2: Appointments */}
-            <div className="kpi-card is-appointments">
-              <div className="kpi-card-header">
-                <span className="kpi-label">المواعيد والزيارات ({timeframeBadgeLabel})</span>
-                <span className="kpi-icon-pill icon-blue">
-                  <CalendarCheck2 size={18} />
-                </span>
-              </div>
-              <div className="kpi-body">
-                <div className="kpi-primary-val">
-                  <strong>{number.format(totalBooked)}</strong>
-                  <span className="kpi-unit">حالة بالعيادة</span>
+                <div>
+                  <dt>الكشوفات</dt>
+                  <dd>
+                    <bdi dir="ltr">{formatPrice(apptRevenue)}</bdi> ج.م
+                  </dd>
                 </div>
+                <div>
+                  <dt>الباقات</dt>
+                  <dd>
+                    <bdi dir="ltr">{formatPrice(subRevenue)}</bdi> ج.م
+                  </dd>
+                </div>
+                {effectiveRange === 'today' && (period?.budgetExpenses || 0) > 0 && (
+                  <div>
+                    <dt>ميزانية تُخصم شهريًا</dt>
+                    <dd>
+                      <bdi dir="ltr">{formatPrice(period?.budgetExpenses)}</bdi> ج.م
+                    </dd>
+                  </div>
+                )}
+                {expectedRevenue > 0 && (
+                  <div>
+                    <dt>إيراد متوقع</dt>
+                    <dd>
+                      <bdi dir="ltr">{formatPrice(expectedRevenue)}</bdi> ج.م
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {uncoveredDeficit > 0 && (
+                <p className="analytics-summary-status is-warning">
+                  عجز مغطى من الخزنة <bdi dir="ltr">{formatPrice(uncoveredDeficit)}</bdi> ج.م
+                </p>
+              )}
+            </article>
+
+            <article className="analytics-summary-card">
+              <header className="analytics-summary-heading">
+                <span className="analytics-summary-icon icon-blue" aria-hidden="true">
+                  <CalendarCheck2 size={17} />
+                </span>
+                <h2 className="analytics-summary-title">المواعيد والزيارات</h2>
+              </header>
+              <p className="analytics-summary-value">
+                <strong>
+                  <bdi dir="ltr">{number.format(totalBooked)}</bdi>
+                </strong>
+                <span>حالة بالعيادة</span>
+              </p>
+              <div className="analytics-summary-progress" aria-hidden="true">
                 <div
-                  className="kpi-progress-bar-wrap"
-                  title={`نسبة الحضور الفعلي: ${attendanceRate}%`}
-                >
-                  <div
-                    className="kpi-progress-fill is-blue"
-                    style={{ width: `${attendanceRate}%` }}
-                  />
-                </div>
-                <div className="kpi-sub-breakdown">
-                  <span className="highlight-text">
-                    {number.format(totalCompleted)} حضروا بالفعل
-                  </span>
-                  <span className="dot-sep">•</span>
-                  <span>{number.format(totalConfirmed)} قيد الحضور</span>
-                </div>
+                  className="is-blue"
+                  style={{ inlineSize: `${Math.min(100, attendanceRate)}%` }}
+                />
               </div>
-              <div className="kpi-footer-badge is-info">
-                <span>نسبة الحضور {attendanceRate}%</span>
-              </div>
-            </div>
+              <dl className="analytics-summary-details">
+                <div>
+                  <dt>حضروا بالفعل</dt>
+                  <dd>
+                    <bdi dir="ltr">{number.format(totalCompleted)}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>قيد الحضور</dt>
+                  <dd>
+                    <bdi dir="ltr">{number.format(totalConfirmed)}</bdi>
+                  </dd>
+                </div>
+              </dl>
+              <p className="analytics-summary-status is-info">
+                نسبة الحضور <bdi dir="ltr">{number.format(attendanceRate)}%</bdi>
+              </p>
+            </article>
 
-            {/* Card 3: Subscriptions */}
-            <div className="kpi-card is-subscriptions">
-              <div className="kpi-card-header">
-                <span className="kpi-label">الاشتراكات ورادار المرضى ({timeframeBadgeLabel})</span>
-                <span className="kpi-icon-pill icon-purple">
-                  <Users size={18} />
+            <article className="analytics-summary-card">
+              <header className="analytics-summary-heading">
+                <span className="analytics-summary-icon icon-purple" aria-hidden="true">
+                  <Users size={17} />
                 </span>
-              </div>
-              <div className="kpi-body">
-                <div className="kpi-primary-val">
-                  <strong>{number.format(activeSubs)}</strong>
-                  <span className="kpi-unit">باقة سارية</span>
+                <h2 className="analytics-summary-title">الاشتراكات</h2>
+              </header>
+              <p className="analytics-summary-value">
+                <strong>
+                  <bdi dir="ltr">{number.format(activeSubs)}</bdi>
+                </strong>
+                <span>باقة سارية</span>
+              </p>
+              <dl className="analytics-summary-details">
+                <div>
+                  <dt>اشتراكات جديدة</dt>
+                  <dd>
+                    <bdi dir="ltr">{number.format(newSubs)}</bdi>
+                  </dd>
                 </div>
-                <div className="kpi-sub-breakdown">
-                  <span>{number.format(newSubs)} اشتراك مسجل في الفترة</span>
-                </div>
-              </div>
+              </dl>
               {expiringSubs > 0 ? (
                 <Link
                   to="/admin/patients?tab=subscriptions&radar=expiring"
-                  className="kpi-footer-alert-btn"
-                  title="متابعة وتجديد اشتراكات المرضى"
+                  className="analytics-summary-status is-warning is-action"
                 >
-                  <AlertTriangle size={13} />
-                  <span>{expiringSubs} بحاجة لتجديد الباقة</span>
-                  <ArrowLeft size={11} />
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  <span>
+                    <bdi dir="ltr">{number.format(expiringSubs)}</bdi> بحاجة للتجديد
+                  </span>
+                  <ArrowLeft size={13} aria-hidden="true" />
                 </Link>
+              ) : activeSubs > 0 ? (
+                <p className="analytics-summary-status is-healthy">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  <span>لا توجد تجديدات قريبة</span>
+                </p>
               ) : (
-                <div className="kpi-footer-badge is-healthy">
-                  <CheckCircle2 size={13} />
-                  <span>كل الاشتراكات منتظمة وسارية</span>
-                </div>
+                <p className="analytics-summary-status is-neutral">لا توجد باقات سارية</p>
               )}
-            </div>
+            </article>
 
-            {/* Card 4: Capacity */}
-            <div className="kpi-card is-capacity">
-              <div className="kpi-card-header">
-                <span className="kpi-label">
-                  كفاءة السعة وتشغيل العيادة ({timeframeBadgeLabel})
+            <article className="analytics-summary-card">
+              <header className="analytics-summary-heading">
+                <span className="analytics-summary-icon icon-amber" aria-hidden="true">
+                  <Gauge size={17} />
                 </span>
-                <span className="kpi-icon-pill icon-amber">
-                  <Gauge size={18} />
-                </span>
+                <h2 className="analytics-summary-title">إشغال العيادة</h2>
+              </header>
+              <p className="analytics-summary-value">
+                <strong>
+                  <bdi dir="ltr">{number.format(capacityUtilization)}%</bdi>
+                </strong>
+              </p>
+              <div className="analytics-summary-progress" aria-hidden="true">
+                <div className="is-emerald" style={{ inlineSize: `${capacityUtilization}%` }} />
               </div>
-              <div className="kpi-body">
-                <div className="kpi-primary-val">
-                  <strong>{capacityUtilization}%</strong>
-                  <span className="kpi-unit">نسبة الإشغال</span>
-                </div>
-                <div
-                  className="kpi-progress-bar-wrap"
-                  title={`نسبة استغلال ساعات العمل: ${capacityUtilization}%`}
-                >
-                  <div
-                    className="kpi-progress-fill is-emerald"
-                    style={{ width: `${capacityUtilization}%` }}
-                  />
-                </div>
-                <div className="kpi-sub-breakdown">
-                  {turnCapacityTotal > 0 ? (
-                    <>
-                      <span>{totalBooked} حالة محجوزة</span>
-                      <span className="dot-sep">•</span>
-                      <span>من {turnCapacityTotal} دور متاح</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{hours(visitMinutes)} كشوفات منفذة</span>
-                      <span className="dot-sep">•</span>
-                      <span>{hours(scheduledMinutes)} مجدول</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="kpi-footer-badge is-neutral">
-                <span>{activeWorkDays} أيام عمل نشطة</span>
-              </div>
-            </div>
-          </div>
+              <dl className="analytics-summary-details">
+                {turnCapacityTotal > 0 ? (
+                  <>
+                    <div>
+                      <dt>حالات محجوزة</dt>
+                      <dd>
+                        <bdi dir="ltr">{number.format(totalBooked)}</bdi>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>السعة الكلية</dt>
+                      <dd>
+                        <bdi dir="ltr">{number.format(turnCapacityTotal)}</bdi> دور
+                      </dd>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <dt>مدة الكشوفات</dt>
+                      <dd>
+                        <bdi>{hours(visitMinutes)}</bdi>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>وقت مجدول</dt>
+                      <dd>
+                        <bdi>{hours(scheduledMinutes)}</bdi>
+                      </dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+              <p className="analytics-summary-status is-neutral">
+                أيام العمل <bdi dir="ltr">{number.format(activeWorkDays)}</bdi>
+              </p>
+            </article>
+          </section>
 
           {/* 📈 Section 2: Visual Charts Grid */}
           <div className="analytics-visual-charts-row">
