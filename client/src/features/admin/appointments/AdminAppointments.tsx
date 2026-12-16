@@ -56,6 +56,7 @@ import { ConsoleTitle } from '../components/ConsoleTitle';
 import { refreshAdmin } from '../lib/cache';
 import { DietPrescriptionModal } from '../prescription/DietPrescriptionModal';
 import { AppointmentReview } from './AppointmentReview';
+import { DailyCaseBadge } from './DailyCaseBadge';
 import { AwaitingOutcomeQueue } from './AwaitingOutcomeQueue';
 import { AdvancedCapacityModal } from './AdvancedCapacityModal';
 import { DailyRemindersModal } from './DailyRemindersModal';
@@ -1357,12 +1358,7 @@ export function AdminAppointments() {
                             <div className="live-chamber-details">
                               <div className="live-chamber-name-row">
                                 <h3 className="live-chamber-name">{currentActivePatient.name}</h3>
-                                {typeof currentActivePatient.turnNumber === 'number' &&
-                                  currentActivePatient.turnNumber > 0 && (
-                                    <span className="awaiting-badge-turn">
-                                      دور <bdi dir="ltr">#{currentActivePatient.turnNumber}</bdi>
-                                    </span>
-                                  )}
+                                <DailyCaseBadge number={currentActivePatient.dailyCaseNumber} />
                                 <span className="live-chamber-badge-service">
                                   {currentActivePatient.serviceTitle}
                                 </span>
@@ -1626,12 +1622,7 @@ export function AdminAppointments() {
                                   <strong className="live-next-name">
                                     {nextActivePatient.name}
                                   </strong>
-                                  {typeof nextActivePatient.turnNumber === 'number' &&
-                                    nextActivePatient.turnNumber > 0 && (
-                                      <span className="awaiting-badge-turn">
-                                        دور <bdi dir="ltr">#{nextActivePatient.turnNumber}</bdi>
-                                      </span>
-                                    )}
+                                  <DailyCaseBadge number={nextActivePatient.dailyCaseNumber} />
                                   <span
                                     className={`live-next-status-pill ${nextActivePatient.arrivedAt ? 'is-arrived' : 'is-pending'}`}
                                   >
@@ -1965,13 +1956,7 @@ export function AdminAppointments() {
                                     {/* Col 2: Timing & Queue Status (Matching AwaitingOutcomeQueue) */}
                                     <div className="awaiting-timing-cell">
                                       <div className="awaiting-time-badges">
-                                        {!a.isQueueOnly &&
-                                          typeof a.turnNumber === 'number' &&
-                                          a.turnNumber > 0 && (
-                                            <span className="awaiting-badge-turn">
-                                              دور <bdi dir="ltr">#{a.turnNumber}</bdi>
-                                            </span>
-                                          )}
+                                        <DailyCaseBadge number={a.dailyCaseNumber} />
                                         <span className="awaiting-badge-time">
                                           <Clock size={13} />
                                           <span>{slotDisplay(a)}</span>
@@ -2691,6 +2676,7 @@ export function AdminAppointments() {
                       {/* Timing + status */}
                       <div className="awaiting-timing-cell">
                         <div className="awaiting-time-badges">
+                          <DailyCaseBadge number={a.dailyCaseNumber} />
                           <span className="awaiting-badge-time">
                             <Clock size={13} />
                             <span>{slotDisplay(a)}</span>

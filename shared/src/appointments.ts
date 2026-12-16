@@ -186,6 +186,8 @@ export interface PatientVisitEligibility {
 }
 
 export interface AdminAppointment extends AppointmentPublic {
+  /** Registration order among bookings for the same clinic date. */
+  dailyCaseNumber?: number;
   name: string;
   phone: string;
   whatsapp: string;

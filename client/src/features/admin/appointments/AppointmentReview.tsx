@@ -36,6 +36,7 @@ import { InBodyEditor } from '../patients/InBodyEditor';
 import { PatientHistoryDrawer } from '../patients/PatientHistoryDrawer';
 import { DietPrescriptionModal } from '../prescription/DietPrescriptionModal';
 import type { ManualBookingPatient } from './ManualBooking';
+import { DailyCaseBadge } from './DailyCaseBadge';
 
 export function AppointmentReview({
   a,
@@ -143,6 +144,7 @@ export function AppointmentReview({
             {a.age} سنة
           </span>
         )}
+        <DailyCaseBadge number={a.dailyCaseNumber} />
         {a.fileNumber && (
           <span className="file-tag-pill" dir="rtl" title="رقم الملف الطبي الدائم">
             ملف #{a.fileNumber}
@@ -200,9 +202,9 @@ export function AppointmentReview({
           <dd>
             {dateLabel(a.date)}
             <br />
-            {typeof a.turnNumber === 'number'
-              ? `دور ${a.turnNumber}${(a.turnSpan || 1) > 1 ? ' (كشف مطوّل: دورين)' : ''} · حوالي ${timeLabel(a.time)}`
-              : `${timeLabel(a.time)} · تخطيطي: ${a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة`}
+            {a.isQueueOnly
+              ? 'طابور اليوم بدون ساعة محددة'
+              : `${typeof a.turnNumber === 'number' ? 'حوالي ' : ''}${timeLabel(a.time)} · مدة الحجز: ${a.bookedDurationMinutes || a.plannedDurationMinutes || a.duration} دقيقة${(a.turnSpan || 1) > 1 ? ' (كشف مطوّل: دورين)' : ''}`}
             {a.overlapOverridden && (
               <span
                 style={{ display: 'block', color: '#b45309', fontSize: '11.5px', fontWeight: 700 }}

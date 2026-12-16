@@ -45,6 +45,20 @@ export async function enrichAppointmentsWithLastVisits(
 ): Promise<Array<any>> {
   if (!appointments || appointments.length === 0) return appointments;
 
+  // Use every registration on each relevant day so filtering and pagination keep case numbers.
+  const dates = [...new Set(appointments.map((appointment) => appointment.date as string))];
+  const dailyRegistrations = await Appointment.find({ date: { $in: dates } })
+    .select('date reference')
+    .sort({ date: 1, createdAt: 1, _id: 1 })
+    .lean();
+  const caseNumbers = new Map<string, number>();
+  const countersByDate = new Map<string, number>();
+  for (const { date, reference } of dailyRegistrations) {
+    const next = (countersByDate.get(date) ?? 0) + 1;
+    caseNumbers.set(reference, next);
+    countersByDate.set(date, next);
+  }
+
   const todayStr = cairoTodayIso();
 
   // Collect phones, names, and userIds
@@ -95,7 +109,11 @@ export async function enrichAppointmentsWithLastVisits(
     .sort({ date: -1, time: -1 })
     .lean();
 
-  return appointments.map((a) => {
+  return appointments.map((appointment) => {
+    const a = {
+      ...appointment,
+      dailyCaseNumber: caseNumbers.get(appointment.reference),
+    };
     const aPhones = new Set<string>();
     for (const pv of extractPhoneVariants(a.phone)) aPhones.add(pv);
     for (const pv of extractPhoneVariants(a.whatsapp)) aPhones.add(pv);

@@ -215,6 +215,44 @@ describe('turn-based scheduling (real MongoDB)', () => {
     expect(slotAt(body, '12:30')).toMatchObject({ available: false, reason: 'booked' });
   });
 
+  it('numbers cases by registration order independently of the time slots and list filters', async () => {
+    const date = nextOpenDate();
+    const first = await manual({ time: '10:30', phone: '01077770001', date });
+    const second = await manual({ time: '10:00', phone: '01077770002', date });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const adminGet = (url: string) => request(app).get(url).set('X-Admin-Key', config.ADMIN_API_KEY);
+
+    const agenda = await adminGet('/api/admin/appointments').query({ date });
+    expect(agenda.status).toBe(200);
+    expect(agenda.body.appointments).toMatchObject([
+      {
+        reference: second.body.appointment.reference,
+        dailyCaseNumber: 2,
+        turnNumber: 1,
+        time: '10:00',
+      },
+      {
+        reference: first.body.appointment.reference,
+        dailyCaseNumber: 1,
+        turnNumber: 2,
+        time: '10:30',
+      },
+    ]);
+
+    const list = await adminGet('/api/admin/booking-list').query({
+      date,
+      search: second.body.appointment.reference,
+    });
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.appointments[0]).toMatchObject({ dailyCaseNumber: 2, turnNumber: 1 });
+
+    const body = await slots(date);
+    expect(slotAt(body, '10:30').available).toBe(false);
+    expect(slotAt(body, '10:00').available).toBe(false);
+  });
+
   it('holds two consecutive turns for a long visit and releases the second one on demand', async () => {
     const long = await manual({ time: '14:30', phone: '01055550001', longVisit: true });
     expect(long.status).toBe(201);
