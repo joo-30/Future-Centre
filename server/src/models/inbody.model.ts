@@ -14,6 +14,9 @@ export interface InBodyRecord {
   visceralFat?: number;
   waistCm?: number;
   doctorNotes?: string;
+  isPaid?: boolean;
+  feeAmount?: number;
+  recordedByName?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +34,9 @@ const inbodySchema = new Schema<InBodyRecord>(
     visceralFat: { type: Number },
     waistCm: { type: Number },
     doctorNotes: { type: String },
+    isPaid: { type: Boolean, default: false },
+    feeAmount: { type: Number, default: 0 },
+    recordedByName: { type: String, trim: true, default: '' },
   },
   schemaOptions,
 );

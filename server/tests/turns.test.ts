@@ -1,9 +1,14 @@
-import { buildTurnGrid, turnClock, turnPaceMinutes } from '@future/shared';
+import {
+  buildTurnGrid,
+  nextSequentialTurnNumber,
+  turnClock,
+  turnPaceMinutes,
+} from '@future/shared';
 import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
 import { connectDatabase } from '../src/database/connect.js';
@@ -52,6 +57,17 @@ describe('turn grid (pure)', () => {
   it('caps the day at one turn per 5 minutes', () => {
     const grid = buildTurnGrid({ start: '13:00', end: '14:00', breaks: [] }, 30);
     expect(grid).toHaveLength(12);
+  });
+
+  it('counts sequentially from 1 based only on active bookings and skips collisions', () => {
+    expect(nextSequentialTurnNumber([])).toBe(1);
+    expect(nextSequentialTurnNumber([{ turnNumber: 1 }, { turnNumber: 2 }])).toBe(3);
+    // If #2 was cancelled leaving #1 and #3, next turn skips #3 -> #4 (never reuses #2).
+    expect(nextSequentialTurnNumber([{ turnNumber: 1 }, { turnNumber: 3 }])).toBe(4);
+    // Legacy gaps (e.g. 13, 17, 18 with 3 active appointments) -> next is 4, never 19.
+    expect(
+      nextSequentialTurnNumber([{ turnNumber: 13 }, { turnNumber: 17 }, { turnNumber: 18 }]),
+    ).toBe(4);
   });
 });
 
@@ -147,7 +163,7 @@ afterAll(async () => {
 });
 
 describe('turn-based scheduling (real MongoDB)', () => {
-  it('offers one numbered turn per patient from the daily limit, independent of the 45-minute service', async () => {
+  it('offers one slot per patient from the daily limit without pre-numbering empty times', async () => {
     const body = await slots();
     expect(body.mode).toBe('turns');
     expect(body.turnPaceMinutes).toBe(30);
@@ -155,10 +171,10 @@ describe('turn-based scheduling (real MongoDB)', () => {
     expect(body.slots[0]).toMatchObject({
       time: '10:00',
       endTime: '10:30',
-      turnNumber: 1,
       available: true,
     });
-    expect(slotAt(body, '14:30').turnNumber).toBe(9);
+    expect(body.slots[0].turnNumber).toBeUndefined();
+    expect(slotAt(body, '14:30').turnNumber).toBeUndefined();
 
     // Raising the limit for one date shortens the turns for that date only.
     const date = nextOpenDate();
@@ -168,10 +184,10 @@ describe('turn-based scheduling (real MongoDB)', () => {
     expect(busier.turnPaceMinutes).toBe(15);
   });
 
-  it('books a website patient on a turn and rejects times that are not turn starts', async () => {
+  it('books a website patient on a turn starting at #1 and rejects times that are not turn starts', async () => {
     const ok = await website('10:30', '01011110001');
     expect(ok.status).toBe(201);
-    expect(ok.body.appointment.turnNumber).toBe(2);
+    expect(ok.body.appointment.turnNumber).toBe(1);
     expect(ok.body.appointment.status).toBe('pending');
 
     const offGrid = await website('10:45', '01011110002');
@@ -193,24 +209,26 @@ describe('turn-based scheduling (real MongoDB)', () => {
   it('shares turns between the front desk and the website in both directions', async () => {
     const desk = await manual({ time: '11:30', phone: '01033330001' });
     expect(desk.status).toBe(201);
-    expect(desk.body.appointment.turnNumber).toBe(4);
+    expect(desk.body.appointment.turnNumber).toBe(1);
     expect((await website('11:30', '01033330002')).status).toBe(409);
 
     const online = await website('12:00', '01033330003');
     expect(online.status).toBe(201);
+    expect(online.body.appointment.turnNumber).toBe(2);
     expect((await manual({ time: '12:00', phone: '01033330004' })).status).toBe(409);
 
     // An explicit front-desk override still records an extra patient on a taken turn.
     const extra = await manual({ time: '12:00', phone: '01033330005', allowOverlap: true });
     expect(extra.status).toBe(201);
     expect(extra.body.appointment.overlapOverridden).toBe(true);
+    expect(extra.body.appointment.turnNumber).toBe(3);
   });
 
   it('places a front-desk time typed inside a turn on that whole turn', async () => {
     const walkIn = await manual({ time: '12:40', phone: '01044440001' });
     expect(walkIn.status).toBe(201);
     expect(walkIn.body.appointment.time).toBe('12:40');
-    expect(walkIn.body.appointment.turnNumber).toBe(6);
+    expect(walkIn.body.appointment.turnNumber).toBe(1);
     const body = await slots();
     expect(slotAt(body, '12:30')).toMatchObject({ available: false, reason: 'booked' });
   });
@@ -283,7 +301,7 @@ describe('turn-based scheduling (real MongoDB)', () => {
       time: '16:00',
     });
     expect(moved.status).toBe(200);
-    expect(moved.body.turnNumber).toBe(12);
+    expect(moved.body.turnNumber).toBe(1);
     const body = await slots();
     expect(slotAt(body, '15:30').available).toBe(true);
     expect(slotAt(body, '16:00').available).toBe(false);
@@ -435,5 +453,60 @@ describe('turn-based scheduling (real MongoDB)', () => {
     ]);
     expect(d4!.queueOrder!).toBeLessThan(d3!.queueOrder!);
     expect(d3!.queueOrder!).toBeLessThan(d5!.queueOrder!);
+  });
+
+  it('counts sequentially from 1 on manual bookings regardless of elapsed morning hours or slot positions', async () => {
+    const openDate = nextOpenDate();
+    const fakeNow = DateTime.fromISO(`${openDate}T12:05`, { zone: 'Africa/Cairo' }).toJSDate();
+    vi.useFakeTimers({ toFake: ['Date'], now: fakeNow });
+    try {
+      // Seed hours are 10:00–18:00 (30-min turns: 10:00, 10:30, 11:00, 11:30 have elapsed empty).
+      const avail = await request(app)
+        .get('/api/admin/manual-availability')
+        .set('X-Admin-Key', config.ADMIN_API_KEY)
+        .query({ serviceId: 'nutrition', date: openDate });
+      expect(avail.status).toBe(200);
+      expect(avail.body.nextTurnNumber).toBe(1);
+      const availSlots = avail.body.slots as Array<{
+        time: string;
+        turnNumber?: number;
+        available: boolean;
+        reason: string;
+      }>;
+      expect(availSlots.find((s) => s.time === '10:00')?.reason).toBe('past');
+      expect(availSlots.find((s) => s.time === '10:00')?.turnNumber).toBeUndefined();
+      // Empty future/current slots do not carry fake pre-assigned turn numbers.
+      expect(availSlots.find((s) => s.time === '12:00')).toMatchObject({
+        available: true,
+      });
+      expect(availSlots.find((s) => s.time === '12:00')?.turnNumber).toBeUndefined();
+
+      // 1st manual booking at 17:00 (even near end of day!) -> turn #1
+      const first = await manual({ date: openDate, time: '17:00', phone: '01055510001' });
+      expect(first.status).toBe(201);
+      expect(first.body.appointment.turnNumber).toBe(1);
+
+      // 2nd manual booking at 12:00 -> turn #2 (never jumps!)
+      const second = await manual({ date: openDate, time: '12:00', phone: '01055510002' });
+      expect(second.status).toBe(201);
+      expect(second.body.appointment.turnNumber).toBe(2);
+
+      // Walk-in overlap at 12:10 -> turn #3
+      const overlap = await manual({
+        date: openDate,
+        time: '12:10',
+        phone: '01055510003',
+        allowOverlap: true,
+      });
+      expect(overlap.status).toBe(201);
+      expect(overlap.body.appointment.turnNumber).toBe(3);
+
+      // Queue-only booking on a non-full late day -> turn #4
+      const flex = await manual({ date: openDate, phone: '01055510004', queueOnly: true });
+      expect(flex.status).toBe(201);
+      expect(flex.body.appointment.turnNumber).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

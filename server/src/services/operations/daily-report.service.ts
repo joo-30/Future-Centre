@@ -7,11 +7,18 @@ import { DailyReport } from '../../models/daily-report.model.js';
 import { DeviceCourseModel } from '../../models/device-course.model.js';
 import { DoctorShift } from '../../models/doctor-shift.model.js';
 import { Expense } from '../../models/expense.model.js';
+import { InBody } from '../../models/inbody.model.js';
+import { InBodyPayment } from '../../models/inbody-payment.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { extractPhoneVariants } from '../../lib/consultation-eligibility.js';
 import { audit } from '../audit.service.js';
 import { getDailyZakatStatus, settleDailyZakat } from '../expenses/zakat.service.js';
 import { resolvePatientFileNumbers } from '../patients/patient-file.service.js';
+import {
+  loadServiceCatalogPriceMap,
+  resolveAppointmentDiscount,
+  summarizeReportDiscounts,
+} from './discount-summary.js';
 
 async function hydrateReportFileNumbers(
   appointmentsList: EndOfDayReport['appointmentsList'],
@@ -94,7 +101,8 @@ export async function generateEndOfDayReport(
       const netDailyDrawerRevenue = Math.max(
         0,
         (archived.metrics.clinicAppointmentsRevenue || 0) +
-          (archived.metrics.subscriptionsCollectedRevenue || 0) -
+          (archived.metrics.subscriptionsCollectedRevenue || 0) +
+          (archived.metrics.inbodyCollectedRevenue || 0) -
           exp.dailyDrawerExpenses,
       );
       return {
@@ -113,11 +121,14 @@ export async function generateEndOfDayReport(
     }
   }
 
-  // 1. Fetch all appointments for the date
-  const dayAppts = await Appointment.find({ date: dateStr })
-    .select('+phone +whatsapp')
-    .sort({ time: 1 })
-    .lean();
+  // 1. Fetch all appointments for the date + service catalog prices
+  const [dayAppts, servicePriceMap] = await Promise.all([
+    Appointment.find({ date: dateStr })
+      .select('+phone +whatsapp')
+      .sort({ time: 1 })
+      .lean(),
+    loadServiceCatalogPriceMap(),
+  ]);
 
   // 2. Fetch doctor shift for the date
   const shift = await DoctorShift.findOne({ date: dateStr }).lean();
@@ -136,17 +147,41 @@ export async function generateEndOfDayReport(
     }
   }
 
-  // 4. Fetch subscriptions started/collected on this date
+  // 4. Fetch upfront subscriptions started/collected on this date
+  // (`per_session` subscriptions realize revenue per completed session appointment below)
   const subsToday = await SubscriptionModel.find({
     startDate: dateStr,
     status: { $nin: ['pending', 'cancelled'] },
   }).lean();
-  const subscriptionsCollectedRevenue = subsToday.reduce(
-    (sum, s) => sum + (typeof s.price === 'number' ? s.price : 0),
-    0,
-  );
+  const upfrontSubsRevenue = subsToday
+    .filter((s) => s.paymentMode !== 'per_session')
+    .reduce((sum, s) => sum + (typeof s.price === 'number' ? s.price : 0), 0);
 
-  // 5. Fetch expenses/refunds for this date
+  // 5. Fetch paid InBody scans & standalone InBody collections on this date
+  const [paidInbodies, standaloneInbodyPayments] = await Promise.all([
+    InBody.find({
+      date: dateStr,
+      isPaid: true,
+      feeAmount: { $gt: 0 },
+    })
+      .sort({ createdAt: 1 })
+      .lean(),
+    InBodyPayment.find({
+      date: dateStr,
+      amount: { $gt: 0 },
+    })
+      .sort({ createdAt: 1 })
+      .lean(),
+  ]);
+  const inbodyCollectedRevenue =
+    paidInbodies.reduce((sum, r) => sum + (typeof r.feeAmount === 'number' ? r.feeAmount : 0), 0) +
+    standaloneInbodyPayments.reduce(
+      (sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0),
+      0,
+    );
+  const inbodyPaidCount = paidInbodies.length + standaloneInbodyPayments.length;
+
+  // 6. Fetch expenses/refunds for this date
   const { dailyDrawerExpenses, monthlyBudgetExpenses, refundedAmount, expensesList } =
     await summarizeDayExpenses(dateStr);
 
@@ -195,16 +230,38 @@ export async function generateEndOfDayReport(
   const unresolvedAppts = dayAppts.filter((a) => ['pending', 'confirmed'].includes(a.status));
   const unresolvedCount = unresolvedAppts.length;
 
-  // Realized revenue: ONLY completed visits realize revenue
-  const clinicAppointmentsRevenue = completedAppts.reduce(
-    (sum, a) => sum + (typeof a.price === 'number' ? a.price : 0),
-    0,
-  );
+function appointmentCashCollected(a: {
+  price?: number | null;
+  creditUsed?: number | null;
+  creditAdded?: number | null;
+}): number {
+  const base = typeof a.price === 'number' ? a.price : 0;
+  const used = typeof a.creditUsed === 'number' ? a.creditUsed : 0;
+  const added = typeof a.creditAdded === 'number' ? a.creditAdded : 0;
+  return Math.max(0, base - used) + added;
+}
+
+  // Realized revenue: ONLY completed visits realize revenue.
+  // Subscription-linked completed visits contribute to `subscriptionsCollectedRevenue` (e.g. 70 EGP/session),
+  // while standalone clinic visits contribute to `clinicAppointmentsRevenue`.
+  const clinicAppointmentsRevenue = completedAppts
+    .filter((a) => !a.subscriptionId)
+    .reduce((sum, a) => sum + appointmentCashCollected(a), 0);
+  const subscriptionSessionsCollectedRevenue = completedAppts
+    .filter((a) => Boolean(a.subscriptionId))
+    .reduce((sum, a) => sum + appointmentCashCollected(a), 0);
+  const subscriptionsCollectedRevenue = upfrontSubsRevenue + subscriptionSessionsCollectedRevenue;
   const actualCollectedRevenue =
-    clinicAppointmentsRevenue + deviceSessionsCollectedRevenue + subscriptionsCollectedRevenue;
+    clinicAppointmentsRevenue +
+    deviceSessionsCollectedRevenue +
+    subscriptionsCollectedRevenue +
+    inbodyCollectedRevenue;
   const netDailyDrawerRevenue = Math.max(
     0,
-    clinicAppointmentsRevenue + subscriptionsCollectedRevenue - dailyDrawerExpenses,
+    clinicAppointmentsRevenue +
+      subscriptionsCollectedRevenue +
+      inbodyCollectedRevenue -
+      dailyDrawerExpenses,
   );
 
   // Outstanding amount (scheduled value of unresolved + active debt)
@@ -278,6 +335,11 @@ export async function generateEndOfDayReport(
   // Past days with zero unresolved appointments are considered closed even if the shift wasn't ended manually.
   const isShiftClosed = Boolean(shift?.endedAt) || isPastDay;
   const status: DailyReportStatus = unresolvedCount === 0 && isShiftClosed ? 'final' : 'draft';
+  const discountSummary = summarizeReportDiscounts({
+    completedAppts,
+    subscriptions: subsToday,
+    servicePriceMap,
+  });
 
   const report: EndOfDayReport = {
     date: dateStr,
@@ -302,6 +364,8 @@ export async function generateEndOfDayReport(
       clinicAppointmentsRevenue,
       deviceSessionsCollectedRevenue,
       subscriptionsCollectedRevenue,
+      inbodyCollectedRevenue,
+      inbodyPaidCount,
       outstandingUncollectedAmount,
       refundedAmount,
       dailyDrawerExpenses,
@@ -319,28 +383,60 @@ export async function generateEndOfDayReport(
       onlineCompletedCount,
       onlineAverageDurationMinutes,
       onlineTotalInterruptedMinutes,
+      freeVisitsCount: discountSummary.freeVisitsCount,
+      discountedVisitsCount: discountSummary.discountedVisitsCount,
+      totalDiscountsAmount: discountSummary.totalDiscountsAmount,
     },
     appointmentsList: await hydrateReportFileNumbers(
-      dayAppts.map((a) => ({
-        reference: a.reference,
-        patientName: a.name,
-        phone: a.phone || '',
-        channel: a.channel || 'clinic',
-        serviceTitle: a.serviceTitle,
-        status: a.status,
-        scheduledTime: a.time,
-        actualStartTime: a.sessionStartedAt ? new Date(a.sessionStartedAt).toISOString() : null,
-        actualEndTime: a.sessionEndedAt ? new Date(a.sessionEndedAt).toISOString() : null,
-        durationMinutes: a.actualDurationMinutes || a.onlineDetails?.netDurationMinutes || null,
-        price: a.price || 0,
-        paid: a.status === 'completed',
-        isNewPatient: !(
-          (a.userId && returningUserIds.has(String(a.userId))) ||
-          (a.phone && returningPhones.has(a.phone))
-        ),
-      })),
+      dayAppts.map((a) => {
+        const dInfo = resolveAppointmentDiscount(a, servicePriceMap);
+        return {
+          reference: a.reference,
+          patientName: a.name,
+          phone: a.phone || '',
+          channel: a.channel || 'clinic',
+          serviceTitle: a.serviceTitle,
+          status: a.status,
+          scheduledTime: a.time,
+          actualStartTime: a.sessionStartedAt ? new Date(a.sessionStartedAt).toISOString() : null,
+          actualEndTime: a.sessionEndedAt ? new Date(a.sessionEndedAt).toISOString() : null,
+          durationMinutes: a.actualDurationMinutes || a.onlineDetails?.netDurationMinutes || null,
+          price:
+            a.status === 'completed' && ((a.creditUsed || 0) > 0 || (a.creditAdded || 0) > 0)
+              ? appointmentCashCollected(a)
+              : dInfo.paidPrice,
+          originalPrice: dInfo.originalPrice,
+          discountAmount: dInfo.discountAmount,
+          isSubscriptionCovered: dInfo.isSubscriptionCovered,
+          subscriptionSessionNumber:
+            typeof a.subscriptionSessionNumber === 'number' ? a.subscriptionSessionNumber : null,
+          paid: a.status === 'completed',
+          isNewPatient: !(
+            (a.userId && returningUserIds.has(String(a.userId))) ||
+            (a.phone && returningPhones.has(a.phone))
+          ),
+        };
+      }),
       dayAppts,
     ),
+    discountsList: discountSummary.discountsList,
+    inbodyList: paidInbodies.map((r) => ({
+      id: String(r._id),
+      patientName: r.patientName || 'مريض',
+      patientPhone: r.patientPhone || '',
+      weight: r.weight,
+      feeAmount: typeof r.feeAmount === 'number' ? r.feeAmount : 0,
+      recordedByName: r.recordedByName || undefined,
+    })),
+    inbodyCollectionsList: standaloneInbodyPayments.map((r) => ({
+      id: String(r._id),
+      date: r.date,
+      amount: typeof r.amount === 'number' ? r.amount : 0,
+      patientName: r.patientName || '',
+      notes: r.notes || '',
+      recordedByName: r.recordedByName || '',
+      createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+    })),
     unresolvedAppointments: unresolvedAppts.map((a) => ({
       reference: a.reference,
       patientName: a.name,

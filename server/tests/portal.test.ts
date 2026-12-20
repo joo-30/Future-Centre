@@ -8,7 +8,10 @@ import { connectDatabase } from '../src/database/connect.js';
 import { Appointment } from '../src/models/appointment.model.js';
 import { ArticleModel } from '../src/models/article.model.js';
 import { Clinic } from '../src/models/clinic.model.js';
+import { InBody } from '../src/models/inbody.model.js';
 import { Interest } from '../src/models/interest.model.js';
+import { PatientNote } from '../src/models/patient-note.model.js';
+import { Prescription } from '../src/models/prescription.model.js';
 import { Reservation } from '../src/models/reservation.model.js';
 import { ServiceModel } from '../src/models/service.model.js';
 import { Session } from '../src/models/session.model.js';
@@ -582,5 +585,394 @@ describe('authenticated patient and administrative workflows', () => {
     );
     await seed();
     expect(await ServiceModel.findOne({ id: 'followup' }).lean()).toBeNull();
+  });
+
+  it('records staff attribution on manual booking and deletes appointments cleanly', async () => {
+    const admin = await administrator();
+    const date = futureDate();
+    const res = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date,
+        time: '11:00',
+        name: 'سلمى أحمد علي',
+        phone: '01011223344',
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.appointment.recordedByName).toBe('سارة');
+
+    const ref = res.body.appointment.reference as string;
+    const listRes = await admin.get('/api/admin/booking-list');
+    expect(listRes.status).toBe(200);
+    const listed = listRes.body.appointments.find((a: { reference: string }) => a.reference === ref);
+    expect(listed?.recordedByName).toBe('سارة');
+
+    expect(await Reservation.countDocuments()).toBeGreaterThan(0);
+
+    const delRes = await admin
+      .delete(`/api/admin/appointments/${encodeURIComponent(ref)}`)
+      .set('X-FC-Request', '1');
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.ok).toBe(true);
+    expect(await Appointment.findOne({ reference: ref }).lean()).toBeNull();
+    expect(await Reservation.countDocuments()).toBe(0);
+  });
+
+  it('previews all linked records before deleting a patient account and removes them atomically', async () => {
+    const admin = await administrator();
+    const created = await post(admin, '/api/admin/patients', {
+      name: 'نورهان محمد اختبار',
+      phone: '01055667788',
+      age: 26,
+    });
+    expect(created.status).toBe(201);
+    const patientId = created.body.user.id as string;
+    const patientPhone = created.body.user.phone as string;
+
+    const date = futureDate();
+    const manualBookRes = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date,
+        time: '12:00',
+        name: 'نورهان محمد اختبار',
+        phone: '01055667788',
+        consent: true,
+        userId: patientId,
+        recordedByName: 'ندى',
+      });
+    expect(manualBookRes.status).toBe(201);
+
+    await Promise.all([
+      SubscriptionModel.create({
+        reference: 'SUB-DEL-1',
+        userId: new mongoose.Types.ObjectId(patientId),
+        name: 'نورهان محمد اختبار',
+        phone: patientPhone,
+        programId: 'monthly',
+        programTitle: 'متابعة شهرية',
+        price: 280,
+        sessionsTotal: 4,
+        sessionsUsed: 1,
+        startDate: date,
+        endDate: date,
+        status: 'active',
+      }),
+      InBody.create({
+        userId: new mongoose.Types.ObjectId(patientId),
+        patientName: 'نورهان محمد اختبار',
+        patientPhone,
+        date,
+        weight: 72,
+      }),
+      Prescription.create({
+        userId: new mongoose.Types.ObjectId(patientId),
+        patientName: 'نورهان محمد اختبار',
+        patientPhone,
+        date,
+        goal: 'إنقاص وزن',
+      }),
+      PatientNote.create({
+        userId: new mongoose.Types.ObjectId(patientId),
+        patientPhone,
+        patientName: 'نورهان محمد اختبار',
+        text: 'ملاحظة اختبار',
+        authorName: 'طبيبة المركز',
+      }),
+    ]);
+
+    const preview = await admin.get(`/api/admin/patients/${patientId}/delete-preview`);
+    expect(preview.status).toBe(200);
+    expect(preview.body.summary.appointmentsCount).toBe(1);
+    expect(preview.body.summary.activeAppointmentsCount).toBe(1);
+    expect(preview.body.summary.subscriptionsCount).toBe(1);
+    expect(preview.body.summary.inbodyCount).toBe(1);
+    expect(preview.body.summary.prescriptionsCount).toBe(1);
+    expect(preview.body.summary.notesCount).toBe(1);
+    expect(preview.body.summary.totalLinkedRecords).toBeGreaterThanOrEqual(5);
+
+    const del = await admin.delete(`/api/admin/patients/${patientId}`).set('X-FC-Request', '1');
+    expect(del.status).toBe(200);
+    expect(del.body.ok).toBe(true);
+    expect(del.body.deleted.appointments).toBe(1);
+    expect(del.body.deleted.subscriptions).toBe(1);
+    expect(del.body.deleted.inbody).toBe(1);
+    expect(del.body.deleted.prescriptions).toBe(1);
+    expect(del.body.deleted.notes).toBe(1);
+
+    expect(await User.findById(patientId).lean()).toBeNull();
+    expect(await Appointment.countDocuments()).toBe(0);
+    expect(await Reservation.countDocuments()).toBe(0);
+    expect(await SubscriptionModel.countDocuments()).toBe(0);
+    expect(await InBody.countDocuments()).toBe(0);
+    expect(await Prescription.countDocuments()).toBe(0);
+    expect(await PatientNote.countDocuments()).toBe(0);
+  });
+
+  it('previews and deletes an entire guest case (all appointments and records) from an appointment reference', async () => {
+    const admin = await administrator();
+    const date1 = futureDate();
+
+    const b1 = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date: date1,
+        time: '13:00',
+        name: 'حالة تجريبية - سارة محمد',
+        phone: '01099887766',
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(b1.status).toBe(201);
+
+    const b2 = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date: date1,
+        time: '12:00',
+        name: 'حالة تجريبية - سارة محمد',
+        phone: '01099887766',
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(b2.status).toBe(201);
+
+    await InBody.create({
+      patientName: 'حالة تجريبية - سارة محمد',
+      patientPhone: '+201099887766',
+      date: date1,
+      weight: 68,
+    });
+
+    const ref = b1.body.appointment.reference as string;
+    const preview = await admin.get(
+      `/api/admin/appointments/${encodeURIComponent(ref)}/case-delete-preview`,
+    );
+    expect(preview.status).toBe(200);
+    expect(preview.body.patient.hasAccount).toBe(false);
+    expect(preview.body.summary.appointmentsCount).toBe(2);
+    expect(preview.body.summary.inbodyCount).toBe(1);
+
+    const del = await admin
+      .delete(`/api/admin/appointments/${encodeURIComponent(ref)}/case`)
+      .set('X-FC-Request', '1');
+    expect(del.status).toBe(200);
+    expect(del.body.ok).toBe(true);
+    expect(del.body.deleted.appointments).toBe(2);
+    expect(del.body.deleted.inbody).toBe(1);
+
+    expect(await Appointment.countDocuments()).toBe(0);
+    expect(await Reservation.countDocuments()).toBe(0);
+    expect(await InBody.countDocuments()).toBe(0);
+  });
+
+  it('normalizes legacy subscriptions, inbody, and interest documents without throwing errors', async () => {
+    const admin = await administrator();
+    const created = await post(admin, '/api/admin/patients', {
+      name: 'مريضة بيانات قديمة',
+      phone: '01077889900',
+    });
+    expect(created.status).toBe(201);
+    const patientObjId = new mongoose.Types.ObjectId(created.body.user.id as string);
+
+    await mongoose.connection.collection('subscriptions').insertOne({
+      reference: 'SUB-LEGACY-1',
+      userId: patientObjId,
+      patientName: 'مريضة بيانات قديمة',
+      patientPhone: '+201077889900',
+      programTitle: 'برنامج متابعة شهرية بالعيادة',
+      totalSessions: 4,
+      usedSessions: 2,
+      price: 280,
+      status: 'active',
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      createdAt: new Date(),
+    });
+
+    await mongoose.connection.collection('inbodies').insertOne({
+      userId: patientObjId,
+      date: '2026-12-05',
+      weightKg: 76.5,
+      muscleMassKg: 26.2,
+      notes: 'تحسن ملحوظ',
+      createdAt: new Date(),
+    });
+
+    await mongoose.connection.collection('interests').insertOne({
+      reference: 'INT-LEGACY-1',
+      serviceId: 'monthly',
+      serviceTitle: 'برنامج متابعة شهرية بالعيادة',
+      name: 'سارة علي',
+      phone: '+201055443322',
+      status: 'new',
+      createdAt: new Date(),
+    });
+
+    const subsRes = await admin.get('/api/admin/subscriptions');
+    expect(subsRes.status).toBe(200);
+    const sub = subsRes.body.subscriptions.find(
+      (s: { reference: string }) => s.reference === 'SUB-LEGACY-1',
+    );
+    expect(sub.name).toBe('مريضة بيانات قديمة');
+    expect(sub.sessionsTotal).toBe(4);
+    expect(sub.sessionsUsed).toBe(2);
+    expect(sub.programId).toBe('monthly');
+
+    const inbodyRes = await admin.get('/api/admin/inbody');
+    expect(inbodyRes.status).toBe(200);
+    expect(inbodyRes.body.records[0].patientName).toBe('مريضة بيانات قديمة');
+    expect(inbodyRes.body.records[0].weight).toBe(76.5);
+    expect(inbodyRes.body.records[0].muscleMass).toBe(26.2);
+    expect(inbodyRes.body.records[0].doctorNotes).toBe('تحسن ملحوظ');
+
+    const intRes = await admin.get('/api/admin/program-requests');
+    expect(intRes.status).toBe(200);
+    expect(intRes.body.interests[0].programId).toBe('monthly');
+    expect(intRes.body.interests[0].programTitle).toBe('برنامج متابعة شهرية بالعيادة');
+  });
+
+  it('splits 280 EGP 4-session monthly subscription into 70 EGP per attended session in daily/monthly reports without double-counting', async () => {
+    const admin = await administrator();
+    const cairoToday = DateTime.now().setZone('Africa/Cairo').toISODate()!;
+    const currentMonth = cairoToday.slice(0, 7);
+    const nextDate = futureDate();
+
+    // 1. Book a monthly visit for today (expected session fee = 70 EGP) and complete it
+    const b1 = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'monthly',
+        date: cairoToday,
+        time: '13:00',
+        name: 'علا حسام الدين',
+        phone: '01033445566',
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(b1.status).toBe(201);
+    const ref1 = b1.body.appointment.reference as string;
+    expect(b1.body.appointment.subscriptionId).toBeTruthy();
+    expect(b1.body.appointment.price).toBe(70);
+
+    // Immediately appears in Subscriptions tab as pending (0/4, per_session) with staff attribution,
+    // without realizing revenue before the patient actually attends
+    const preSubs = await admin.get('/api/admin/subscriptions');
+    expect(preSubs.status).toBe(200);
+    const createdSub = preSubs.body.subscriptions.find(
+      (s: { id: string }) => s.id === b1.body.appointment.subscriptionId,
+    );
+    expect(createdSub).toBeTruthy();
+    expect(createdSub.status).toBe('pending');
+    expect(createdSub.paymentMode).toBe('per_session');
+    expect(createdSub.perSessionPrice).toBe(70);
+    expect(createdSub.price).toBe(280);
+    expect(createdSub.sessionsUsed).toBe(0);
+    expect(createdSub.sessionsTotal).toBe(4);
+    expect(createdSub.recordedByName).toBe('سارة');
+
+    const preOverview = await admin.get('/api/admin/overview');
+    expect(preOverview.body.todaySubscriptionRevenue).toBe(0);
+
+    const complete1 = await post(admin, `/api/admin/appointments/${ref1}/decision`, {
+      action: 'complete',
+      price: 70,
+    });
+    expect(complete1.status).toBe(200);
+    expect(complete1.body.subscriptionSessionNumber).toBe(1);
+    expect(complete1.body.price).toBe(70);
+
+    // Revenue in overview & daily report must equal 70 (subscription session #1), NOT 280 or 140!
+    const overviewRes = await admin.get('/api/admin/overview');
+    expect(overviewRes.status).toBe(200);
+    expect(overviewRes.body.todayRevenue).toBe(0);
+    expect(overviewRes.body.todaySubscriptionRevenue).toBe(70);
+    expect(overviewRes.body.totalDailyRevenue).toBe(70);
+
+    const dailyRes1 = await admin.get(`/api/admin/reports/daily?date=${cairoToday}`);
+    expect(dailyRes1.status).toBe(200);
+    expect(dailyRes1.body.metrics.clinicAppointmentsRevenue).toBe(0);
+    expect(dailyRes1.body.metrics.subscriptionsCollectedRevenue).toBe(70);
+    expect(dailyRes1.body.metrics.actualCollectedRevenue).toBe(70);
+    const row1 = dailyRes1.body.appointmentsList.find(
+      (a: { reference: string }) => a.reference === ref1,
+    );
+    expect(row1?.price).toBe(70);
+    expect(row1?.isSubscriptionCovered).toBe(true);
+    expect(row1?.subscriptionSessionNumber).toBe(1);
+
+    // 2. Check eligibility returns activeSubscription with 3 remaining sessions and 70 EGP per session
+    const eligRes = await admin.get('/api/admin/appointments/check-eligibility').query({
+      phone: '01033445566',
+      date: nextDate,
+    });
+    expect(eligRes.status).toBe(200);
+    expect(eligRes.body.activeSubscription).toBeTruthy();
+    expect(eligRes.body.activeSubscription.sessionsTotal).toBe(4);
+    expect(eligRes.body.activeSubscription.sessionsUsed).toBe(1);
+    expect(eligRes.body.activeSubscription.remainingSessions).toBe(3);
+    expect(eligRes.body.activeSubscription.paymentMode).toBe('per_session');
+    expect(eligRes.body.activeSubscription.perSessionPrice).toBe(70);
+
+    // 3. Book session #2 today at another slot using subscriptionId -> price 70, and complete it
+    const b2 = await admin
+      .post('/api/admin/manual-booking')
+      .set('X-FC-Request', '1')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date: cairoToday,
+        time: '15:00',
+        name: 'علا حسام الدين',
+        phone: '01033445566',
+        consent: true,
+        subscriptionId: eligRes.body.activeSubscription.id,
+        recordedByName: 'سارة',
+      });
+    expect(b2.status).toBe(201);
+    expect(b2.body.appointment.price).toBe(70);
+    const ref2 = b2.body.appointment.reference as string;
+
+    const complete2 = await post(admin, `/api/admin/appointments/${ref2}/decision`, {
+      action: 'complete',
+    });
+    expect(complete2.status).toBe(200);
+    expect(complete2.body.subscriptionSessionNumber).toBe(2);
+    expect(complete2.body.price).toBe(70);
+
+    const subAfter2 = await SubscriptionModel.findById(eligRes.body.activeSubscription.id).lean();
+    expect(subAfter2?.sessionsUsed).toBe(2);
+
+    const monthlyRes = await admin.get(
+      `/api/admin/reports/monthly?month=${currentMonth}&refresh=1`,
+    );
+    expect(monthlyRes.status).toBe(200);
+    expect(monthlyRes.body.metrics.clinicAppointmentsRevenue).toBe(0);
+    expect(monthlyRes.body.metrics.subscriptionsCollectedRevenue).toBe(140);
+    expect(monthlyRes.body.metrics.grossRevenue).toBe(140);
+
+    // 4. Deleting session #2 restores sessionsUsed back to 1
+    const del2 = await admin
+      .delete(`/api/admin/appointments/${encodeURIComponent(ref2)}`)
+      .set('X-FC-Request', '1');
+    expect(del2.status).toBe(200);
+    const subAfterDel = await SubscriptionModel.findById(eligRes.body.activeSubscription.id).lean();
+    expect(subAfterDel?.sessionsUsed).toBe(1);
   });
 });

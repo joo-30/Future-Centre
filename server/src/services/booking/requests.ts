@@ -9,11 +9,18 @@ import { tokenFor } from '../../lib/tracking-tokens.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
 import { Clinic } from '../../models/clinic.model.js';
 import { ServiceModel } from '../../models/service.model.js';
+import { SubscriptionModel } from '../../models/subscription.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
+import {
+  resolveSubscriptionPayment,
+  resolveSubscriptionSessions,
+} from '../../presenters/portal.js';
+import { createPendingMonthlySubscriptionOnBooking } from '../patients/subscription-sync.service.js';
 import {
   dayTurnGrid,
   isTurnMode,
   minutes,
+  nextSequentialTurnNumber,
   resolveBookingPlanning,
   resolveTurnRange,
   slotPolicy,
@@ -59,6 +66,12 @@ export async function createBooking(
     longVisit?: boolean;
     /** Dashboard flex-queue entry without tying the patient to a fixed clock slot. */
     queueOnly?: boolean;
+    /** Staff member / secretary name who manually recorded the appointment. */
+    recordedByName?: string;
+    /** Active subscription ID when booking is covered by an existing monthly/package subscription. */
+    subscriptionId?: string;
+    /** Optional admin-specified fee (e.g. discount or 0 for free consultation/follow-up). */
+    customPrice?: number | null;
   },
 ) {
   await expirePending();
@@ -73,6 +86,7 @@ export async function createBooking(
       autoConfirm,
       allowOverlap,
       ...(options?.longVisit ? { longVisit: true } : {}),
+      ...(typeof options?.customPrice === 'number' ? { customPrice: options.customPrice } : {}),
     }),
   );
   const existing = async () =>
@@ -109,12 +123,40 @@ export async function createBooking(
       const service = await ServiceModel.findOne({ id: data.serviceId }).session(session).lean();
       if (!clinic || !service || service.active === false)
         throw new ApiError(404, 'SERVICE_NOT_FOUND', 'الخدمة غير متاحة.');
-      await assertFollowupAllowed(session, {
-        serviceId: data.serviceId,
-        date: data.date,
-        userId,
-        phone: data.phone,
-      });
+      let linkedSubId: mongoose.Types.ObjectId | null = null;
+      let linkedSubTitle = '';
+      let isFollowupSubscriptionVisit = false;
+      let linkedSubDefaultSessionPrice = 0;
+      if (options?.subscriptionId && mongoose.Types.ObjectId.isValid(options.subscriptionId)) {
+        const sub: any = await SubscriptionModel.findById(options.subscriptionId)
+          .session(session)
+          .lean();
+        if (!sub || (sub.status !== 'active' && sub.status !== 'pending')) {
+          throw new ApiError(409, 'SUBSCRIPTION_INACTIVE', 'الاشتراك المحدد غير نشط حالياً.');
+        }
+        const { sessionsTotal, sessionsUsed } = resolveSubscriptionSessions(sub);
+        if (sessionsUsed >= sessionsTotal) {
+          throw new ApiError(
+            409,
+            'SUBSCRIPTION_EXHAUSTED',
+            'تم استهلاك جميع جلسات هذا الاشتراك بالفعل.',
+          );
+        }
+        const { paymentMode, perSessionPrice } = resolveSubscriptionPayment(sub);
+        linkedSubId = sub._id;
+        linkedSubTitle = sub.programTitle || 'برنامج متابعة شهرية';
+        isFollowupSubscriptionVisit = true;
+        linkedSubDefaultSessionPrice = paymentMode === 'per_session' ? perSessionPrice : 0;
+      }
+
+      if (!linkedSubId) {
+        await assertFollowupAllowed(session, {
+          serviceId: data.serviceId,
+          date: data.date,
+          userId,
+          phone: data.phone,
+        });
+      }
       const already = await Appointment.findOne({ idempotencyHash: keyHash })
         .select('+idempotencyHash +payloadHash +phone')
         .session(session)
@@ -208,25 +250,14 @@ export async function createBooking(
         if (!day.isValid || day < todayStart || day > todayStart.plus({ days: 90 })) {
           throw new ApiError(409, 'SLOT_UNAVAILABLE', 'يرجى اختيار تاريخ صحيح خلال 90 يوماً.');
         }
-        const { grid } = isTurnMode(clinic)
-          ? dayTurnGrid(clinic, data.date, { allowClosedDay: true })
-          : { grid: [] };
-        const [activeCount, latestTurnDoc] = await Promise.all([
-          Appointment.countDocuments({
-            date: data.date,
-            status: { $in: ['pending', 'confirmed', 'completed'] },
-          }).session(session),
-          Appointment.findOne({
-            date: data.date,
-            status: { $in: ['pending', 'confirmed', 'completed'] },
-            turnNumber: { $ne: null },
-          })
-            .sort({ turnNumber: -1 })
-            .select('turnNumber')
-            .session(session)
-            .lean(),
-        ]);
-        turnNumber = Math.max(grid.length, latestTurnDoc?.turnNumber || 0, activeCount) + 1;
+        const dayAppts = await Appointment.find({
+          date: data.date,
+          status: { $in: ['pending', 'confirmed', 'completed'] },
+        })
+          .select('turnNumber')
+          .session(session)
+          .lean();
+        turnNumber = nextSequentialTurnNumber(dayAppts);
         end = start;
         plannedDurationMinutes = service.duration;
         safetyBufferMinutes = 0;
@@ -237,39 +268,30 @@ export async function createBooking(
           exact: !isAdminBooking,
           longVisit: Boolean(options?.longVisit),
         });
-        if (turn) {
-          // A walk-in entered at 3:07 keeps 3:07 as its time but holds the whole 3:00 turn.
-          turnNumber = turn.turnNumber;
-          turnSpan = turn.span;
-          start = turn.start;
-          end = turn.end;
-        } else if (!isAdminBooking) {
+        if (!turn && !isAdminBooking) {
           throw new ApiError(
             409,
             'SLOT_UNAVAILABLE',
             'هذا الدور غير متاح. اختاري دورًا من القائمة.',
           );
+        }
+        const dayAppts = await Appointment.find({
+          date: data.date,
+          status: { $in: ['pending', 'confirmed', 'completed'] },
+        })
+          .select('turnNumber')
+          .session(session)
+          .lean();
+        turnNumber = nextSequentialTurnNumber(dayAppts);
+        if (turn) {
+          // A walk-in entered at 3:07 keeps 3:07 as its time but holds the whole 3:00 turn.
+          turnSpan = turn.span;
+          start = turn.start;
+          end = turn.end;
         } else {
-          // Front desk entered an overflow turn or late evening time: hold one turn's length
-          // and assign the next sequential turnNumber beyond the configured daily grid.
+          // Front desk entered an overflow turn or late evening time: hold one turn's length.
           const stepLen = Math.max(5, Math.min(30, Math.round(pace / 5) * 5 || totalBookedMinutes));
           end = Math.min(24 * 60 - 5, start + stepLen);
-          const [activeCount, latestTurnDoc] = await Promise.all([
-            Appointment.countDocuments({
-              date: data.date,
-              status: { $in: ['pending', 'confirmed', 'completed'] },
-            }).session(session),
-            Appointment.findOne({
-              date: data.date,
-              status: { $in: ['pending', 'confirmed', 'completed'] },
-              turnNumber: { $ne: null },
-            })
-              .sort({ turnNumber: -1 })
-              .select('turnNumber')
-              .session(session)
-              .lean(),
-          ]);
-          turnNumber = Math.max(grid.length, latestTurnDoc?.turnNumber || 0, activeCount) + 1;
         }
         plannedDurationMinutes = Math.max(5, end - start);
         safetyBufferMinutes = 0;
@@ -313,14 +335,63 @@ export async function createBooking(
         ? null
         : DateTime.fromISO(`${data.date}T${data.time}`, { zone: clinic.timezone }).toJSDate();
       const overlapNote = allowOverlap && isAdminBooking ? ' (مع تجاوز تعارض الوقت إدارياً)' : '';
+      const recordedByName = options?.recordedByName?.trim() || '';
+
+      const isMonthlyService = data.serviceId === 'monthly';
+      const monthlyPackagePrice = typeof service.price === 'number' ? service.price : 280;
+      const monthlySessionsCount = Math.max(1, Number(service.sessions) || 4);
+      const monthlySessionFee =
+        Math.round((monthlyPackagePrice / monthlySessionsCount) * 100) / 100;
+
+      const resolvedPrice = isFollowupSubscriptionVisit
+        ? linkedSubDefaultSessionPrice > 0 && typeof options?.customPrice === 'number'
+          ? options.customPrice
+          : linkedSubDefaultSessionPrice
+        : typeof options?.customPrice === 'number'
+          ? options.customPrice
+          : isMonthlyService
+            ? monthlySessionFee
+            : service.price;
+
+      if (isAdminBooking && isMonthlyService && !linkedSubId) {
+        const createdSub = await createPendingMonthlySubscriptionOnBooking({
+          appointmentId: id,
+          appointmentReference: reference,
+          userId,
+          name: data.name,
+          phone: data.whatsapp || data.phone,
+          date: data.date,
+          service: { ...service, price: monthlyPackagePrice },
+          recordedByName,
+          session,
+        });
+        linkedSubId = createdSub._id;
+        linkedSubTitle = createdSub.programTitle;
+      }
+
+      const bySuffix = recordedByName ? ` (${recordedByName})` : '';
+      const expectedDefaultForComparison = isMonthlyService ? monthlySessionFee : service.price;
+      const priceSuffix =
+        !isFollowupSubscriptionVisit &&
+        typeof options?.customPrice === 'number' &&
+        options.customPrice !== expectedDefaultForComparison
+          ? options.customPrice === 0
+            ? ' (بالمجان · 0 ج.م)'
+            : ` (سعر مخفّض: ${options.customPrice} ج.م)`
+          : '';
+      const subSuffix = isFollowupSubscriptionVisit
+        ? ` — تكملة اشتراك «${linkedSubTitle}» (${resolvedPrice ?? 0} ج.م)`
+        : linkedSubId
+          ? ` — تم تسجيل اشتراك «${linkedSubTitle}» في قسم الاشتراكات (بانتظار التفعيل عند الحضور)`
+          : '';
       const initialHistoryMessage = autoConfirm
         ? isQueueOnly
           ? checkedInNow
-            ? `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة) مع تسجيل الوصول لصالة الانتظار.`
-            : `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة).`
+            ? `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة) مع تسجيل الوصول لصالة الانتظار${bySuffix}${priceSuffix}${subSuffix}.`
+            : `تم تسجيل وتأكيد الموعد يدوياً على طابور اليوم (دور #${turnNumber} — بدون ساعة محددة)${bySuffix}${priceSuffix}${subSuffix}.`
           : checkedInNow
-            ? `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز مع تسجيل الوصول لصالة الانتظار${overlapNote}.`
-            : `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${overlapNote}.`
+            ? `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${bySuffix} مع تسجيل الوصول لصالة الانتظار${overlapNote}${priceSuffix}${subSuffix}.`
+            : `تم تسجيل وتأكيد الموعد يدوياً بواسطة المركز${bySuffix}${overlapNote}${priceSuffix}${subSuffix}.`
         : 'تم استلام طلب الموعد، بانتظار موافقة المركز.';
       const initialActor = options?.actor || (userId ? 'patient' : 'guest');
       const nowDate = new Date();
@@ -346,7 +417,7 @@ export async function createBooking(
             turnSpan,
             isQueueOnly,
             channel: 'clinic',
-            price: service.price,
+            price: resolvedPrice,
             name: data.name,
             phone: data.phone,
             whatsapp: data.whatsapp || data.phone,
@@ -357,6 +428,10 @@ export async function createBooking(
             status: initialStatus,
             holdUntil: initialHoldUntil,
             arrivedAt: checkedInNow ? nowDate : null,
+            ...(recordedByName ? { recordedByName } : {}),
+            ...(linkedSubId
+              ? { subscriptionId: linkedSubId, subscriptionTitle: linkedSubTitle }
+              : {}),
             history: [
               {
                 status: initialStatus,

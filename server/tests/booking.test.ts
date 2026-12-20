@@ -722,4 +722,79 @@ describe('real MongoDB booking transactions', () => {
         services: [{ serviceId: 'nutrition', plannedDurationMinutes: null }],
       });
   });
+
+  it('switches appointment visit type via change_service (nutrition <-> followup <-> monthly) and syncs price & subscription', async () => {
+    const manualRes = await request(app)
+      .post('/api/admin/manual-booking')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date: nextOpenDate(),
+        time: '11:00',
+        name: 'حالة تصحيح الزيارة',
+        phone: '01012349876',
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(manualRes.status).toBe(201);
+    const ref = manualRes.body.appointment.reference as string;
+    expect(manualRes.body.appointment.serviceId).toBe('nutrition');
+
+    const toFollowup = await admin(ref, { action: 'change_service', serviceId: 'followup' });
+    expect(toFollowup.status).toBe(200);
+    expect(toFollowup.body.serviceId).toBe('followup');
+    expect(toFollowup.body.price).toBe(70);
+
+    const toMonthly = await admin(ref, { action: 'change_service', serviceId: 'monthly' });
+    expect(toMonthly.status).toBe(200);
+    expect(toMonthly.body.serviceId).toBe('monthly');
+    expect(toMonthly.body.subscriptionId).toBeTruthy();
+
+    const backToFollowup = await admin(ref, {
+      action: 'change_service',
+      serviceId: 'followup',
+      price: 70,
+    });
+    expect(backToFollowup.status).toBe(200);
+    expect(backToFollowup.body.serviceId).toBe('followup');
+    expect(backToFollowup.body.price).toBe(70);
+    expect(backToFollowup.body.subscriptionId).toBeNull();
+  });
+
+  it('persists discounted and free (0 EGP) prices on manual clinic bookings', async () => {
+    const freeConsult = await request(app)
+      .post('/api/admin/manual-booking')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'nutrition',
+        date: nextOpenDate(),
+        time: '12:00',
+        name: 'كشف مجاني',
+        phone: '01012349901',
+        price: 0,
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(freeConsult.status).toBe(201);
+    expect(freeConsult.body.appointment.price).toBe(0);
+
+    const discountedFollowup = await request(app)
+      .post('/api/admin/manual-booking')
+      .set('X-Admin-Key', config.ADMIN_API_KEY)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        serviceId: 'followup',
+        date: nextOpenDate(),
+        time: '13:00',
+        name: 'إعادة بخصم',
+        phone: '01012349902',
+        price: 35,
+        consent: true,
+        recordedByName: 'سارة',
+      });
+    expect(discountedFollowup.status).toBe(201);
+    expect(discountedFollowup.body.appointment.price).toBe(35);
+  });
 });

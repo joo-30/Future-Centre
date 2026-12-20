@@ -1235,3 +1235,36 @@ dialog.modal.modal-subscription,
     justify-content: center;
   }
 }
+
+.sub-staff-section .exp-staff-box {
+  padding-top: 0;
+  border-top: none;
+  gap: 10px;
+}
+
+.sub-staff-section .exp-staff-chip {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sub-staff-section .exp-staff-chip.is-active {
+  background: #063e32;
+  border-color: #063e32;
+}
+
+@media (max-width: 560px) {
+  .sub-staff-section .exp-staff-add-row {
+    flex-wrap: wrap;
+  }
+  .sub-staff-section .exp-staff-add-row .exp-staff-input {
+    flex: 1 1 180px;
+    min-height: 42px;
+  }
+  .sub-staff-section .exp-staff-add-btn {
+    min-height: 42px;
+    justify-content: center;
+  }
+}

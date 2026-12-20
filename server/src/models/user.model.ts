@@ -2,6 +2,18 @@ import type { UserRole } from '@future/shared';
 import mongoose, { Schema } from 'mongoose';
 import { schemaOptions } from './options.js';
 
+export interface UserCreditEntry {
+  _id?: mongoose.Types.ObjectId;
+  type: 'add' | 'deduct';
+  amount: number;
+  balanceAfter: number;
+  note: string;
+  date: string;
+  appointmentRef?: string;
+  actorName?: string;
+  createdAt: Date;
+}
+
 export interface UserRecord {
   _id: mongoose.Types.ObjectId;
   fileNumber?: number;
@@ -9,6 +21,8 @@ export interface UserRecord {
   phone: string;
   role: UserRole;
   age?: number | null;
+  creditBalance?: number;
+  creditHistory?: UserCreditEntry[];
   passwordHash: string;
   recoveryHash: string;
   authVersion: number;
@@ -16,6 +30,20 @@ export interface UserRecord {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const creditEntrySchema = new Schema<UserCreditEntry>(
+  {
+    type: { type: String, enum: ['add', 'deduct'], required: true },
+    amount: { type: Number, required: true, min: 0 },
+    balanceAfter: { type: Number, required: true, min: 0 },
+    note: { type: String, trim: true, default: '' },
+    date: { type: String, required: true },
+    appointmentRef: { type: String, trim: true, default: '' },
+    actorName: { type: String, trim: true, default: '' },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
 
 const userSchema = new Schema<UserRecord>(
   {
@@ -29,6 +57,8 @@ const userSchema = new Schema<UserRecord>(
       index: true,
     },
     age: { type: Number, default: null },
+    creditBalance: { type: Number, default: 0, min: 0 },
+    creditHistory: { type: [creditEntrySchema], default: [] },
     passwordHash: { type: String, required: true, select: false },
     recoveryHash: { type: String, required: true, select: false },
     authVersion: { type: Number, default: 0 },

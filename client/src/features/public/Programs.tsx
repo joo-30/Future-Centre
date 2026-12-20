@@ -1,13 +1,15 @@
 import type { Service } from '@future/shared';
-import { ArrowLeft, Check, MapPin } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ArrowLeft, Check, MapPin, Syringe, Zap } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { WhatsAppIcon } from '../../components/icons/WhatsAppIcon';
 import { ProgramInterest } from '../../components/ProgramInterest';
 import { ProgramsSkeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/ui';
 import { useCatalog } from '../../hooks/useCatalog';
-import { formatPrice } from '../../lib/api';
+import { formatPrice, whatsappUrl } from '../../lib/api';
 import { clinicServiceRank, clinicServiceTitle } from '../../lib/clinic-presentation';
+import { SCULPTING_DEVICES, SCULPTING_INJECTIONS } from '../../lib/clinic-sculpting';
 import { gsap, isReducedMotion, useGSAP } from '../../lib/motion';
 
 const numFormat = new Intl.NumberFormat('ar-EG-u-nu-latn');
@@ -33,8 +35,22 @@ function getActionMeta(s: Service) {
 
 export function Programs() {
   const mainRef = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
   const { data, isPending, error, refetch } = useCatalog();
   const [interest, setInterest] = useState<Service | null>(null);
+  const [activeSculptId, setActiveSculptId] = useState<string>('');
+
+  useEffect(() => {
+    if (!data || !hash) return;
+    const targetId = hash.slice(1);
+    setActiveSculptId(targetId.startsWith('sculpt-') ? targetId : '');
+    const target = document.getElementById(targetId);
+    if (!target || !mainRef.current?.contains(target)) return;
+    const frame = requestAnimationFrame(() => {
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data, hash]);
 
   useGSAP(
     () => {
@@ -231,6 +247,162 @@ export function Programs() {
           );
         })}
       </div>
+
+      {/* Row 3: Body Sculpting, Injections & Devices (Cohesive with Programs Sanctuary) */}
+      <section
+        id="body-sculpting"
+        className="programs-sculpting-section"
+        aria-labelledby="programs-sculpting-title"
+      >
+        <header className="programs-sculpting-head">
+          <span className="programs-sanctuary-kicker">تقنيات مساعدة · تنسيق القوام</span>
+          <h2 id="programs-sculpting-title">جلسات التفتيت والأجهزة والحقن الموضعية</h2>
+          <p className="programs-sanctuary-meta">
+            <MapPin size={16} aria-hidden="true" />
+            <span>تُحدد د. رنا التقنية الأنسب لحالتكِ بعد الكشف والتقييم الطبي بمقر العيادة</span>
+          </p>
+        </header>
+
+        <div className="programs-sculpting-subblock">
+          <div className="programs-sculpting-subhead">
+            <span className="programs-sculpting-subicon" aria-hidden="true">
+              <Syringe size={18} />
+            </span>
+            <div>
+              <h3>حقن التفتيت الموضعي</h3>
+              <p>حقن موضعية متخصصة تُدمج مع جلسات الأجهزة لنتيجة أسرع وشد أفضل للجلد.</p>
+            </div>
+          </div>
+
+          <div className="programs-sculpting-grid is-two">
+            {SCULPTING_INJECTIONS.map((item) => {
+              const isTargeted = activeSculptId === item.hash;
+              return (
+                <article
+                  key={item.id}
+                  id={item.hash}
+                  onClick={() => setActiveSculptId(item.hash)}
+                  className={`programs-sculpt-injection-card ${isTargeted ? 'is-targeted' : ''}`}
+                >
+                  <div className="programs-sculpt-injection-top">
+                    <span className="programs-spotlight-badge">{item.badge}</span>
+                    <h4>{item.name}</h4>
+                    <p className="programs-spotlight-desc">{item.summary}</p>
+                  </div>
+
+                  <div className="programs-sculpt-injection-paired">
+                    <span className="programs-sculpt-paired-heading">الجلسات المصاحبة معها:</span>
+                    <ul className="programs-sculpt-paired-list">
+                      {item.pairedWith.map((device) => (
+                        <li key={device}>
+                          <Check size={15} strokeWidth={2.6} aria-hidden="true" />
+                          <span>{device}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="programs-sculpt-injection-foot">
+                    <Link
+                      className="programs-spotlight-cta"
+                      to="/booking?service=nutrition"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span>احجزي كشف تقييم</span>
+                      <ArrowLeft size={17} aria-hidden="true" />
+                    </Link>
+                    {data.clinic.whatsapp && (
+                      <a
+                        className="programs-spotlight-details programs-sculpt-wa-inline"
+                        href={whatsappUrl(data.clinic.whatsapp, item.whatsappText)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <WhatsAppIcon size={16} />
+                        <span>استفسري على واتساب</span>
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="programs-sculpting-subblock">
+          <div className="programs-sculpting-subhead">
+            <span className="programs-sculpting-subicon" aria-hidden="true">
+              <Zap size={18} />
+            </span>
+            <div>
+              <h3>أجهزة التفتيت وتنسيق القوام</h3>
+              <p>جلسات متخصصة لتفتيت الدهون الموضعية وشد الأنسجة وتقوية العضلات.</p>
+            </div>
+          </div>
+
+          <div className="programs-sculpting-grid is-three">
+            {SCULPTING_DEVICES.map((item, idx) => {
+              const isTargeted = activeSculptId === item.hash;
+              const badgeClass = idx === 1 ? 'is-followup' : idx === 2 ? 'is-women' : '';
+              return (
+                <article
+                  key={item.id}
+                  id={item.hash}
+                  onClick={() => setActiveSculptId(item.hash)}
+                  className={`programs-trio-card programs-sculpt-device-card ${isTargeted ? 'is-targeted' : ''}`}
+                >
+                  <div className="programs-trio-top">
+                    <div className="programs-sculpt-device-top">
+                      <span className={`programs-trio-badge ${badgeClass}`.trim()}>
+                        {item.badge}
+                      </span>
+                      <h4>{item.name}</h4>
+                      <p className="programs-trio-desc">{item.summary}</p>
+                    </div>
+
+                    <ul className="programs-trio-includes">
+                      {item.highlights.map((point) => (
+                        <li key={point}>
+                          <span className="programs-trio-check" aria-hidden="true">
+                            <Check size={13} strokeWidth={2.5} />
+                          </span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="programs-trio-bottom">
+                    <div className="programs-trio-actions">
+                      <Link
+                        className="programs-trio-cta"
+                        to="/booking?service=nutrition"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span>احجزي كشف تقييم</span>
+                        <ArrowLeft size={16} aria-hidden="true" />
+                      </Link>
+                      {data.clinic.whatsapp && (
+                        <a
+                          className="programs-trio-details programs-sculpt-wa-inline"
+                          href={whatsappUrl(data.clinic.whatsapp, item.whatsappText)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <WhatsAppIcon size={15} />
+                          <span>استفسري</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       <ProgramInterest program={interest} onClose={() => setInterest(null)} />
     </main>

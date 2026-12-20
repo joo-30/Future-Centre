@@ -1,11 +1,18 @@
-import type mongoose from 'mongoose';
+import mongoose from 'mongoose';
+import type { PatientDeletePreview } from '@future/shared';
 import { extractPhoneVariants } from '../../lib/consultation-eligibility.js';
 import { Appointment } from '../../models/appointment.model.js';
+import { Clinic } from '../../models/clinic.model.js';
 import { getNextFileNumber } from '../../models/counter.model.js';
 import { DeviceCourseModel } from '../../models/device-course.model.js';
 import { InBody } from '../../models/inbody.model.js';
 import { Interest } from '../../models/interest.model.js';
+import { Notification } from '../../models/notification.model.js';
+import { PatientNote } from '../../models/patient-note.model.js';
 import { Prescription } from '../../models/prescription.model.js';
+import { PushSubscription } from '../../models/push-subscription.model.js';
+import { Reservation } from '../../models/reservation.model.js';
+import { Session } from '../../models/session.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { User, type UserRecord } from '../../models/user.model.js';
 import { createUser } from '../auth.service.js';
@@ -169,4 +176,223 @@ export async function resolvePatientFileNumbers(
   }
 
   return { byUserId, byPhone };
+}
+
+export interface PatientCaseTarget {
+  user: UserRecord | null;
+  name: string;
+  phone: string;
+  extraPhones?: string[];
+  fallbackAppointmentId?: mongoose.Types.ObjectId;
+}
+
+function buildCaseDeletionFilters(target: PatientCaseTarget) {
+  const phoneSet = new Set<string>();
+  for (const raw of [target.user?.phone, target.phone, ...(target.extraPhones || [])]) {
+    for (const v of extractPhoneVariants(raw)) phoneSet.add(v);
+  }
+  const phoneVariants = Array.from(phoneSet);
+  const patientId = target.user?._id ?? null;
+
+  const orWithUser = (
+    userField: string,
+    phoneFields: string[],
+    extra?: Record<string, unknown>[],
+  ): Record<string, unknown> => {
+    const conds: Record<string, unknown>[] = [];
+    if (patientId) conds.push({ [userField]: patientId });
+    if (phoneVariants.length > 0) {
+      for (const pf of phoneFields) conds.push({ [pf]: { $in: phoneVariants } });
+    }
+    if (extra?.length) conds.push(...extra);
+    if (conds.length === 0) return { _id: null };
+    return { $or: conds };
+  };
+
+  return {
+    appointment: orWithUser(
+      'userId',
+      ['phone', 'whatsapp'],
+      target.fallbackAppointmentId ? [{ _id: target.fallbackAppointmentId }] : undefined,
+    ),
+    subscription: orWithUser('userId', ['phone']),
+    deviceCourse: orWithUser('patientId', ['patientPhone']),
+    inbody: orWithUser('userId', ['patientPhone']),
+    prescription: orWithUser('userId', ['patientPhone']),
+    note: orWithUser('userId', ['patientPhone']),
+    interest: orWithUser('userId', ['phone']),
+    notification: orWithUser('userId', ['patientPhone']),
+    pushSubscription: orWithUser('userId', ['patientPhone']),
+  };
+}
+
+export async function previewPatientCaseDeletion(
+  target: PatientCaseTarget,
+): Promise<PatientDeletePreview> {
+  const filters = buildCaseDeletionFilters(target);
+
+  const [
+    appointments,
+    subscriptions,
+    deviceCourses,
+    inbodyCount,
+    prescriptionsCount,
+    notesCount,
+    interestsCount,
+    notificationsCount,
+  ] = await Promise.all([
+    Appointment.find(filters.appointment)
+      .select('reference serviceTitle date time status')
+      .sort({ date: -1, time: -1 })
+      .lean(),
+    SubscriptionModel.find(filters.subscription)
+      .select('programTitle status sessionsUsed sessionsTotal')
+      .sort({ createdAt: -1 })
+      .lean(),
+    DeviceCourseModel.find(filters.deviceCourse)
+      .select('reference packageTitle completedSessions totalSessions paidAmount finalPrice')
+      .sort({ createdAt: -1 })
+      .lean(),
+    InBody.countDocuments(filters.inbody),
+    Prescription.countDocuments(filters.prescription),
+    PatientNote.countDocuments(filters.note),
+    Interest.countDocuments(filters.interest),
+    Notification.countDocuments(filters.notification),
+  ]);
+
+  const activeAppointmentsCount = appointments.filter((a) =>
+    ['pending', 'confirmed'].includes(a.status),
+  ).length;
+
+  const totalLinkedRecords =
+    appointments.length +
+    subscriptions.length +
+    deviceCourses.length +
+    inbodyCount +
+    prescriptionsCount +
+    notesCount +
+    interestsCount +
+    notificationsCount;
+
+  return {
+    patient: {
+      id: target.user ? String(target.user._id) : null,
+      hasAccount: Boolean(target.user),
+      fileNumber: target.user?.fileNumber,
+      name: target.user?.name || target.name,
+      phone: target.user?.phone || target.phone,
+    },
+    summary: {
+      appointmentsCount: appointments.length,
+      activeAppointmentsCount,
+      appointmentsPreview: appointments.slice(0, 6).map((a) => ({
+        reference: a.reference,
+        serviceTitle: a.serviceTitle,
+        date: a.date,
+        time: a.time,
+        status: a.status,
+      })),
+      subscriptionsCount: subscriptions.length,
+      subscriptionsPreview: subscriptions.slice(0, 6).map((s) => ({
+        id: String(s._id),
+        programTitle: s.programTitle,
+        status: s.status,
+        sessionsUsed: s.sessionsUsed,
+        sessionsTotal: s.sessionsTotal,
+      })),
+      deviceCoursesCount: deviceCourses.length,
+      deviceCoursesPreview: deviceCourses.slice(0, 6).map((c) => ({
+        id: String(c._id),
+        reference: c.reference,
+        packageTitle: c.packageTitle,
+        completedSessions: c.completedSessions,
+        totalSessions: c.totalSessions,
+        paidAmount: c.paidAmount,
+        finalPrice: c.finalPrice,
+      })),
+      inbodyCount,
+      prescriptionsCount,
+      notesCount,
+      interestsCount,
+      notificationsCount,
+      totalLinkedRecords,
+    },
+  };
+}
+
+export async function executePatientCaseDeletion(target: PatientCaseTarget) {
+  const filters = buildCaseDeletionFilters(target);
+  let deletedSummary = {
+    accountDeleted: false,
+    appointments: 0,
+    subscriptions: 0,
+    deviceCourses: 0,
+    inbody: 0,
+    prescriptions: 0,
+    notes: 0,
+    interests: 0,
+    notifications: 0,
+  };
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const appts = await Appointment.find(filters.appointment)
+        .select('_id')
+        .session(session)
+        .lean();
+      const apptIds = appts.map((a) => a._id);
+      if (apptIds.length > 0) {
+        await Clinic.updateOne({ key: 'main' }, { $inc: { revision: 1 } }, { session });
+        await Reservation.deleteMany({ appointmentId: { $in: apptIds } }, { session });
+      }
+
+      const [
+        apptDel,
+        subDel,
+        courseDel,
+        inbodyDel,
+        rxDel,
+        noteDel,
+        interestDel,
+        notifDel,
+      ] = await Promise.all([
+        Appointment.deleteMany(filters.appointment, { session }),
+        SubscriptionModel.deleteMany(filters.subscription, { session }),
+        DeviceCourseModel.deleteMany(filters.deviceCourse, { session }),
+        InBody.deleteMany(filters.inbody, { session }),
+        Prescription.deleteMany(filters.prescription, { session }),
+        PatientNote.deleteMany(filters.note, { session }),
+        Interest.deleteMany(filters.interest, { session }),
+        Notification.deleteMany(filters.notification, { session }),
+        PushSubscription.deleteMany(filters.pushSubscription, { session }),
+        target.user ? Session.deleteMany({ userId: target.user._id }, { session }) : Promise.resolve(),
+      ]);
+
+      let accountDeleted = false;
+      if (target.user) {
+        const uDel = await User.deleteOne(
+          { _id: target.user._id, role: 'patient' },
+          { session },
+        );
+        accountDeleted = (uDel.deletedCount ?? 0) > 0;
+      }
+
+      deletedSummary = {
+        accountDeleted,
+        appointments: apptDel.deletedCount ?? 0,
+        subscriptions: subDel.deletedCount ?? 0,
+        deviceCourses: courseDel.deletedCount ?? 0,
+        inbody: inbodyDel.deletedCount ?? 0,
+        prescriptions: rxDel.deletedCount ?? 0,
+        notes: noteDel.deletedCount ?? 0,
+        interests: interestDel.deletedCount ?? 0,
+        notifications: notifDel.deletedCount ?? 0,
+      };
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return deletedSummary;
 }

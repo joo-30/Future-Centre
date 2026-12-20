@@ -20,10 +20,13 @@ import type {
   ExpenseFundingSource,
   ExpenseLedgerSummary,
   ExpensePublic,
+  InBodyCollectionPublic,
   InBodyRecordPublic,
   InterestPublic,
   MonthlyReport,
   PatientClinicalNote,
+  PatientCreditTransaction,
+  PatientDeletePreview,
   PatientHistoryData,
   PatientVisitEligibility,
   PrescriptionPublic,
@@ -322,6 +325,31 @@ export const adminApi = {
     send<{ ok: boolean; report: MonthlyReport }>('/admin/reports/monthly/finalize', data),
   decision: (reference: string, body: unknown) =>
     send<AppointmentPublic>(`/admin/appointments/${reference}/decision`, body),
+  deleteAppointment: (reference: string) =>
+    send<{ ok: boolean; reference: string }>(
+      `/admin/appointments/${encodeURIComponent(reference)}`,
+      {},
+      'DELETE',
+    ),
+  appointmentCaseDeletePreview: (reference: string) =>
+    request<PatientDeletePreview>(
+      `/admin/appointments/${encodeURIComponent(reference)}/case-delete-preview`,
+    ),
+  deleteAppointmentCase: (reference: string) =>
+    send<{
+      ok: boolean;
+      deleted: {
+        accountDeleted: boolean;
+        appointments: number;
+        subscriptions: number;
+        deviceCourses: number;
+        inbody: number;
+        prescriptions: number;
+        notes: number;
+        interests: number;
+        notifications: number;
+      };
+    }>(`/admin/appointments/${encodeURIComponent(reference)}/case`, {}, 'DELETE'),
   reorderQueue: (orderedReferences: string[]) =>
     send<{ ok: boolean }>('/admin/appointments/reorder-queue', { orderedReferences }),
   services: () => request<{ services: Service[] }>('/admin/services'),
@@ -345,6 +373,22 @@ export const adminApi = {
       `/admin/patients/${id}/reset-password`,
       { password },
     ),
+  patientDeletePreview: (id: string) =>
+    request<PatientDeletePreview>(`/admin/patients/${encodeURIComponent(id)}/delete-preview`),
+  deletePatient: (id: string) =>
+    send<{
+      ok: boolean;
+      deleted: {
+        appointments: number;
+        subscriptions: number;
+        deviceCourses: number;
+        inbody: number;
+        prescriptions: number;
+        notes: number;
+        interests: number;
+        notifications: number;
+      };
+    }>(`/admin/patients/${encodeURIComponent(id)}`, {}, 'DELETE'),
   interests: () => request<{ interests: InterestPublic[] }>('/admin/program-requests'),
   interest: (id: string, status: string) =>
     send(`/admin/program-requests/${id}`, { status }, 'PATCH'),
@@ -384,6 +428,21 @@ export const adminApi = {
     }>('/admin/inbody/extract', body, 'POST'),
   saveInbody: (body: unknown) => send<InBodyRecordPublic>('/admin/inbody', body, 'POST'),
   deleteInbody: (id: string) => send<{ ok: boolean }>(`/admin/inbody/${id}`, {}, 'DELETE'),
+  inbodyCollectionsList: (date?: string) =>
+    request<{
+      date: string;
+      totalAmount: number;
+      count: number;
+      items: InBodyCollectionPublic[];
+    }>('/admin/inbody-collections' + (date ? `?${new URLSearchParams({ date })}` : '')),
+  createInbodyCollection: (body: {
+    date?: string;
+    amount: number;
+    patientName?: string;
+    notes?: string;
+  }) => send<{ item: InBodyCollectionPublic }>('/admin/inbody-collections', body, 'POST'),
+  deleteInbodyCollection: (id: string) =>
+    send<{ ok: boolean }>(`/admin/inbody-collections/${id}`, {}, 'DELETE'),
   prescriptionsList: (search = '') =>
     request<{ prescriptions: PrescriptionPublic[] }>(
       '/admin/prescriptions?' + new URLSearchParams({ search }),
@@ -403,6 +462,15 @@ export const adminApi = {
       text,
       patientName,
     }),
+  adjustPatientCredit: (
+    identifier: string,
+    body: { action: 'add' | 'deduct'; amount: number; note?: string; patientName?: string },
+  ) =>
+    send<{ creditBalance: number; creditHistory: PatientCreditTransaction[] }>(
+      `/admin/patients/${encodeURIComponent(identifier)}/credit`,
+      body,
+      'POST',
+    ),
   stories: () => request<{ stories: SuccessStory[] }>('/admin/stories'),
   saveStory: (s: Partial<SuccessStory> & { id?: string }) =>
     s.id

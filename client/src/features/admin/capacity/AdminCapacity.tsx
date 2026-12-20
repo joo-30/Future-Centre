@@ -168,22 +168,24 @@ export function AdminCapacity() {
     }
   }, [activeStats.date, activeStats.limit]);
 
-  // 1. Instant save of the General Default Limit
+  // 1. Instant save of the General Default Limit (clears recurring weekday rules so the default applies cleanly to all regular days)
   const handleSaveGeneralLimit = async (newMax: number) => {
     setSaving(true);
     setError('');
     setSuccess('');
     try {
+      const clearedWeekdays: Record<string, number> = {};
       const payload: DailyLimitData = {
         enabled,
         showToPatients,
         maxPatients: Number(newMax),
-        weekdayLimits,
+        weekdayLimits: clearedWeekdays,
         dateOverrides,
         closedMessage: closedMessage.trim(),
       };
       await adminApi.saveCapacity(payload);
       setMaxPatients(newMax);
+      setWeekdayLimits(clearedWeekdays);
       setSuccess(`تم اعتماد (${newMax} حالة) كحد عام قياسي لجميع أيام العيادة بنجاح!`);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
       setTimeout(() => setSuccess(''), 4000);
@@ -283,6 +285,36 @@ export function AdminCapacity() {
     }
   };
 
+  // 3b. Instant reset for a recurring weekday rule from the selected day card
+  const handleResetWeekdayRule = async (weekday: number, dayName: string) => {
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const updatedWeekdays = { ...weekdayLimits };
+      delete updatedWeekdays[String(weekday)];
+      const payload: DailyLimitData = {
+        enabled,
+        showToPatients,
+        maxPatients: Number(maxPatients) || 20,
+        weekdayLimits: updatedWeekdays,
+        dateOverrides,
+        closedMessage: closedMessage.trim(),
+      };
+      await adminApi.saveCapacity(payload);
+      setWeekdayLimits(updatedWeekdays);
+      setSuccess(
+        `تم إلغاء القاعدة الأسبوعية ليوم ${dayName} وإرجاعه للديفولت العام (${maxPatients} حالة).`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'capacity'] });
+      setTimeout(() => setSuccess(''), 4000);
+    } catch (err) {
+      setError((err as Error).message || 'تعذر إلغاء القاعدة الأسبوعية.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // 4. Save entire form (advanced settings & message)
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -338,7 +370,9 @@ export function AdminCapacity() {
 
   const isViewingToday = Boolean(todayStats && activeStats.date === todayStats.date);
   const activeDayOverride = dateOverrides[activeStats.date];
+  const activeWeekdayOverride = weekdayLimits[String(activeStats.weekday)];
   const hasActiveOverrides = Object.keys(dateOverrides).length > 0;
+  const activeWeekdayRulesCount = Object.keys(weekdayLimits).length;
 
   return (
     <div className="admin-capacity-page">
@@ -475,6 +509,11 @@ export function AdminCapacity() {
             {activeDayOverride !== undefined ? (
               <span className="sdc-override-badge">
                 ⭐ سعة مخصصة لهذا التاريخ بالذات ({activeDayOverride} حالة)
+              </span>
+            ) : activeWeekdayOverride !== undefined ? (
+              <span className="sdc-override-badge">
+                📅 قاعدة أسبوعية متكررة ليوم{' '}
+                {dateLabel(activeStats.date, { weekday: 'long' })} ({activeWeekdayOverride} حالة)
               </span>
             ) : (
               <span className="sdc-default-badge">
@@ -705,6 +744,26 @@ export function AdminCapacity() {
               </button>
             )}
 
+            {activeDayOverride === undefined && activeWeekdayOverride !== undefined && (
+              <button
+                type="button"
+                className="btn light sdc-btn-reset"
+                onClick={() =>
+                  void handleResetWeekdayRule(
+                    activeStats.weekday,
+                    dateLabel(activeStats.date, { weekday: 'long' }),
+                  )
+                }
+                disabled={saving}
+              >
+                <RotateCcw size={14} />
+                <span>
+                  إلغاء القاعدة الأسبوعية وإرجاع يوم{' '}
+                  {dateLabel(activeStats.date, { weekday: 'long' })} للديفولت ({maxPatients} حالة)
+                </span>
+              </button>
+            )}
+
             {!isViewingToday && todayStats && (
               <button
                 type="button"
@@ -925,7 +984,10 @@ export function AdminCapacity() {
       {/* Advanced Settings & Closed Notice Accordion */}
       <form onSubmit={handleSave}>
         <details className="advanced-weekly-accordion">
-          <summary>⚙️ إعدادات إضافية: رسالة اكتمال اليوم وقواعد الأسبوع المكررة (اختياري)</summary>
+          <summary>
+            ⚙️ إعدادات إضافية: رسالة اكتمال اليوم وقواعد الأسبوع المكررة (اختياري)
+            {activeWeekdayRulesCount > 0 ? ` — ${activeWeekdayRulesCount} قواعد أسبوعية مفعّلة` : ''}
+          </summary>
           <div className="advanced-weekly-body">
             {/* Client Notice Message */}
             <div className="client-message-block" style={{ borderTop: 'none', paddingTop: 0 }}>

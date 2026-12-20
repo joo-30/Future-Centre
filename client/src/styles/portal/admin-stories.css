@@ -776,7 +776,7 @@ dialog.modal.story-admin-modal,
 
 @media (max-width: 440px) {
   .stories-admin-stats {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
@@ -864,8 +864,17 @@ dialog.modal.story-admin-modal,
 @media (max-width: 500px) {
   .story-card-actions-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+  .btn-story-action {
+    min-width: 0;
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 6px;
+    text-align: center;
+    line-height: 1.25;
   }
   .btn-story-action.is-primary,
   .btn-story-action.is-outline {

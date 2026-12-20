@@ -177,12 +177,17 @@ export function Layout() {
             ))}
             <NavLink
               to={user ? '/account' : '/login'}
-              className={({ isActive }) => `mobile-nav-link ${isActive ? 'active is-active' : ''}`}
+              className={({ isActive }) =>
+                `mobile-nav-link mobile-nav-auth-link ${user ? 'is-user' : 'is-guest'} ${isActive ? 'active is-active' : ''}`
+              }
               onClick={() => setMenu(false)}
             >
               {({ isActive }) => (
                 <>
                   <span className="nav-link-label">
+                    <span className="mobile-nav-auth-icon" aria-hidden="true">
+                      {user ? <UserRound size={17} /> : <LogIn size={17} />}
+                    </span>
                     <span className="nav-title">{user ? 'حسابي' : 'تسجيل الدخول'}</span>
                     {isActive && <span className="nav-current-pill">الصفحة الحالية</span>}
                   </span>

@@ -1198,7 +1198,7 @@ textarea {
   left: 50%;
   transform: translateX(-50%);
   z-index: 99999;
-  min-width: 360px;
+  min-width: min(360px, 92vw);
   max-width: 92vw;
   background: linear-gradient(135deg, #153f26 0%, #205333 100%);
   border: 1.5px solid #2d7345;

@@ -24,9 +24,17 @@ import {
 } from '../../presenters/portal.js';
 import { coursePublic } from '../../presenters/device-course.js';
 import { audit } from '../../services/audit.service.js';
+import {
+  applyPatientCreditChange,
+  getPatientCreditSummary,
+} from '../../services/patients/patient-credit.service.js';
 import { createNotification } from '../../services/notification.service.js';
 import { createUser, passwordHash, publicUser, recoveryCode } from '../../services/auth.service.js';
-import { linkGuestRecordsToUser } from '../../services/patients/patient-file.service.js';
+import {
+  executePatientCaseDeletion,
+  linkGuestRecordsToUser,
+  previewPatientCaseDeletion,
+} from '../../services/patients/patient-file.service.js';
 import { extractInBodyFromImage, parseInBodyText } from '../../services/ai-ocr.service.js';
 import { id, subscriptionSchema } from '../../validation/subscription.js';
 export const router = Router();
@@ -354,6 +362,10 @@ router.get('/patients/:identifier/history', async (req, res) => {
 
   const activeSubDoc =
     subList.find((s) => s.status === 'active' || s.status === 'pending') || subList[0] || null;
+  const creditSummary = await getPatientCreditSummary({
+    userId: user?._id ?? null,
+    phoneVariants: phoneCandidates,
+  });
 
   res.json({
     patient: {
@@ -363,6 +375,7 @@ router.get('/patients/:identifier/history', async (req, res) => {
       phone: patientPhone,
       role: user?.role || 'patient',
       age: user?.age ?? apptList[0]?.age ?? (rxList[0]?.age ? Number(rxList[0].age) || null : null),
+      creditBalance: creditSummary.balance,
       createdAt: user?.createdAt ? new Date(user.createdAt).toISOString() : undefined,
     },
     metrics: {
@@ -378,10 +391,10 @@ router.get('/patients/:identifier/history', async (req, res) => {
       bmi,
       bmiCategory,
     },
-    activeSubscription: activeSubDoc ? subscriptionPublic(activeSubDoc, true) : null,
-    subscriptions: subList.map((s) => subscriptionPublic(s, true)),
-    inbodyRecords: inbodyList.map(inbodyPublic),
-    prescriptions: rxList.map(prescriptionPublic),
+    activeSubscription: activeSubDoc ? subscriptionPublic(activeSubDoc, true, user) : null,
+    subscriptions: subList.map((s) => subscriptionPublic(s, true, user)),
+    inbodyRecords: inbodyList.map((r) => inbodyPublic(r, user)),
+    prescriptions: rxList.map((p) => prescriptionPublic(p, user)),
     appointments: apptList.map((a) => ({
       id: String(a._id),
       reference: a.reference,
@@ -393,7 +406,39 @@ router.get('/patients/:identifier/history', async (req, res) => {
       price: a.price,
     })),
     clinicalNotes: noteList.map(patientNotePublic),
+    creditHistory: creditSummary.history,
     deviceCourses: deviceCourseList.map((c) => coursePublic(c, user?.fileNumber ?? null)),
+  });
+});
+
+router.post('/patients/:identifier/credit', async (req, res) => {
+  const { identifier } = req.params;
+  const payload = z
+    .object({
+      action: z.enum(['add', 'deduct']),
+      amount: z.coerce
+        .number()
+        .positive('يرجى إدخال مبلغ صحيح أكبر من صفر.')
+        .max(100_000, 'المبلغ أكبر من الحد المسموح.'),
+      note: z.string().trim().max(250, 'الملاحظة طويلة جدًا.').optional().default(''),
+      patientName: z.string().trim().max(100).optional(),
+    })
+    .parse(req.body);
+
+  const result = await applyPatientCreditChange({
+    identifier,
+    action: payload.action,
+    amount: payload.amount,
+    note: payload.note,
+    actorName: req.authUser?.name || '',
+    patientName: payload.patientName,
+  });
+
+  await audit(req.authUser?._id, `patient_credit.${payload.action}`, result.targetId);
+
+  res.json({
+    creditBalance: result.balance,
+    creditHistory: result.history,
   });
 });
 
@@ -482,6 +527,40 @@ router.post('/patients/:id/reset-password', async (req, res) => {
   });
 });
 
+router.get('/patients/:id/delete-preview', async (req, res) => {
+  const patientId = id.parse(req.params.id);
+  const patient = await User.findOne({ _id: patientId, role: 'patient' }).lean();
+  if (!patient) throw new ApiError(404, 'NOT_FOUND', 'حساب المريض غير موجود.');
+
+  res.json(
+    await previewPatientCaseDeletion({
+      user: patient,
+      name: patient.name,
+      phone: patient.phone,
+    }),
+  );
+});
+
+router.delete('/patients/:id', async (req, res) => {
+  const patientId = id.parse(req.params.id);
+  const patient = await User.findOne({ _id: patientId, role: 'patient' }).lean();
+  if (!patient) throw new ApiError(404, 'NOT_FOUND', 'حساب المريض غير موجود.');
+
+  const deletedSummary = await executePatientCaseDeletion({
+    user: patient,
+    name: patient.name,
+    phone: patient.phone,
+  });
+
+  await audit(
+    req.authUser?._id,
+    'patient.delete',
+    `${patient._id}:${patient.name}:${patient.phone}`,
+  );
+
+  res.json({ ok: true, deleted: deletedSummary });
+});
+
 router.get('/program-requests', async (_req, res) =>
   res.json({
     interests: (
@@ -506,11 +585,24 @@ router.patch('/program-requests/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
+async function buildUserMapForRecords(records: Array<{ userId?: unknown }>) {
+  const userIds = Array.from(
+    new Set(records.map((r) => (r.userId ? String(r.userId) : '')).filter(Boolean)),
+  );
+  if (userIds.length === 0) return new Map<string, { name?: string; phone?: string }>();
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('_id name phone')
+    .lean();
+  return new Map(users.map((u) => [String(u._id), u]));
+}
+
 router.get('/subscriptions', async (_req, res) => {
   await normalizeLegacyNumericRefs(SubscriptionModel, /^FC-P/i);
+  const rows = await SubscriptionModel.find({}).sort({ createdAt: -1 }).limit(200).lean();
+  const userMap = await buildUserMapForRecords(rows);
   res.json({
-    subscriptions: (await SubscriptionModel.find({}).sort({ createdAt: -1 }).limit(200).lean()).map(
-      (s) => subscriptionPublic(s, true),
+    subscriptions: rows.map((s) =>
+      subscriptionPublic(s, true, s.userId ? userMap.get(String(s.userId)) : null),
     ),
   });
 });
@@ -535,9 +627,21 @@ router.put('/subscriptions/:id', async (req, res) => {
     {
       $set: {
         ...data,
+        paymentMode:
+          data.paymentMode ||
+          existing?.paymentMode ||
+          (data.programId === 'monthly' ? 'per_session' : 'upfront'),
+        recordedByName:
+          data.recordedByName?.trim() || existing?.recordedByName || req.authUser?.name || '',
         userId: data.userId ? new mongoose.Types.ObjectId(data.userId) : null,
         programTitle:
           existing?.programId === data.programId ? existing.programTitle : program.title,
+      },
+      $unset: {
+        patientName: '',
+        patientPhone: '',
+        totalSessions: '',
+        usedSessions: '',
       },
       $setOnInsert: { reference: nextRef },
     },
@@ -567,17 +671,35 @@ const inbodyInputSchema = z.object({
   waistCm: z.coerce.number().min(30).max(250).optional(),
   doctorNotes: z.string().max(1000).optional(),
   userId: z.string().optional().nullable(),
+  isPaid: z.boolean().optional().default(false),
+  feeAmount: z.coerce.number().min(0).max(100000).optional().default(0),
+  recordedByName: z.string().trim().max(60).optional().default(''),
 });
 
 router.get('/inbody', async (req, res) => {
   const { search } = z.object({ search: z.string().max(100).default('') }).parse(req.query);
-  const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const trimmed = search.trim();
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let matchingUserIds: mongoose.Types.ObjectId[] = [];
+  if (trimmed) {
+    const matchedUsers = await User.find({
+      role: 'patient',
+      $or: [
+        { name: { $regex: escaped, $options: 'i' } },
+        { phone: { $regex: escaped } },
+      ],
+    })
+      .select('_id')
+      .lean();
+    matchingUserIds = matchedUsers.map((u) => u._id);
+  }
   const records = await InBody.find({
-    ...(search
+    ...(trimmed
       ? {
           $or: [
             { patientName: { $regex: escaped, $options: 'i' } },
             { patientPhone: { $regex: escaped } },
+            ...(matchingUserIds.length > 0 ? [{ userId: { $in: matchingUserIds } }] : []),
           ],
         }
       : {}),
@@ -585,7 +707,12 @@ router.get('/inbody', async (req, res) => {
     .sort({ date: -1, createdAt: -1 })
     .limit(100)
     .lean();
-  res.json({ records: records.map(inbodyPublic) });
+  const userMap = await buildUserMapForRecords(records);
+  res.json({
+    records: records.map((r) =>
+      inbodyPublic(r, r.userId ? userMap.get(String(r.userId)) : null),
+    ),
+  });
 });
 
 router.post('/inbody', async (req, res) => {
@@ -597,8 +724,12 @@ router.post('/inbody', async (req, res) => {
     const user = await User.findOne({ phone: data.patientPhone }).lean();
     if (user) linkedUserId = user._id;
   }
+  const normalizedFee = data.isPaid ? Math.round(data.feeAmount || 0) : 0;
   const created = await InBody.create({
     ...data,
+    isPaid: Boolean(data.isPaid && normalizedFee > 0),
+    feeAmount: normalizedFee,
+    recordedByName: data.recordedByName?.trim() || req.authUser?.name || '',
     userId: linkedUserId,
   });
   await audit(req.authUser?._id, 'inbody.create', String(created._id));
@@ -620,6 +751,25 @@ router.post('/inbody', async (req, res) => {
     console.error('[Notification] InBody trigger error:', err);
   }
   res.status(201).json(inbodyPublic(created.toObject()));
+});
+
+router.patch('/inbody/:id/payment', async (req, res) => {
+  const recordId = id.parse(req.params.id);
+  const body = z
+    .object({
+      isPaid: z.boolean(),
+      feeAmount: z.coerce.number().min(0).max(100000).optional().default(70),
+    })
+    .parse(req.body);
+  const normalizedFee = body.isPaid ? Math.round(body.feeAmount || 0) : 0;
+  const updated = await InBody.findByIdAndUpdate(
+    recordId,
+    { $set: { isPaid: Boolean(body.isPaid && normalizedFee > 0), feeAmount: normalizedFee } },
+    { returnDocument: 'after' },
+  ).lean();
+  if (!updated) throw new ApiError(404, 'NOT_FOUND', 'الفحص غير موجود.');
+  await audit(req.authUser?._id, 'inbody.payment', `${recordId}:${normalizedFee}`);
+  res.json(inbodyPublic(updated));
 });
 
 router.delete('/inbody/:id', async (req, res) => {
@@ -694,13 +844,28 @@ const prescriptionInputSchema = z.object({
 
 router.get('/prescriptions', async (req, res) => {
   const { search } = z.object({ search: z.string().max(100).default('') }).parse(req.query);
-  const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const trimmed = search.trim();
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let matchingUserIds: mongoose.Types.ObjectId[] = [];
+  if (trimmed) {
+    const matchedUsers = await User.find({
+      role: 'patient',
+      $or: [
+        { name: { $regex: escaped, $options: 'i' } },
+        { phone: { $regex: escaped } },
+      ],
+    })
+      .select('_id')
+      .lean();
+    matchingUserIds = matchedUsers.map((u) => u._id);
+  }
   const rows = await Prescription.find({
-    ...(search
+    ...(trimmed
       ? {
           $or: [
             { patientName: { $regex: escaped, $options: 'i' } },
             { patientPhone: { $regex: escaped } },
+            ...(matchingUserIds.length > 0 ? [{ userId: { $in: matchingUserIds } }] : []),
           ],
         }
       : {}),
@@ -708,7 +873,12 @@ router.get('/prescriptions', async (req, res) => {
     .sort({ date: -1, createdAt: -1 })
     .limit(100)
     .lean();
-  res.json({ prescriptions: rows.map(prescriptionPublic) });
+  const userMap = await buildUserMapForRecords(rows);
+  res.json({
+    prescriptions: rows.map((p) =>
+      prescriptionPublic(p, p.userId ? userMap.get(String(p.userId)) : null),
+    ),
+  });
 });
 
 router.post('/prescriptions', async (req, res) => {

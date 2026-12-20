@@ -22,12 +22,17 @@ import {
 } from '../../lib/consultation-eligibility.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { Audit } from '../../models/audit.model.js';
+import { Clinic } from '../../models/clinic.model.js';
 import { Expense } from '../../models/expense.model.js';
+import { InBody } from '../../models/inbody.model.js';
+import { InBodyPayment } from '../../models/inbody-payment.model.js';
 import { Interest } from '../../models/interest.model.js';
+import { PatientCredit } from '../../models/patient-credit.model.js';
 import { Reservation } from '../../models/reservation.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { User } from '../../models/user.model.js';
 import { publicAppointment } from '../../presenters/appointment.js';
+import { resolveSubscriptionSessions } from '../../presenters/portal.js';
 import { audit } from '../../services/audit.service.js';
 import { adminDecision, reorderWaitingQueue } from '../../services/booking/admin-actions.js';
 import { createNotification } from '../../services/notification.service.js';
@@ -39,6 +44,16 @@ import { createBooking } from '../../services/booking/requests.js';
 import { expirePending } from '../../services/booking/reservations.js';
 import { verifyQrPayload } from '../../services/qr.service.js';
 import { computeWaitingPredictions } from '../../services/operations/waiting-prediction.service.js';
+import {
+  executePatientCaseDeletion,
+  previewPatientCaseDeletion,
+  type PatientCaseTarget,
+} from '../../services/patients/patient-file.service.js';
+import {
+  buildActiveSubscriptionMapForAppointments,
+  findActiveSubscriptionForPatient,
+  revertSubscriptionOnAppointmentDelete,
+} from '../../services/patients/subscription-sync.service.js';
 
 export async function enrichAppointmentsWithLastVisits(
   appointments: Array<any>,
@@ -86,7 +101,7 @@ export async function enrichAppointmentsWithLastVisits(
       ...(allNames.length > 0 ? [{ name: { $in: allNames } }] : []),
     ],
   })
-    .select('_id name phone fileNumber')
+    .select('_id name phone fileNumber creditBalance')
     .lean();
 
   const userById = new Map<string, any>();
@@ -101,19 +116,40 @@ export async function enrichAppointmentsWithLastVisits(
     if (u.name) userByName.set(u.name.trim(), u);
   }
 
-  // Pre-fetch all past confirmed or completed visits in clinic
-  const pastVisits = await Appointment.find({
-    status: { $in: ['confirmed', 'completed'] },
-  })
-    .select('userId phone whatsapp name reference date time serviceId serviceTitle status price')
-    .sort({ date: -1, time: -1 })
-    .lean();
+  // Pre-fetch all past confirmed or completed visits in clinic + active subscriptions + patient credits
+  const [pastVisits, activeSubMap, creditDocs] = await Promise.all([
+    Appointment.find({
+      status: { $in: ['confirmed', 'completed'] },
+    })
+      .select('userId phone whatsapp name reference date time serviceId serviceTitle status price')
+      .sort({ date: -1, time: -1 })
+      .lean(),
+    buildActiveSubscriptionMapForAppointments(appointments),
+    allPhones.length > 0 || allUserIds.length > 0
+      ? PatientCredit.find({
+          $or: [
+            ...(allPhones.length > 0 ? [{ phoneKey: { $in: allPhones } }] : []),
+            ...(allUserIds.length > 0 ? [{ userId: { $in: allUserIds } }] : []),
+          ],
+        })
+          .select('phoneKey userId balance')
+          .lean()
+      : Promise.resolve([]),
+  ]);
+
+  const creditByPhone = new Map<string, number>();
+  const creditByUserId = new Map<string, number>();
+  for (const cd of creditDocs) {
+    if (cd.phoneKey) creditByPhone.set(cd.phoneKey, cd.balance || 0);
+    if (cd.userId) creditByUserId.set(String(cd.userId), cd.balance || 0);
+  }
 
   return appointments.map((appointment) => {
     const a = {
       ...appointment,
       dailyCaseNumber: caseNumbers.get(appointment.reference),
     };
+    const activeSubscription = activeSubMap.get(a.reference) || null;
     const aPhones = new Set<string>();
     for (const pv of extractPhoneVariants(a.phone)) aPhones.add(pv);
     for (const pv of extractPhoneVariants(a.whatsapp)) aPhones.add(pv);
@@ -133,6 +169,12 @@ export async function enrichAppointmentsWithLastVisits(
         ? String(a.userId)
         : null;
     const fileNumber = matchedUser?.fileNumber || a.fileNumber;
+    const resolvedCreditBalance =
+      (matchedUserId ? creditByUserId.get(matchedUserId) : undefined) ??
+      Array.from(aPhones)
+        .map((p) => creditByPhone.get(p))
+        .find((v) => typeof v === 'number') ??
+      (typeof matchedUser?.creditBalance === 'number' ? matchedUser.creditBalance : 0);
 
     // Filter past visits belonging to this patient
     const patientVisits = pastVisits.filter((v) => {
@@ -166,6 +208,7 @@ export async function enrichAppointmentsWithLastVisits(
         return {
           ...a,
           fileNumber,
+          patientCreditBalance: resolvedCreditBalance,
           lastVisit: {
             hasPreviousVisit: false,
             isRegisteredPatient: true,
@@ -177,12 +220,14 @@ export async function enrichAppointmentsWithLastVisits(
               ? `ملف #${fileNumber} • متاح الكشف والإعادة`
               : 'مريض مسجل • متاح الكشف والإعادة',
             history: [],
+            activeSubscription,
           },
         };
       }
 
       return {
         ...a,
+        patientCreditBalance: resolvedCreditBalance,
         lastVisit: {
           hasPreviousVisit: false,
           isRegisteredPatient: false,
@@ -191,6 +236,7 @@ export async function enrichAppointmentsWithLastVisits(
           statusBadge: 'new' as const,
           humanLabel: 'أول تسجيل بالنظام • متاح الكشف والإعادة',
           history: [],
+          activeSubscription,
         },
       };
     }
@@ -206,6 +252,7 @@ export async function enrichAppointmentsWithLastVisits(
     return {
       ...a,
       fileNumber,
+      patientCreditBalance: resolvedCreditBalance,
       lastVisit: {
         hasPreviousVisit: true,
         isRegisteredPatient: Boolean(matchedUser || a.userId || fileNumber),
@@ -219,6 +266,7 @@ export async function enrichAppointmentsWithLastVisits(
         statusBadge: evaluated.isConsultationValid ? ('valid' as const) : ('expired' as const),
         humanLabel,
         history,
+        activeSubscription,
       },
     };
   });
@@ -358,6 +406,7 @@ router.post('/appointments/:reference/decision', async (req, res) => {
         'reschedule',
         'decline_change',
         'update_price',
+        'change_service',
         'check_in',
         'undo_check_in',
         'start_session',
@@ -370,12 +419,18 @@ router.post('/appointments/:reference/decision', async (req, res) => {
       date: dateSchema.optional(),
       time: timeSchema.optional(),
       price: z.number().min(0).max(100000).nullable().optional(),
+      serviceId: z.string().trim().min(1).max(80).optional(),
       skipSteps: z.number().int().min(1).max(999).optional(),
+      useSubscriptionId: z.string().trim().max(64).optional(),
+      creditUsed: z.number().min(0).max(100000).optional(),
+      creditAdded: z.number().min(0).max(100000).optional(),
     })
     .strict()
     .parse(req.body);
   if (['reject', 'decline_change'].includes(d.action) && !d.reason)
     throw new ApiError(400, 'REASON_REQUIRED', 'أضيفي سبب الرفض.');
+  if (d.action === 'change_service' && !d.serviceId)
+    throw new ApiError(400, 'SERVICE_REQUIRED', 'يرجى اختيار نوع الزيارة الجديد.');
   const result = await adminDecision(
     String(req.params.reference),
     d.action,
@@ -384,6 +439,13 @@ router.post('/appointments/:reference/decision', async (req, res) => {
     d.time,
     d.price,
     d.skipSteps,
+    d.useSubscriptionId,
+    d.serviceId,
+    {
+      creditUsed: d.creditUsed,
+      creditAdded: d.creditAdded,
+      actorName: req.authUser?.name || '',
+    },
   );
   await Audit.create({
     actorId: req.authUser?._id,
@@ -437,6 +499,84 @@ router.post('/appointments/:reference/decision', async (req, res) => {
   res.json(result);
 });
 
+router.delete('/appointments/:reference', async (req, res) => {
+  const reference = String(req.params.reference || '').trim();
+  if (!reference) throw new ApiError(400, 'INVALID_REFERENCE', 'رقم الموعد غير صالح.');
+
+  const deletedInfo = { reference: '', name: '', date: '' };
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const appointment = await Appointment.findOne({ reference }).session(session).lean();
+      if (!appointment) throw new ApiError(404, 'NOT_FOUND', 'الموعد غير موجود.');
+
+      await Clinic.updateOne({ key: 'main' }, { $inc: { revision: 1 } }, { session });
+      await revertSubscriptionOnAppointmentDelete(appointment, session);
+      await Reservation.deleteMany({ appointmentId: appointment._id }, { session });
+      await Appointment.deleteOne({ _id: appointment._id }, { session });
+
+      deletedInfo.reference = appointment.reference;
+      deletedInfo.name = appointment.name;
+      deletedInfo.date = appointment.date;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  if (!deletedInfo.reference) throw new ApiError(404, 'NOT_FOUND', 'الموعد غير موجود.');
+  await audit(
+    req.authUser?._id,
+    'appointment.delete',
+    `${deletedInfo.reference}:${deletedInfo.name}:${deletedInfo.date}`,
+  );
+  res.json({ ok: true, reference: deletedInfo.reference });
+});
+
+async function resolveAppointmentCaseTarget(reference: string): Promise<PatientCaseTarget> {
+  const appt = await Appointment.findOne({ reference }).select('+phone +whatsapp').lean();
+  if (!appt) throw new ApiError(404, 'NOT_FOUND', 'الموعد أو الحالة غير موجودة.');
+
+  const phoneCandidates = [
+    ...extractPhoneVariants(appt.phone),
+    ...extractPhoneVariants(appt.whatsapp),
+  ];
+
+  let user = appt.userId
+    ? await User.findOne({ _id: appt.userId, role: 'patient' }).lean()
+    : null;
+  if (!user && phoneCandidates.length > 0) {
+    user = await User.findOne({ phone: { $in: phoneCandidates }, role: 'patient' }).lean();
+  }
+
+  return {
+    user,
+    name: user?.name || appt.name,
+    phone: user?.phone || appt.phone || appt.whatsapp || '',
+    extraPhones: [appt.phone, appt.whatsapp].filter(Boolean) as string[],
+    fallbackAppointmentId: appt._id,
+  };
+}
+
+router.get('/appointments/:reference/case-delete-preview', async (req, res) => {
+  const reference = String(req.params.reference || '').trim();
+  if (!reference) throw new ApiError(400, 'INVALID_REFERENCE', 'رقم الموعد غير صالح.');
+  const target = await resolveAppointmentCaseTarget(reference);
+  res.json(await previewPatientCaseDeletion(target));
+});
+
+router.delete('/appointments/:reference/case', async (req, res) => {
+  const reference = String(req.params.reference || '').trim();
+  if (!reference) throw new ApiError(400, 'INVALID_REFERENCE', 'رقم الموعد غير صالح.');
+  const target = await resolveAppointmentCaseTarget(reference);
+  const deleted = await executePatientCaseDeletion(target);
+  await audit(
+    req.authUser?._id,
+    'patient_case.delete',
+    `${reference}:${target.name}:${target.phone}`,
+  );
+  res.json({ ok: true, deleted });
+});
+
 router.get('/reservations', async (_req, res) =>
   res.json({ active: await Reservation.countDocuments() }),
 );
@@ -458,6 +598,8 @@ router.get('/overview', async (req, res) => {
     todayAppts,
     allActiveSubs,
     todaySubs,
+    todayPaidInbodies,
+    todayStandaloneInbodies,
     todayExpenseRows,
     total,
     completedTotal,
@@ -481,13 +623,20 @@ router.get('/overview', async (req, res) => {
     User.countDocuments({ role: 'patient' }),
     Appointment.countDocuments({ status: 'confirmed' }),
     Appointment.countDocuments({ date: today }),
-    Appointment.find({ date: today }).select('status price').lean(),
+    Appointment.find({ date: today }).select('status price subscriptionId creditUsed creditAdded').lean(),
     SubscriptionModel.find({ status: 'active' }).lean(),
     SubscriptionModel.find({
       startDate: today,
       status: { $nin: ['pending', 'cancelled'] },
+      paymentMode: { $ne: 'per_session' },
     })
       .select('price')
+      .lean(),
+    InBody.find({ date: today, isPaid: true, feeAmount: { $gt: 0 } })
+      .select('feeAmount')
+      .lean(),
+    InBodyPayment.find({ date: today, amount: { $gt: 0 } })
+      .select('amount')
       .lean(),
     Expense.find({ date: today }).select('amount fundingSource').lean(),
     Appointment.countDocuments(),
@@ -496,6 +645,7 @@ router.get('/overview', async (req, res) => {
 
   let todayRevenue = 0;
   let todayExpectedRevenue = 0;
+  let todaySubscriptionRevenue = 0;
   let todayCompleted = 0;
   let todayConfirmed = 0;
   let todayPending = 0;
@@ -503,7 +653,13 @@ router.get('/overview', async (req, res) => {
   for (const a of todayAppts) {
     if (a.status === 'completed') {
       todayCompleted++;
-      if (typeof a.price === 'number') todayRevenue += a.price;
+      if (typeof a.price === 'number') {
+        const cash =
+          Math.max(0, a.price - (typeof a.creditUsed === 'number' ? a.creditUsed : 0)) +
+          (typeof a.creditAdded === 'number' ? a.creditAdded : 0);
+        if (a.subscriptionId) todaySubscriptionRevenue += cash;
+        else todayRevenue += cash;
+      }
     } else if (a.status === 'confirmed') {
       todayConfirmed++;
       if (typeof a.price === 'number') todayExpectedRevenue += a.price;
@@ -513,10 +669,10 @@ router.get('/overview', async (req, res) => {
   }
 
   let expiringSubscriptionsCount = 0;
-  let todaySubscriptionRevenue = 0;
 
   for (const sub of allActiveSubs) {
-    const isExpiringSessions = sub.sessionsTotal - sub.sessionsUsed <= 1;
+    const { sessionsTotal, sessionsUsed } = resolveSubscriptionSessions(sub);
+    const isExpiringSessions = sessionsTotal - sessionsUsed <= 1;
     const isExpiringDate = Boolean(sub.endDate && sub.endDate <= in5Days);
     if (isExpiringSessions || isExpiringDate) {
       expiringSubscriptionsCount++;
@@ -527,7 +683,17 @@ router.get('/overview', async (req, res) => {
     if (typeof s.price === 'number') todaySubscriptionRevenue += s.price;
   }
 
-  const totalDailyRevenue = todayRevenue + todaySubscriptionRevenue;
+  const todayInbodyRevenue =
+    todayPaidInbodies.reduce(
+      (sum, r) => sum + (typeof r.feeAmount === 'number' ? r.feeAmount : 0),
+      0,
+    ) +
+    todayStandaloneInbodies.reduce(
+      (sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0),
+      0,
+    );
+
+  const totalDailyRevenue = todayRevenue + todaySubscriptionRevenue + todayInbodyRevenue;
   const todayDrawerExpenses = todayExpenseRows
     .filter((item) => item.fundingSource !== 'monthly_budget')
     .reduce((sum, item) => sum + (typeof item.amount === 'number' ? item.amount : 0), 0);
@@ -554,6 +720,7 @@ router.get('/overview', async (req, res) => {
     todayRevenue,
     todayExpectedRevenue,
     todaySubscriptionRevenue,
+    todayInbodyRevenue,
     totalDailyRevenue,
     todayExpenses: exposedExpenses,
     todayDrawerExpenses,
@@ -755,16 +922,22 @@ router.get('/appointments/check-eligibility', async (req, res) => {
   }
   if (nameClean && nameClean.length >= 3) queryConds.push({ name: nameClean });
 
-  const pastVisits =
+  const [pastVisits, activeSubscription] = await Promise.all([
     queryConds.length > 0
-      ? await Appointment.find({
+      ? Appointment.find({
           $or: queryConds,
           status: { $in: ['confirmed', 'completed'] },
         })
           .select('reference date time serviceId serviceTitle status price')
           .sort({ date: -1, time: -1 })
           .lean()
-      : [];
+      : Promise.resolve([]),
+    findActiveSubscriptionForPatient({
+      userId: matchedUserId,
+      phone: user?.phone || phone,
+      referenceDate: evaluationDateStr,
+    }),
+  ]);
 
   const history = pastVisits.map((v) => {
     const diff = diffIsoDays(todayStr, v.date);
@@ -795,6 +968,7 @@ router.get('/appointments/check-eligibility', async (req, res) => {
           : 'مريض مسجل بالعيادة',
         notice: `المريض مسجل بالمركز${user?.fileNumber ? ` برقم ملف #${user.fileNumber}` : ''} بدون زيارات سابقة مسجلة بالنظام — خيار «كشف» و«إعادة كشف (70 ج.م)» متاحان، وتبدأ مهلة الـ 30 يوماً بعد إتمام الزيارة.`,
         history: [],
+        activeSubscription,
       });
     }
 
@@ -803,11 +977,12 @@ router.get('/appointments/check-eligibility', async (req, res) => {
       isRegisteredPatient: false,
       isConsultationValid: true,
       daysRemaining: 30,
-      suggestedServiceId: 'nutrition',
+      suggestedServiceId: activeSubscription ? 'followup' : 'nutrition',
       humanLabel: 'بدون سجل مسبق • الكشف والإعادة متاحان',
       notice:
         'لا توجد زيارات سابقة مسجلة بالنظام لهذا الرقم — يمكنك اختيار «كشف (200 ج.م)» أو «إعادة كشف (70 ج.م)» لمرضى العيادة الحاليين، وتُغلق الإعادة تلقائياً بعد مرور 30 يوماً من الزيارة.',
       history: [],
+      activeSubscription,
     });
   }
 
@@ -832,6 +1007,7 @@ router.get('/appointments/check-eligibility', async (req, res) => {
         ? `الموعد القادم مسجل بتاريخ ${primaryRef.date} (${evaluated.humanLabel}) — تبدأ مهلة الـ 30 يوماً للمتابعة من يوم الموعد (${primaryRef.date})؛ يمكنك حجز المتابعة من ذلك التاريخ وحتى 30 يوماً.`
         : `استشارة سارية: آخر موعد مسجل كان بتاريخ ${primaryRef.date} (${calculateRelativeArabic(evaluated.daysAgo)})، ومتبقي ${evaluated.daysRemaining} يوماً في فترة السماح. يمكن اختيار «إعادة كشف واستشارة متابعة (70 ج.م)».`,
       history,
+      activeSubscription,
     });
   }
 
@@ -843,12 +1019,17 @@ router.get('/appointments/check-eligibility', async (req, res) => {
     daysAgo: evaluated.daysAgo,
     serviceId: primaryRef.serviceId,
     serviceTitle: primaryRef.serviceTitle,
-    isConsultationValid: false,
+    isConsultationValid: Boolean(activeSubscription),
     daysRemaining: 0,
-    suggestedServiceId: 'nutrition',
+    suggestedServiceId: activeSubscription ? 'followup' : 'nutrition',
     humanLabel: evaluated.humanLabel,
-    notice: `انتهت صلاحية المتابعة: آخر موعد مسجل كان بتاريخ ${primaryRef.date} (${calculateRelativeArabic(evaluated.daysAgo)}، أكثر من 30 يوماً). تم قفل «إعادة الكشف» وتحديد «كشف واستشارة بالعيادة (200 ج.م)» تلقائياً.`,
+    notice: activeSubscription
+      ? activeSubscription.paymentMode === 'per_session' && (activeSubscription.perSessionPrice ?? 0) > 0
+        ? `لدى المريض اشتراك نشط (${activeSubscription.programTitle} · متبقي ${activeSubscription.remainingSessions} من ${activeSubscription.sessionsTotal} جلسات) — رسوم الجلسة ضمن الاشتراك ${activeSubscription.perSessionPrice} ج.م.`
+        : `لدى المريض اشتراك نشط (${activeSubscription.programTitle} · متبقي ${activeSubscription.remainingSessions} من ${activeSubscription.sessionsTotal} جلسات) — يمكنك حجز الجلسة ضمن الاشتراك مجاناً (0 ج.م).`
+      : `انتهت صلاحية المتابعة: آخر موعد مسجل كان بتاريخ ${primaryRef.date} (${calculateRelativeArabic(evaluated.daysAgo)}، أكثر من 30 يوماً). تم قفل «إعادة الكشف» وتحديد «كشف واستشارة بالعيادة (200 ج.م)» تلقائياً.`,
     history,
+    activeSubscription,
   });
 });
 
@@ -915,12 +1096,30 @@ router.post('/manual-booking', async (req, res) => {
   const allowOverlap = Boolean(rawBody.allowOverlap);
   const longVisit = Boolean(rawBody.longVisit);
   const queueOnly = Boolean(rawBody.queueOnly);
+  const requestedRecordedByName =
+    typeof rawBody.recordedByName === 'string'
+      ? rawBody.recordedByName.trim().slice(0, 60)
+      : '';
+  const requestedSubscriptionId =
+    typeof rawBody.subscriptionId === 'string' && rawBody.subscriptionId.trim()
+      ? rawBody.subscriptionId.trim()
+      : undefined;
+  const recordedByName = requestedRecordedByName || req.authUser?.name?.trim().slice(0, 60) || '';
   const requestedAge =
     typeof rawBody.age === 'number'
       ? rawBody.age
       : typeof rawBody.age === 'string' && rawBody.age.trim() && !isNaN(Number(rawBody.age))
         ? Number(rawBody.age)
         : undefined;
+  const rawPrice = rawBody.price;
+  let requestedPrice: number | undefined;
+  if (rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '') {
+    const parsedPrice = Number(rawPrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 100000) {
+      throw new ApiError(400, 'INVALID_PRICE', 'يرجى إدخال مبلغ صحيح بين 0 و 100000 ج.م.');
+    }
+    requestedPrice = Math.round(parsedPrice);
+  }
   delete rawBody.userId;
   delete rawBody.arrivedNow;
   delete rawBody.bypassDailyCapacity;
@@ -930,6 +1129,9 @@ router.post('/manual-booking', async (req, res) => {
   delete rawBody.channel;
   delete rawBody.onlineChannelType;
   delete rawBody.age;
+  delete rawBody.price;
+  delete rawBody.recordedByName;
+  delete rawBody.subscriptionId;
 
   if (queueOnly && (!rawBody.time || typeof rawBody.time !== 'string' || !rawBody.time.trim())) {
     rawBody.time = '21:00';
@@ -962,6 +1164,9 @@ router.post('/manual-booking', async (req, res) => {
     checkedInNow: arrivedNow,
     actor: 'admin',
     bookingSource: 'admin',
+    recordedByName,
+    subscriptionId: requestedSubscriptionId,
+    ...(typeof requestedPrice === 'number' ? { customPrice: requestedPrice } : {}),
   });
 
   if (typeof requestedAge === 'number') {

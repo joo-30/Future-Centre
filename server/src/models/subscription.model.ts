@@ -15,7 +15,10 @@ export interface SubscriptionRecord {
   startDate: string;
   endDate: string;
   status: 'pending' | 'active' | 'paused' | 'completed' | 'cancelled';
+  paymentMode?: 'per_session' | 'upfront';
   notes: string;
+  recordedByName?: string;
+  sourceAppointmentId?: mongoose.Types.ObjectId | null;
 }
 
 const subscriptionSchema = new Schema<SubscriptionRecord>(
@@ -32,7 +35,10 @@ const subscriptionSchema = new Schema<SubscriptionRecord>(
     startDate: String,
     endDate: String,
     status: String,
+    paymentMode: { type: String, enum: ['per_session', 'upfront'], default: 'upfront' },
     notes: { type: String, default: '' },
+    recordedByName: { type: String, trim: true, default: '' },
+    sourceAppointmentId: { type: Schema.Types.ObjectId, default: null, index: true },
   },
   schemaOptions,
 );

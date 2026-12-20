@@ -748,8 +748,14 @@
   .admin-request-list article {
     padding: 20px 18px;
   }
+  .inbody-record-card {
+    padding: 14px 12px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
   .inbody-record-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .inbody-record-header {
@@ -760,30 +766,34 @@
   }
   .inbody-card-actions {
     display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
     width: 100% !important;
     box-sizing: border-box !important;
   }
   .inbody-action-btn {
     width: 100% !important;
-    min-height: 38px !important;
-    font-size: 11.5px !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    font-size: 12px !important;
     font-weight: 700 !important;
     padding: 7px 6px !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
     justify-content: center !important;
     border-radius: 9px !important;
     box-sizing: border-box !important;
   }
   .inbody-action-btn.wa-share {
-    grid-column: span 2 !important;
+    grid-column: auto !important;
     background: #f0fdf4 !important;
     color: #15803d !important;
     border: 1.5px solid #bbf7d0 !important;
   }
   .inbody-action-btn.delete {
-    grid-column: span 1 !important;
+    grid-column: 1 / -1 !important;
     margin: 0 !important;
     padding: 7px 8px !important;
   }
@@ -809,15 +819,15 @@
     font-size: 14px;
   }
   .patients-list > div:not(.portal-empty) {
-    padding: 20px;
-    gap: 13px;
+    padding: 14px 12px;
+    gap: 10px;
     flex-wrap: wrap;
   }
   .patients-list > div > span:not(.table-avatar) {
     margin-inline-start: 0;
   }
   .patients-list .btn {
-    margin-inline-start: auto;
+    margin-inline-start: 0;
   }
   .panel-heading {
     padding: 23px 20px;

@@ -6,6 +6,7 @@ import { requireDirectorAccess } from '../../middleware/admin-access.js';
 import { Appointment } from '../../models/appointment.model.js';
 import { Clinic, type ClinicRecord } from '../../models/clinic.model.js';
 import { Expense } from '../../models/expense.model.js';
+import { InBody } from '../../models/inbody.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { dayTurnGrid, isTurnMode, minutes } from '../../services/booking/policy.js';
 
@@ -83,28 +84,42 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
       createdAt: { $gte: first.toJSDate(), $lt: last.plus({ days: 1 }).toJSDate() },
     });
 
-  const [appointments, subscriptions, expenses, receivedDay, receivedWeek, subscriptionsActive] =
-    await Promise.all([
-      Appointment.find({ date: { $gte: queryMin, $lte: queryMax } })
-        .select('date serviceId serviceTitle duration status price -_id')
-        .lean(),
-      SubscriptionModel.find({
-        startDate: { $gte: queryMin, $lte: queryMax },
-        status: { $nin: ['pending', 'cancelled'] },
-      })
-        .select('startDate price status -_id')
-        .lean(),
-      Expense.find({ date: { $gte: queryMin, $lte: queryMax } })
-        .select('date amount fundingSource -_id')
-        .lean(),
-      receivedDuring(chosen, chosen),
-      receivedDuring(weekStartDT, weekEndDT),
-      SubscriptionModel.countDocuments({
-        status: 'active',
-        startDate: { $lte: today.toISODate() },
-        endDate: { $gte: today.toISODate() },
-      }),
-    ]);
+  const [
+    appointments,
+    subscriptions,
+    paidInbodies,
+    expenses,
+    receivedDay,
+    receivedWeek,
+    subscriptionsActive,
+  ] = await Promise.all([
+    Appointment.find({ date: { $gte: queryMin, $lte: queryMax } })
+      .select('date serviceId serviceTitle duration status price subscriptionId -_id')
+      .lean(),
+    SubscriptionModel.find({
+      startDate: { $gte: queryMin, $lte: queryMax },
+      status: { $nin: ['pending', 'cancelled'] },
+    })
+      .select('startDate price status paymentMode -_id')
+      .lean(),
+    InBody.find({
+      date: { $gte: queryMin, $lte: queryMax },
+      isPaid: true,
+      feeAmount: { $gt: 0 },
+    })
+      .select('date feeAmount -_id')
+      .lean(),
+    Expense.find({ date: { $gte: queryMin, $lte: queryMax } })
+      .select('date amount fundingSource -_id')
+      .lean(),
+    receivedDuring(chosen, chosen),
+    receivedDuring(weekStartDT, weekEndDT),
+    SubscriptionModel.countDocuments({
+      status: 'active',
+      startDate: { $lte: today.toISODate() },
+      endDate: { $gte: today.toISODate() },
+    }),
+  ]);
 
   const subscriptionsStarted = subscriptions.filter(
     (s) => s.startDate >= weekStart && s.startDate <= weekEnd,
@@ -136,11 +151,13 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
   const periodPending = periodAppointments.filter((a) => a.status === 'pending');
   const periodNoShow = periodAppointments.filter((a) => a.status === 'no_show');
 
-  // Revenue for period: ONLY completed visits count as realized revenue, plus started subscriptions
-  const periodApptRevenue = periodCompleted.reduce(
-    (sum, a) => sum + (typeof a.price === 'number' ? a.price : 0),
-    0,
-  );
+  // Revenue for period: ONLY completed visits count as realized revenue, plus upfront started subscriptions
+  const periodApptRevenue = periodCompleted
+    .filter((a) => !a.subscriptionId)
+    .reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0);
+  const periodSubApptRevenue = periodCompleted
+    .filter((a) => Boolean(a.subscriptionId))
+    .reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0);
   const periodExpectedApptRevenue = periodConfirmed.reduce(
     (sum, a) => sum + (typeof a.price === 'number' ? a.price : 0),
     0,
@@ -148,11 +165,14 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
   const periodSubs = subscriptions.filter(
     (s) => s.startDate >= periodStart && s.startDate <= periodEnd,
   );
-  const periodSubRevenue = periodSubs.reduce(
-    (sum, s) => sum + (typeof s.price === 'number' ? s.price : 0),
-    0,
-  );
-  const periodRevenue = periodApptRevenue + periodSubRevenue;
+  const periodUpfrontSubRevenue = periodSubs
+    .filter((s) => s.paymentMode !== 'per_session')
+    .reduce((sum, s) => sum + (typeof s.price === 'number' ? s.price : 0), 0);
+  const periodSubRevenue = periodUpfrontSubRevenue + periodSubApptRevenue;
+  const periodInbodyRevenue = paidInbodies
+    .filter((r) => r.date >= periodStart && r.date <= periodEnd)
+    .reduce((sum, r) => sum + (typeof r.feeAmount === 'number' ? r.feeAmount : 0), 0);
+  const periodRevenue = periodApptRevenue + periodSubRevenue + periodInbodyRevenue;
   const periodExpenseRows = expenses.filter((e) => e.date >= periodStart && e.date <= periodEnd);
   const periodDrawerExpenses = periodExpenseRows
     .filter((e) => e.fundingSource !== 'monthly_budget')
@@ -189,19 +209,20 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
     const visits = dayAppts.filter((a) => a.status === 'completed');
     const dayConfirmed = dayAppts.filter((a) => a.status === 'confirmed');
     // Realized revenue strictly counts attended/completed visits:
-    const dayApptRev = visits.reduce(
-      (sum, a) => sum + (typeof a.price === 'number' ? a.price : 0),
-      0,
-    );
+    const dayApptRev = visits
+      .filter((a) => !a.subscriptionId)
+      .reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0);
+    const daySubApptRev = visits
+      .filter((a) => Boolean(a.subscriptionId))
+      .reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0);
     const dayExpectedApptRev = dayConfirmed.reduce(
       (sum, a) => sum + (typeof a.price === 'number' ? a.price : 0),
       0,
     );
-    const daySubs = subscriptions.filter((s) => s.startDate === iso);
-    const daySubRev = daySubs.reduce(
-      (sum, s) => sum + (typeof s.price === 'number' ? s.price : 0),
-      0,
-    );
+    const daySubs = subscriptions.filter((s) => s.startDate === iso && s.paymentMode !== 'per_session');
+    const daySubRev =
+      daySubApptRev +
+      daySubs.reduce((sum, s) => sum + (typeof s.price === 'number' ? s.price : 0), 0);
     const dayExpRows = expenses.filter((e) => e.date === iso);
     const dayDrawerExpenses = dayExpRows
       .filter((e) => e.fundingSource !== 'monthly_budget')
@@ -210,7 +231,10 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
       .filter((e) => e.fundingSource === 'monthly_budget')
       .reduce((sum, e) => sum + (typeof e.amount === 'number' ? e.amount : 0), 0);
     const dayExpenses = dayDrawerExpenses + dayBudgetExpenses;
-    const dayRevenue = dayApptRev + daySubRev;
+    const dayInbodyRev = paidInbodies
+      .filter((r) => r.date === iso)
+      .reduce((sum, r) => sum + (typeof r.feeAmount === 'number' ? r.feeAmount : 0), 0);
+    const dayRevenue = dayApptRev + daySubRev + dayInbodyRev;
     return {
       date: iso,
       scheduledMinutes: scheduledMinutes(clinic, day, iso),
@@ -272,6 +296,7 @@ router.get('/analytics', requireDirectorAccess, async (req, res) => {
       expectedRevenue: periodExpectedApptRevenue,
       appointmentRevenue: periodApptRevenue,
       subscriptionRevenue: periodSubRevenue,
+      inbodyRevenue: periodInbodyRevenue,
       expenses: periodExpenses,
       drawerExpenses: periodDrawerExpenses,
       budgetExpenses: periodBudgetExpenses,

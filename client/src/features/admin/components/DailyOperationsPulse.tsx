@@ -125,7 +125,7 @@ export function DailyOperationsPulse({ overview }: { overview?: Overview }) {
                 </>
               ) : (
                 <>
-                  {formatPrice(apptRevenue)} ج.م كشوفات • {formatPrice(subRevenue)} ج.م باقات جديدة
+                  {formatPrice(apptRevenue)} ج.م كشوفات • {formatPrice(subRevenue)} ج.م اشتراكات وبرامج
                 </>
               )}
             </p>

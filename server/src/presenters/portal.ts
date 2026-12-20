@@ -1,18 +1,48 @@
-import type { PrescriptionPublic, NotificationPublic } from '@future/shared';
-import type { InBodyRecord } from '../models/inbody.model.js';
-import type { InterestRecord } from '../models/interest.model.js';
-import { type SubscriptionRecord } from '../models/subscription.model.js';
+import type { PrescriptionPublic, NotificationPublic, Subscription } from '@future/shared';
 
-export const prescriptionPublic = (p: any): PrescriptionPublic => ({
+interface UserFallback {
+  name?: string;
+  phone?: string;
+}
+
+function inferProgramIdFromTitle(title?: string): string {
+  const t = (title || '').trim();
+  if (!t) return 'monthly';
+  if (t.includes('شهرية') || t.includes('متابعة شهر')) return 'monthly';
+  if (t.includes('المرأة') || t.includes('الحمل')) return 'women';
+  if (t.includes('إعادة')) return 'followup';
+  return 'nutrition';
+}
+
+export function resolveSubscriptionSessions(s: any): {
+  sessionsTotal: number;
+  sessionsUsed: number;
+} {
+  const sessionsTotal =
+    typeof s?.sessionsTotal === 'number'
+      ? s.sessionsTotal
+      : typeof s?.totalSessions === 'number'
+        ? s.totalSessions
+        : 4;
+  const sessionsUsed =
+    typeof s?.sessionsUsed === 'number'
+      ? s.sessionsUsed
+      : typeof s?.usedSessions === 'number'
+        ? s.usedSessions
+        : 0;
+  return { sessionsTotal, sessionsUsed };
+}
+
+export const prescriptionPublic = (p: any, user?: UserFallback | null): PrescriptionPublic => ({
   id: String(p._id),
   userId: p.userId ? String(p.userId) : null,
-  patientName: p.patientName,
-  patientPhone: p.patientPhone,
-  date: p.date,
+  patientName: p.patientName || user?.name || 'مريض',
+  patientPhone: p.patientPhone || user?.phone || '',
+  date: p.date || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : ''),
   nextDate: p.nextDate || undefined,
   age: p.age || undefined,
   height: p.height || undefined,
-  goal: p.goal,
+  goal: p.goal || '',
   weight: p.weight || '',
   targetWeight: p.targetWeight || '',
   bodyFatPercent: p.bodyFatPercent || undefined,
@@ -29,50 +59,80 @@ export const prescriptionPublic = (p: any): PrescriptionPublic => ({
   createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : undefined,
 });
 
-export const inbodyPublic = (r: InBodyRecord) => ({
+export const inbodyPublic = (r: any, user?: UserFallback | null) => ({
   id: String(r._id),
   userId: r.userId ? String(r.userId) : null,
-  patientName: r.patientName,
-  patientPhone: r.patientPhone,
-  date: r.date,
-  weight: r.weight,
+  patientName: r.patientName || user?.name || 'مريض',
+  patientPhone: r.patientPhone || user?.phone || '',
+  date: r.date || (r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''),
+  weight: typeof r.weight === 'number' ? r.weight : typeof r.weightKg === 'number' ? r.weightKg : 0,
   bodyFatPercent: r.bodyFatPercent,
-  muscleMass: r.muscleMass,
+  muscleMass: r.muscleMass ?? r.muscleMassKg,
   waterPercent: r.waterPercent,
   visceralFat: r.visceralFat,
   waistCm: r.waistCm,
-  doctorNotes: r.doctorNotes,
-  createdAt: new Date(r.createdAt).toISOString(),
+  doctorNotes: r.doctorNotes ?? r.notes,
+  isPaid: Boolean(r.isPaid),
+  feeAmount: r.isPaid && typeof r.feeAmount === 'number' ? r.feeAmount : 0,
+  ...(r.recordedByName ? { recordedByName: r.recordedByName } : {}),
+  createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
 });
 
-export const subscriptionPublic = (s: SubscriptionRecord, admin = false) => ({
-  id: String(s._id),
-  reference: s.reference,
-  userId: s.userId ? String(s.userId) : null,
-  name: s.name,
-  ...(admin ? { phone: s.phone, notes: s.notes } : {}),
-  programId: s.programId,
-  programTitle: s.programTitle,
-  price: s.price,
-  sessionsTotal: s.sessionsTotal,
-  sessionsUsed: s.sessionsUsed,
-  startDate: s.startDate,
-  endDate: s.endDate,
-  status: s.status,
-});
+export function resolveSubscriptionPayment(s: any): {
+  paymentMode: 'per_session' | 'upfront';
+  perSessionPrice: number;
+} {
+  const paymentMode: 'per_session' | 'upfront' =
+    s?.paymentMode === 'per_session' ? 'per_session' : 'upfront';
+  if (paymentMode !== 'per_session') {
+    return { paymentMode, perSessionPrice: 0 };
+  }
+  const { sessionsTotal } = resolveSubscriptionSessions(s);
+  const total = typeof s?.price === 'number' && s.price >= 0 ? s.price : 280;
+  const perSessionPrice = Math.round((total / Math.max(1, sessionsTotal)) * 100) / 100;
+  return { paymentMode, perSessionPrice };
+}
 
-export function interestPublic(s: InterestRecord, admin = false) {
+export const subscriptionPublic = (
+  s: any,
+  admin = false,
+  user?: UserFallback | null,
+): Subscription => {
+  const { sessionsTotal, sessionsUsed } = resolveSubscriptionSessions(s);
+  const { paymentMode, perSessionPrice } = resolveSubscriptionPayment(s);
+  const phone = s.phone || s.patientPhone || user?.phone || '';
   return {
     id: String(s._id),
-    reference: s.reference,
-    programId: s.programId,
-    programTitle: s.programTitle,
+    reference: s.reference || '',
     userId: s.userId ? String(s.userId) : null,
-    name: s.name,
-    ...(admin ? { phone: s.phone } : {}),
-    priceSnapshot: s.priceSnapshot,
-    status: s.status,
-    createdAt: new Date(s.createdAt).toISOString(),
+    name: s.name || s.patientName || user?.name || 'عميل',
+    ...(admin ? { phone, notes: s.notes || '' } : {}),
+    programId: s.programId || inferProgramIdFromTitle(s.programTitle),
+    programTitle: s.programTitle || 'برنامج متابعة',
+    price: typeof s.price === 'number' ? s.price : (s.price ?? null),
+    sessionsTotal,
+    sessionsUsed,
+    startDate: s.startDate || '',
+    endDate: s.endDate || '',
+    status: s.status || 'active',
+    paymentMode,
+    perSessionPrice,
+    ...(s.recordedByName ? { recordedByName: s.recordedByName } : {}),
+  };
+};
+
+export function interestPublic(s: any, admin = false) {
+  return {
+    id: String(s._id),
+    reference: s.reference || '',
+    programId: s.programId || s.serviceId || '',
+    programTitle: s.programTitle || s.serviceTitle || '',
+    userId: s.userId ? String(s.userId) : null,
+    name: s.name || 'عميل',
+    ...(admin ? { phone: s.phone || '' } : {}),
+    priceSnapshot: s.priceSnapshot ?? null,
+    status: s.status || 'new',
+    createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : new Date().toISOString(),
   };
 }
 

@@ -17,10 +17,11 @@ import {
   TrendingUp,
   User,
   Utensils,
+  Wallet,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   DeviceCourse,
   InBodyRecordPublic,
@@ -34,6 +35,7 @@ import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
 import { Button, ErrorState, Loading, Modal } from '../../../components/ui';
 import {
   dateLabel,
+  formatPrice,
   fullDateLabel,
   relativeDateLabel,
   shortDateLabel,
@@ -52,6 +54,7 @@ export function AdminPatientProfile() {
   const { identifier: paramId } = useParams<{ identifier?: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const identifier =
     paramId ||
@@ -71,6 +74,12 @@ export function AdminPatientProfile() {
 
   // Modals state
   const [inbodyModal, setInbodyModal] = useState(false);
+  const [creditModal, setCreditModal] = useState(false);
+  const [creditAction, setCreditAction] = useState<'add' | 'deduct'>('add');
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditNote, setCreditNote] = useState('');
+  const [savingCredit, setSavingCredit] = useState(false);
+  const [creditError, setCreditError] = useState('');
   const [prescriptionModal, setPrescriptionModal] = useState(false);
   const [prescriptionData, setPrescriptionData] = useState<Partial<PrescriptionData> | undefined>(
     undefined,
@@ -236,6 +245,23 @@ export function AdminPatientProfile() {
           >
             <Flame size={16} />
             حاسبة الـ BMI
+          </Button>
+
+          <Button
+            kind="light"
+            icon={false}
+            onClick={() => {
+              setCreditError('');
+              setCreditAmount('');
+              setCreditNote('');
+              setCreditAction('add');
+              setCreditModal(true);
+            }}
+          >
+            <Wallet size={16} />
+            {(patient?.creditBalance || 0) > 0
+              ? `رصيد المريض: ${formatPrice(patient?.creditBalance || 0)}`
+              : 'رصيد المريض'}
           </Button>
 
           <Button kind="light" icon={false} onClick={() => setInbodyModal(true)}>
@@ -859,6 +885,181 @@ export function AdminPatientProfile() {
           </div>
         )}
       </div>
+
+      {/* Credit Balance Modal */}
+      <Modal
+        open={creditModal}
+        onClose={() => setCreditModal(false)}
+        title="رصيد المريض (الفلوس المتبقية)"
+      >
+        <div dir="rtl" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            style={{
+              padding: '0.85rem 1rem',
+              borderRadius: '12px',
+              background: (patient?.creditBalance || 0) > 0 ? '#ecfdf5' : '#f8fafc',
+              border: `1.5px solid ${(patient?.creditBalance || 0) > 0 ? '#6ee7b7' : '#e2e8f0'}`,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <span style={{ fontWeight: 800, color: '#334155' }}>الرصيد المتاح حالياً للمريض:</span>
+            <strong style={{ fontSize: '1.15rem', fontWeight: 900, color: '#059669' }}>
+              {formatPrice(patient?.creditBalance || 0)}
+            </strong>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const amt = Number(creditAmount);
+              if (!Number.isFinite(amt) || amt <= 0) {
+                setCreditError('يرجى إدخال مبلغ صحيح أكبر من صفر.');
+                return;
+              }
+              setSavingCredit(true);
+              setCreditError('');
+              try {
+                await adminApi.adjustPatientCredit(identifier, {
+                  action: creditAction,
+                  amount: amt,
+                  note: creditNote.trim() || undefined,
+                  patientName: patient?.name,
+                });
+                setCreditAmount('');
+                setCreditNote('');
+                await Promise.all([
+                  historyQuery.refetch(),
+                  queryClient.invalidateQueries({ queryKey: ['admin', 'appointments'] }),
+                  queryClient.invalidateQueries({ queryKey: ['admin', 'booking-list'] }),
+                ]);
+              } catch (err) {
+                setCreditError((err as Error).message || 'تعذر تحديث الرصيد.');
+              } finally {
+                setSavingCredit(false);
+              }
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+          >
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setCreditAction('add')}
+                style={{
+                  flex: 1,
+                  padding: '0.55rem',
+                  borderRadius: '9px',
+                  border: creditAction === 'add' ? '1.5px solid #059669' : '1px solid #cbd5e1',
+                  background: creditAction === 'add' ? '#ecfdf5' : '#ffffff',
+                  color: creditAction === 'add' ? '#059669' : '#475569',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                + إضافة باقي للمريض
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreditAction('deduct')}
+                disabled={(patient?.creditBalance || 0) <= 0}
+                style={{
+                  flex: 1,
+                  padding: '0.55rem',
+                  borderRadius: '9px',
+                  border: creditAction === 'deduct' ? '1.5px solid #d97706' : '1px solid #cbd5e1',
+                  background: creditAction === 'deduct' ? '#fffbeb' : '#ffffff',
+                  color: creditAction === 'deduct' ? '#b45309' : '#475569',
+                  fontWeight: 800,
+                  cursor: (patient?.creditBalance || 0) <= 0 ? 'not-allowed' : 'pointer',
+                  opacity: (patient?.creditBalance || 0) <= 0 ? 0.5 : 1,
+                }}
+              >
+                - خصم / تسوية من الرصيد
+              </button>
+            </div>
+
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              step="any"
+              value={creditAmount}
+              onChange={(e) => setCreditAmount(e.target.value)}
+              placeholder="المبلغ (مثال: 30)"
+              style={{
+                padding: '0.6rem 0.8rem',
+                borderRadius: '9px',
+                border: '1.5px solid #cbd5e1',
+                fontSize: '0.95rem',
+                fontWeight: 700,
+              }}
+            />
+            <input
+              type="text"
+              value={creditNote}
+              onChange={(e) => setCreditNote(e.target.value)}
+              placeholder="السبب (مثال: دفع 100 ج.م من كشف 70 ج.م)"
+              maxLength={250}
+              style={{
+                padding: '0.55rem 0.8rem',
+                borderRadius: '9px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.88rem',
+              }}
+            />
+
+            {creditError && (
+              <div style={{ color: '#be123c', fontSize: '0.84rem', fontWeight: 700 }}>
+                {creditError}
+              </div>
+            )}
+
+            <Button type="submit" disabled={savingCredit} icon={false}>
+              {savingCredit
+                ? 'جاري الحفظ...'
+                : creditAction === 'add'
+                  ? 'حفظ وإضافة للرصيد'
+                  : 'خصم من الرصيد'}
+            </Button>
+          </form>
+
+          {data?.creditHistory && data.creditHistory.length > 0 && (
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#334155', marginBottom: '0.5rem' }}>
+                سجل حركات الرصيد
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '200px', overflowY: 'auto' }}>
+                {data.creditHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.45rem 0.65rem',
+                      borderRadius: '8px',
+                      background: item.type === 'add' ? '#f0fdf4' : '#fffbeb',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.note}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                        {item.date} {item.actorName ? `• ${item.actorName}` : ''}
+                      </div>
+                    </div>
+                    <strong style={{ color: item.type === 'add' ? '#15803d' : '#b45309' }}>
+                      {item.type === 'add' ? '+' : '-'}
+                      {formatPrice(item.amount)}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* InBody Editor Modal */}
       <Modal

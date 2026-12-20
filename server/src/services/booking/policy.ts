@@ -1,8 +1,10 @@
 import {
   buildTurnGrid,
+  nextSequentialTurnNumber,
   turnPaceMinutes,
   type Availability,
   type DayHours,
+  type TurnAppointmentSnapshot,
   type TurnSlot,
 } from '@future/shared';
 import { DateTime } from 'luxon';
@@ -146,6 +148,49 @@ export function resolveTurnRange(
     return { turnNumber: turn.turnNumber, start: turn.start, end: next.end, span: 2 };
   return { turnNumber: turn.turnNumber, start: turn.start, end: turn.end, span: 1 };
 }
+
+export function clinicNowMinute(
+  clinic: Pick<ClinicRecord, 'timezone'>,
+  date: string,
+  now: DateTime = DateTime.now(),
+): number {
+  const nowInZone = now.setZone(clinic.timezone || 'Africa/Cairo');
+  const todayIso = nowInZone.toISODate();
+  if (!todayIso || date === todayIso) return nowInZone.hour * 60 + nowInZone.minute;
+  if (date > todayIso) return -1;
+  return 24 * 60;
+}
+
+export interface TurnDocLike {
+  _id: unknown;
+  time: string;
+  startMinute?: number | null;
+  endMinute?: number | null;
+  duration?: number | null;
+  bookedDurationMinutes?: number | null;
+  turnNumber?: number | null;
+  status: string;
+  isQueueOnly?: boolean;
+}
+
+export function toTurnSnapshots(docs: TurnDocLike[]): TurnAppointmentSnapshot[] {
+  return docs.map((a) => {
+    const startMinute = typeof a.startMinute === 'number' ? a.startMinute : minutes(a.time);
+    const endMinute = a.isQueueOnly
+      ? startMinute
+      : typeof a.endMinute === 'number'
+        ? a.endMinute
+        : startMinute + (a.bookedDurationMinutes || a.duration || 0);
+    return {
+      id: String(a._id),
+      startMinute,
+      endMinute,
+      turnNumber: a.turnNumber,
+    };
+  });
+}
+
+export { nextSequentialTurnNumber };
 
 export function validateHours(hours: DayHours[]) {
   if (hours.length !== 7 || new Set(hours.map((h) => h.weekday)).size !== 7)

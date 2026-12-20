@@ -24,6 +24,7 @@ import { MonthPicker } from '../../../components/forms/MonthPicker';
 import { formatPrice, today } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { EXPENSE_CATEGORY_LABEL_MAP } from '../components/ExpensesDrawerModal';
+import { ReportDiscountsSection } from './ReportDiscountsSection';
 
 interface MonthlyReportModalProps {
   open: boolean;
@@ -182,6 +183,8 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
       ['دخل الكشوفات والاستشارات', String(m.clinicAppointmentsRevenue)],
       ['دخل الاشتراكات والبرامج', String(m.subscriptionsCollectedRevenue)],
       ['تحصيل جلسات الأجهزة', String(m.deviceSessionsCollectedRevenue)],
+      ['تحصيل InBody', String(m.inbodyCollectedRevenue ?? 0)],
+      ['عدد حالات InBody المحصلة', String(m.inbodyPaidCount ?? 0)],
       ['إجمالي المصروفات', String(m.totalExpenses)],
       ['مصروفات الدرج اليومي', String(m.dailyDrawerExpenses)],
       ['مصروفات الميزانية الشهرية', String(m.monthlyBudgetExpenses)],
@@ -189,6 +192,9 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
       ['هامش الربح %', `${m.profitMarginPercent}%`],
       ['الزكاة المتوقعة', String(m.zakatExpectedAmount)],
       ['الزكاة المسددة', String(m.zakatRecordedAmount)],
+      ['إجمالي الخصومات والمجانيات', String(m.totalDiscountsAmount ?? 0)],
+      ['حالات بالمجان', String(m.freeVisitsCount ?? 0)],
+      ['حالات بخصم', String(m.discountedVisitsCount ?? 0)],
       [],
       ['إحصائيات المرضى والحالات', 'العدد'],
       ['إجمالي الحجوزات', String(m.totalBookings)],
@@ -205,6 +211,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
         'دخل الكشوفات',
         'دخل الأجهزة',
         'دخل الاشتراكات',
+        'تحصيل InBody',
         'إجمالي الدخل',
         'مصروف الدرج',
         'مصروف الميزانية',
@@ -216,6 +223,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
         String(d.appointmentsRevenue),
         String(d.deviceRevenue),
         String(d.subscriptionsRevenue),
+        String(d.inbodyRevenue ?? 0),
         String(d.grossRevenue),
         String(d.drawerExpenses),
         String(d.budgetExpenses),
@@ -552,10 +560,11 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                   <div style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0f172a' }}>
                     {formatPrice(m.grossRevenue)}
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: '0.84rem', color: '#1e293b', fontWeight: 600, lineHeight: 1.65 }}>
                     كشوفات: {formatPrice(m.clinicAppointmentsRevenue)} · اشتراكات:{' '}
                     {formatPrice(m.subscriptionsCollectedRevenue)} · أجهزة:{' '}
-                    {formatPrice(m.deviceSessionsCollectedRevenue)}
+                    {formatPrice(m.deviceSessionsCollectedRevenue)} · InBody:{' '}
+                    {formatPrice(m.inbodyCollectedRevenue ?? 0)}
                   </div>
                   <div style={{ marginTop: '0.2rem' }}>
                     <DeltaBadge delta={report.previousMonth.revenueDeltaPercent} />
@@ -712,6 +721,21 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                       <strong style={{ fontSize: '0.92rem' }}>
                         {formatMinutesAsHours(m.totalDoctorShiftActiveMinutes)} ·{' '}
                         {numberFmt.format(m.averageWaitMinutes)} د
+                      </strong>
+                    </div>
+                    <div
+                      style={{
+                        background: (m.totalDiscountsAmount ?? 0) > 0 ? '#f0fdf4' : '#f8fafc',
+                        border: (m.totalDiscountsAmount ?? 0) > 0 ? '1px solid #bbf7d0' : 'none',
+                        padding: '0.6rem',
+                        borderRadius: '8px',
+                        gridColumn: '1 / -1',
+                      }}
+                    >
+                      <div style={{ color: '#065f46' }}>خصومات ومجانيات الحالات خلال الشهر</div>
+                      <strong style={{ fontSize: '0.9rem', color: '#047857' }}>
+                        {formatPrice(m.totalDiscountsAmount ?? 0)} ({numberFmt.format(m.freeVisitsCount ?? 0)} مجاناً ·{' '}
+                        {numberFmt.format(m.discountedVisitsCount ?? 0)} خصم)
                       </strong>
                     </div>
                   </div>
@@ -1003,6 +1027,17 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                 </div>
               )}
 
+              {/* 6b. Patient Discounts & Free Visits During Month */}
+              <ReportDiscountsSection
+                title="حالات الخصم والمجانيات خلال الشهر"
+                emptyText="لا توجد حالات خصم أو كشوفات مجانية مسجلة خلال هذا الشهر."
+                discounts={report.discountsList || []}
+                freeCount={m.freeVisitsCount ?? 0}
+                discountedCount={m.discountedVisitsCount ?? 0}
+                totalDiscountsAmount={m.totalDiscountsAmount ?? 0}
+                showDateColumn
+              />
+
               {/* 7. Daily Breakdown Table (السطور اليومية للشهر) */}
               <div
                 style={{
@@ -1029,6 +1064,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>دخل الكشوفات</th>
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>دخل الأجهزة</th>
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>اشتراكات</th>
+                          <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>InBody</th>
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>إجمالي الدخل</th>
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>المصروفات</th>
                           <th style={{ padding: '0.5rem', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>صافي اليوم</th>
@@ -1051,6 +1087,9 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                             </td>
                             <td style={{ padding: '0.48rem', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
                               {formatPrice(d.subscriptionsRevenue)}
+                            </td>
+                            <td style={{ padding: '0.48rem', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap', color: '#0f766e' }}>
+                              {formatPrice(d.inbodyRevenue ?? 0)}
                             </td>
                             <td style={{ padding: '0.48rem', borderBottom: '1px solid #f1f5f9', fontWeight: 700, whiteSpace: 'nowrap' }}>
                               {formatPrice(d.grossRevenue)}
@@ -1079,6 +1118,7 @@ export function MonthlyReportModal({ open, onClose, initialMonth }: MonthlyRepor
                           <td style={{ padding: '0.6rem', whiteSpace: 'nowrap' }}>{formatPrice(m.clinicAppointmentsRevenue)}</td>
                           <td style={{ padding: '0.6rem', whiteSpace: 'nowrap' }}>{formatPrice(m.deviceSessionsCollectedRevenue)}</td>
                           <td style={{ padding: '0.6rem', whiteSpace: 'nowrap' }}>{formatPrice(m.subscriptionsCollectedRevenue)}</td>
+                          <td style={{ padding: '0.6rem', whiteSpace: 'nowrap', color: '#0f766e' }}>{formatPrice(m.inbodyCollectedRevenue ?? 0)}</td>
                           <td style={{ padding: '0.6rem', whiteSpace: 'nowrap' }}>{formatPrice(m.grossRevenue)}</td>
                           <td style={{ padding: '0.6rem', color: '#b45309', whiteSpace: 'nowrap' }}>
                             {formatPrice(m.totalExpenses)}

@@ -1,8 +1,9 @@
-import type { InterestPublic, Subscription } from '@future/shared';
+import type { InterestPublic, PatientDeletePreview, Subscription } from '@future/shared';
 import { rankByRelevance } from '@future/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
+  AlertCircle,
   Bell,
   Calendar,
   Check,
@@ -243,6 +244,21 @@ export function AdminPatients() {
   const [customPassword, setCustomPassword] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
   const [copiedPass, setCopiedPass] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+    phone: string;
+    fileNumber?: number;
+  } | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const deletePreviewQuery = useQuery<PatientDeletePreview>({
+    queryKey: ['admin', 'patient-delete-preview', deleteTarget?.id],
+    queryFn: () => adminApi.patientDeletePreview(deleteTarget!.id),
+    enabled: Boolean(deleteTarget?.id),
+    staleTime: 0,
+  });
 
   // New Patient Registration State
   const [createPatientModal, setCreatePatientModal] = useState(false);
@@ -647,7 +663,7 @@ export function AdminPatients() {
               >
                 <div className="request-card-header">
                   <div className="request-patient-profile">
-                    <span className="request-avatar-circle">{r.name.slice(0, 1)}</span>
+                    <span className="request-avatar-circle">{(r.name || 'ع').trim().slice(0, 1)}</span>
                     <div>
                       <div className="request-name-row">
                         <h3 className="request-patient-name">{r.name}</h3>
@@ -845,7 +861,7 @@ export function AdminPatients() {
                 )}
                 {filteredPatientsList.map((p) => (
                   <div key={p.id}>
-                    <span className="table-avatar">{p.name.slice(0, 1)}</span>
+                    <span className="table-avatar">{(p.name || 'م').trim().slice(0, 1)}</span>
                     <div>
                       <div
                         style={{
@@ -981,6 +997,23 @@ export function AdminPatients() {
                           <span>تعديل وباسورد</span>
                         </Button>
                       </div>
+                      <button
+                        type="button"
+                        className="btn-patient-delete"
+                        onClick={() => {
+                          setDeleteError('');
+                          setDeleteTarget({
+                            id: p.id,
+                            name: p.name,
+                            phone: p.phone,
+                            fileNumber: p.fileNumber,
+                          });
+                        }}
+                        title="معاينة وحذف حساب العميل وسجلاته"
+                      >
+                        <Trash2 size={14} />
+                        <span>حذف العميل</span>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1058,9 +1091,9 @@ export function AdminPatients() {
               <article key={r.id} className="inbody-record-card">
                 <div className="inbody-record-header">
                   <div className="inbody-patient-info">
-                    <span className="inbody-avatar">{r.patientName.slice(0, 1)}</span>
+                    <span className="inbody-avatar">{(r.patientName || 'م').trim().slice(0, 1)}</span>
                     <div>
-                      <h3 className="inbody-patient-name">{r.patientName}</h3>
+                      <h3 className="inbody-patient-name">{r.patientName || 'مريض'}</h3>
                       <div className="inbody-patient-sub">
                         <span className="inbody-meta-item">
                           <Phone size={12} />
@@ -1308,7 +1341,7 @@ export function AdminPatients() {
                       <Utensils size={18} />
                     </span>
                     <div>
-                      <h3 className="inbody-patient-name">{rx.patientName}</h3>
+                      <h3 className="inbody-patient-name">{rx.patientName || 'مريض'}</h3>
                       <div className="inbody-patient-sub">
                         <span className="inbody-meta-item">
                           <Calendar size={13} />
@@ -2197,6 +2230,197 @@ export function AdminPatients() {
               </Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* نافذة تأكيد حذف العميل مع معاينة كل السجلات التي سيتم حذفها */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+        title="حذف حساب العميل ومعاينة السجلات المرتبطة"
+      >
+        {deleteTarget && (
+          <div className="delete-confirm-modal-body">
+            <div className="delete-patient-header-card">
+              <div className="delete-patient-avatar" aria-hidden="true">
+                {deleteTarget.name.slice(0, 1)}
+              </div>
+              <div className="delete-patient-meta">
+                <div className="delete-patient-name-row">
+                  <strong>{deleteTarget.name}</strong>
+                  {deleteTarget.fileNumber ? (
+                    <span className="file-tag-pill" dir="rtl">
+                      ملف #{deleteTarget.fileNumber}
+                    </span>
+                  ) : null}
+                </div>
+                <bdi dir="ltr" className="delete-patient-phone">
+                  {deleteTarget.phone}
+                </bdi>
+              </div>
+            </div>
+
+            {deletePreviewQuery.isPending ? (
+              <Loading label="جاري حصر جميع السجلات والبيانات المرتبطة بالعميل..." />
+            ) : deletePreviewQuery.error ? (
+              <ErrorState
+                message={(deletePreviewQuery.error as Error).message || 'تعذر تحميل تفاصيل الحذف.'}
+                onRetry={() => void deletePreviewQuery.refetch()}
+              />
+            ) : deletePreviewQuery.data ? (
+              (() => {
+                const s = deletePreviewQuery.data.summary;
+                return (
+                  <>
+                    <div
+                      className={`delete-warning-banner ${s.totalLinkedRecords === 0 ? 'is-clean' : ''}`}
+                    >
+                      <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                      <div>
+                        {s.totalLinkedRecords === 0 ? (
+                          <>
+                            <strong>ملف نظيف:</strong> لا توجد مواعيد أو اشتراكات أو قياسات مرتبطة
+                            بهذا العميل. سيتم حذف حساب الدخول والملف فقط.
+                          </>
+                        ) : (
+                          <>
+                            <strong>تنبيه هام قبل الحذف:</strong> حذف هذا العميل سيمحو{' '}
+                            <strong>حسابه وملفه الشخصي</strong> بالإضافة إلى{' '}
+                            <strong>{s.totalLinkedRecords} سجل مرتبط</strong> نهائياً ولا يمكن
+                            استرجاعها:
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="patient-delete-impact-grid">
+                      <div className="impact-item is-always">
+                        <span className="impact-label">حساب الدخول والملف الطبي</span>
+                        <strong className="impact-count">سيُحذف نهائياً</strong>
+                      </div>
+                      <div className={`impact-item ${s.appointmentsCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">
+                          المواعيد والحجوزات
+                          {s.activeAppointmentsCount > 0
+                            ? ` (${s.activeAppointmentsCount} نشط)`
+                            : ''}
+                        </span>
+                        <strong className="impact-count">{s.appointmentsCount} موعد</strong>
+                      </div>
+                      <div className={`impact-item ${s.subscriptionsCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">الاشتراكات وبرامج المتابعة</span>
+                        <strong className="impact-count">{s.subscriptionsCount} اشتراك</strong>
+                      </div>
+                      <div className={`impact-item ${s.deviceCoursesCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">كورسات وجلسات الأجهزة</span>
+                        <strong className="impact-count">{s.deviceCoursesCount} كورس</strong>
+                      </div>
+                      <div className={`impact-item ${s.inbodyCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">قياسات InBody</span>
+                        <strong className="impact-count">{s.inbodyCount} قياس</strong>
+                      </div>
+                      <div className={`impact-item ${s.prescriptionsCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">الروشتات الغذائية</span>
+                        <strong className="impact-count">{s.prescriptionsCount} روشتة</strong>
+                      </div>
+                      <div className={`impact-item ${s.notesCount > 0 ? 'has-data' : ''}`}>
+                        <span className="impact-label">الملاحظات السريرية</span>
+                        <strong className="impact-count">{s.notesCount} ملاحظة</strong>
+                      </div>
+                      <div
+                        className={`impact-item ${s.interestsCount + s.notificationsCount > 0 ? 'has-data' : ''}`}
+                      >
+                        <span className="impact-label">طلبات البرامج والإشعارات</span>
+                        <strong className="impact-count">
+                          {s.interestsCount + s.notificationsCount} سجل
+                        </strong>
+                      </div>
+                    </div>
+
+                    {(s.appointmentsPreview.length > 0 ||
+                      s.subscriptionsPreview.length > 0 ||
+                      s.deviceCoursesPreview.length > 0) && (
+                      <div className="patient-delete-details-box">
+                        <div className="patient-delete-details-title">
+                          أبرز السجلات التي سيتم حذفها:
+                        </div>
+                        <ul className="patient-delete-details-list">
+                          {s.appointmentsPreview.map((ap) => (
+                            <li key={ap.reference}>
+                              <span>
+                                موعد #{ap.reference} — {ap.serviceTitle}
+                              </span>
+                              <small>
+                                {dateLabel(ap.date)} · {ap.time}
+                              </small>
+                            </li>
+                          ))}
+                          {s.subscriptionsPreview.map((sub) => (
+                            <li key={sub.id}>
+                              <span>اشتراك: {sub.programTitle}</span>
+                              <small>
+                                {sub.sessionsUsed}/{sub.sessionsTotal} جلسة
+                              </small>
+                            </li>
+                          ))}
+                          {s.deviceCoursesPreview.map((dc) => (
+                            <li key={dc.id}>
+                              <span>
+                                كورس أجهزة #{dc.reference} — {dc.packageTitle}
+                              </span>
+                              <small>
+                                {dc.completedSessions}/{dc.totalSessions} جلسة · مدفوع{' '}
+                                {formatPrice(dc.paidAmount)} ج.م
+                              </small>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                );
+              })()
+            ) : null}
+
+            <Notice message={deleteError} error />
+
+            <div className="modal-actions delete-modal-actions">
+              <button
+                type="button"
+                className="btn-confirm-danger"
+                disabled={deleteBusy || deletePreviewQuery.isPending || Boolean(deletePreviewQuery.error)}
+                onClick={async () => {
+                  if (!deleteTarget) return;
+                  setDeleteBusy(true);
+                  setDeleteError('');
+                  try {
+                    await adminApi.deletePatient(deleteTarget.id);
+                    const removedName = deleteTarget.name;
+                    setDeleteTarget(null);
+                    refreshAdmin(client);
+                    setMessage(`تم حذف حساب العميل «${removedName}» وجميع السجلات المرتبطة به نهائياً.`);
+                  } catch (err) {
+                    setDeleteError((err as Error).message || 'تعذر حذف حساب العميل.');
+                  } finally {
+                    setDeleteBusy(false);
+                  }
+                }}
+              >
+                <Trash2 size={15} />
+                <span>{deleteBusy ? 'جاري حذف العميل وسجلاته...' : 'تأكيد حذف العميل نهائياً'}</span>
+              </button>
+              <Button
+                type="button"
+                kind="light"
+                disabled={deleteBusy}
+                onClick={() => setDeleteTarget(null)}
+              >
+                إلغاء
+              </Button>
+            </div>
+          </div>
         )}
       </Modal>
 

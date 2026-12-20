@@ -23,6 +23,7 @@ import { DatePicker } from '../../../components/forms/DatePicker';
 import { formatPrice, today } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { DailyZakatCard } from '../components/DailyZakatCard';
+import { ReportDiscountsSection } from './ReportDiscountsSection';
 import {
   EXPENSE_CATEGORY_LABEL_MAP,
   FUNDING_SOURCE_LABEL_MAP,
@@ -469,68 +470,70 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                     </span>
                     <Calendar size={18} color="#2563eb" />
                   </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.45rem',
-                      fontSize: '0.85rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>إجمالي الحجوزات:</span>
-                      <strong style={{ color: '#0f172a' }}>{m.totalBookings}</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#059669', fontWeight: 700 }}>الكشوفات المكتملة:</span>
-                      <strong style={{ color: '#059669' }}>{m.completedTotal}</strong>
-                    </div>
                     <div
                       style={{
                         display: 'flex',
-                        justifyContent: 'space-between',
-                        paddingRight: '0.8rem',
-                        color: '#64748b',
-                        fontSize: '0.8rem',
+                        flexDirection: 'column',
+                        gap: '0.5rem',
+                        fontSize: '0.9rem',
                       }}
                     >
-                      <span>• زيارات العيادة:</span>
-                      <strong>{m.clinicVisitsCompleted}</strong>
-                    </div>
-                    {m.onlineConsultationsCompleted > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#1e293b', fontWeight: 700 }}>إجمالي الحجوزات:</span>
+                        <strong style={{ color: '#0f172a', fontWeight: 800 }}>{m.totalBookings}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#059669', fontWeight: 800 }}>الكشوفات المكتملة:</span>
+                        <strong style={{ color: '#059669', fontWeight: 800 }}>{m.completedTotal}</strong>
+                      </div>
                       <div
                         style={{
                           display: 'flex',
                           justifyContent: 'space-between',
                           paddingRight: '0.8rem',
-                          color: '#64748b',
-                          fontSize: '0.8rem',
+                          color: '#334155',
+                          fontSize: '0.86rem',
+                          fontWeight: 600,
                         }}
                       >
-                        <span>• سجلات سابقة (أونلاين):</span>
-                        <strong>{m.onlineConsultationsCompleted}</strong>
+                        <span>• زيارات العيادة:</span>
+                        <strong style={{ color: '#0f172a', fontWeight: 800 }}>{m.clinicVisitsCompleted}</strong>
                       </div>
-                    )}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        borderTop: '1px solid #f1f5f9',
-                        paddingTop: '0.4rem',
-                      }}
-                    >
-                      <span style={{ color: '#b91c1c' }}>عدم حضور (No-show):</span>
-                      <strong style={{ color: '#b91c1c' }}>{m.noShowCount}</strong>
+                      {m.onlineConsultationsCompleted > 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            paddingRight: '0.8rem',
+                            color: '#334155',
+                            fontSize: '0.86rem',
+                            fontWeight: 600,
+                          }}
+                        >
+                          <span>• سجلات سابقة (أونلاين):</span>
+                          <strong style={{ color: '#0f172a', fontWeight: 800 }}>{m.onlineConsultationsCompleted}</strong>
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          borderTop: '1px solid #f1f5f9',
+                          paddingTop: '0.4rem',
+                        }}
+                      >
+                        <span style={{ color: '#b91c1c', fontWeight: 700 }}>عدم حضور (No-show):</span>
+                        <strong style={{ color: '#b91c1c', fontWeight: 800 }}>{m.noShowCount}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#334155', fontWeight: 700 }}>إلغاءات ورفض:</span>
+                        <strong style={{ color: '#0f172a', fontWeight: 800 }}>{m.cancelledCount}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#d97706', fontWeight: 700 }}>حالات لم تُحسم:</span>
+                        <strong style={{ color: '#d97706', fontWeight: 800 }}>{m.unresolvedCount}</strong>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>إلغاءات ورفض:</span>
-                      <strong>{m.cancelledCount}</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#d97706' }}>حالات لم تُحسم:</span>
-                      <strong style={{ color: '#d97706' }}>{m.unresolvedCount}</strong>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Card 2: Revenue & Collections */}
@@ -563,7 +566,10 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                       m.netDailyDrawerRevenue ??
                       Math.max(
                         0,
-                        m.clinicAppointmentsRevenue + m.subscriptionsCollectedRevenue - drawerExp,
+                        m.clinicAppointmentsRevenue +
+                          m.subscriptionsCollectedRevenue +
+                          (m.inbodyCollectedRevenue || 0) -
+                          drawerExp,
                       );
                     const totalAfterDrawer = Math.max(0, m.actualCollectedRevenue - drawerExp);
                     return (
@@ -596,34 +602,49 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            fontSize: '0.8rem',
-                            color: '#64748b',
+                            fontSize: '0.88rem',
+                            color: '#1e293b',
+                            fontWeight: 700,
                           }}
                         >
                           <span>كشوفات العيادة المحصلة:</span>
-                          <strong>{formatPrice(m.clinicAppointmentsRevenue)}</strong>
+                          <strong style={{ color: '#0f172a', fontWeight: 800 }}>{formatPrice(m.clinicAppointmentsRevenue)}</strong>
                         </div>
                         <div
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            fontSize: '0.8rem',
-                            color: '#64748b',
+                            fontSize: '0.88rem',
+                            color: '#1e293b',
+                            fontWeight: 700,
                           }}
                         >
                           <span>اشتراكات البرامج:</span>
-                          <strong>{formatPrice(m.subscriptionsCollectedRevenue)}</strong>
+                          <strong style={{ color: '#0f172a', fontWeight: 800 }}>{formatPrice(m.subscriptionsCollectedRevenue)}</strong>
                         </div>
                         <div
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            fontSize: '0.8rem',
-                            color: '#64748b',
+                            fontSize: '0.88rem',
+                            color: '#1e293b',
+                            fontWeight: 700,
                           }}
                         >
                           <span>جلسات وأجهزة التفتيت:</span>
-                          <strong>{formatPrice(m.deviceSessionsCollectedRevenue)}</strong>
+                          <strong style={{ color: '#0f172a', fontWeight: 800 }}>{formatPrice(m.deviceSessionsCollectedRevenue)}</strong>
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '0.88rem',
+                            color: (m.inbodyCollectedRevenue || 0) > 0 ? '#0f766e' : '#1e293b',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span>تحصيل InBody ({m.inbodyPaidCount || 0}):</span>
+                          <strong style={{ fontWeight: 800 }}>{formatPrice(m.inbodyCollectedRevenue || 0)}</strong>
                         </div>
                         <div
                           style={{
@@ -713,6 +734,34 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span style={{ color: '#64748b' }}>مبالغ مستردة (Refunds):</span>
                           <strong>{formatPrice(m.refundedAmount)}</strong>
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            gap: '6px',
+                            borderTop: '1px solid #f1f5f9',
+                            paddingTop: '0.4rem',
+                          }}
+                        >
+                          <span
+                            style={{
+                              color: (m.totalDiscountsAmount ?? 0) > 0 ? '#047857' : '#64748b',
+                              fontWeight: (m.totalDiscountsAmount ?? 0) > 0 ? 800 : 500,
+                            }}
+                          >
+                            خصومات ومجانيات الحالات:
+                          </span>
+                          <strong
+                            style={{
+                              color: (m.totalDiscountsAmount ?? 0) > 0 ? '#047857' : '#64748b',
+                              textAlign: 'left',
+                            }}
+                          >
+                            {(m.totalDiscountsAmount ?? 0) > 0
+                              ? `${formatPrice(m.totalDiscountsAmount ?? 0)} (${m.freeVisitsCount ?? 0} مجاناً · ${m.discountedVisitsCount ?? 0} خصم)`
+                              : formatPrice(0)}
+                          </strong>
                         </div>
                       </div>
                     );
@@ -873,6 +922,86 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                       void reportQuery.refetch();
                     }}
                   />
+                </div>
+              )}
+
+              {/* Standalone InBody Collections Section */}
+              {report.inbodyCollectionsList && report.inbodyCollectionsList.length > 0 && (
+                <div
+                  className="eod-table-container"
+                  style={{
+                    background: '#ffffff',
+                    border: '1.5px solid #99f6e4',
+                    borderRadius: '12px',
+                    padding: '1.1rem',
+                    overflowX: 'auto',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '0.75rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Coins size={18} color="#0f766e" />
+                      <h3
+                        style={{
+                          fontSize: '0.98rem',
+                          fontWeight: 900,
+                          color: '#0f172a',
+                          margin: 0,
+                        }}
+                      >
+                        تحصيلات InBody المنفصلة ({report.inbodyCollectionsList.length})
+                      </h3>
+                    </div>
+                    <strong style={{ color: '#0f766e', fontSize: '0.95rem' }}>
+                      {formatPrice(
+                        report.inbodyCollectionsList.reduce((s, item) => s + item.amount, 0),
+                      )}
+                    </strong>
+                  </div>
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      fontSize: '0.85rem',
+                      textAlign: 'right',
+                    }}
+                  >
+                    <thead>
+                      <tr style={{ borderBottom: '1.5px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '0.45rem 0.5rem' }}>#</th>
+                        <th style={{ padding: '0.45rem 0.5rem' }}>الاسم (اختياري)</th>
+                        <th style={{ padding: '0.45rem 0.5rem' }}>ملاحظات</th>
+                        <th style={{ padding: '0.45rem 0.5rem' }}>بواسطة</th>
+                        <th style={{ padding: '0.45rem 0.5rem' }}>المبلغ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.inbodyCollectionsList.map((item, idx) => (
+                        <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '0.45rem 0.5rem', color: '#64748b' }}>{idx + 1}</td>
+                          <td style={{ padding: '0.45rem 0.5rem', fontWeight: 700 }}>
+                            {item.patientName || 'حالة InBody'}
+                          </td>
+                          <td style={{ padding: '0.45rem 0.5rem', color: '#64748b' }}>
+                            {item.notes || '—'}
+                          </td>
+                          <td style={{ padding: '0.45rem 0.5rem', color: '#64748b' }}>
+                            {item.recordedByName || '—'}
+                          </td>
+                          <td style={{ padding: '0.45rem 0.5rem', fontWeight: 800, color: '#0f766e' }}>
+                            {formatPrice(item.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
 
@@ -1039,6 +1168,16 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                   </table>
                 )}
               </div>
+
+              {/* Patient Discounts & Free Visits Section */}
+              <ReportDiscountsSection
+                title="حالات الخصم والمجان اليوم"
+                emptyText="لا توجد حالات خصم أو كشوفات مجانية مسجلة في هذا اليوم."
+                discounts={report.discountsList || []}
+                freeCount={m.freeVisitsCount ?? 0}
+                discountedCount={m.discountedVisitsCount ?? 0}
+                totalDiscountsAmount={m.totalDiscountsAmount ?? 0}
+              />
 
               {/* Detailed Appointments Table */}
               <div
@@ -1217,7 +1356,82 @@ export function EndOfDayReportModal({ open, onClose, initialDate }: EndOfDayRepo
                         <td
                           style={{ padding: '0.6rem 0.5rem', textAlign: 'left', fontWeight: 800 }}
                         >
-                          {formatPrice(a.price)}
+                          {a.isSubscriptionCovered ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                              <span>{formatPrice(a.price)}</span>
+                              <span
+                                style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  color: '#065f46',
+                                  background: '#ecfdf5',
+                                  border: '1px solid #a7f3d0',
+                                  borderRadius: '999px',
+                                  padding: '1px 6px',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {a.subscriptionSessionNumber
+                                  ? `ضمن الاشتراك · جلسة ${a.subscriptionSessionNumber}`
+                                  : 'ضمن الاشتراك'}
+                              </span>
+                            </div>
+                          ) : (a.discountAmount ?? 0) > 0 && a.price === 0 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                              <span
+                                style={{
+                                  fontSize: '0.73rem',
+                                  fontWeight: 850,
+                                  color: '#15803d',
+                                  background: '#ecfdf5',
+                                  border: '1px solid #86efac',
+                                  borderRadius: '999px',
+                                  padding: '2px 7px',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                بالمجان (0 ج.م)
+                              </span>
+                              <small style={{ color: '#94a3b8', textDecoration: 'line-through', fontSize: '0.7rem' }}>
+                                {formatPrice(a.originalPrice ?? 0)}
+                              </small>
+                            </div>
+                          ) : (a.discountAmount ?? 0) > 0 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                              <span>{formatPrice(a.price)}</span>
+                              <span
+                                style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  color: '#b45309',
+                                  background: '#fffbeb',
+                                  border: '1px solid #fde68a',
+                                  borderRadius: '999px',
+                                  padding: '1px 6px',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                خصم {formatPrice(a.discountAmount ?? 0)} (بدل {formatPrice(a.originalPrice ?? 0)})
+                              </span>
+                            </div>
+                          ) : a.price === 0 ? (
+                            <span
+                              style={{
+                                fontSize: '0.73rem',
+                                fontWeight: 850,
+                                color: '#15803d',
+                                background: '#ecfdf5',
+                                border: '1px solid #86efac',
+                                borderRadius: '999px',
+                                padding: '2px 7px',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              بالمجان (0 ج.م)
+                            </span>
+                          ) : (
+                            formatPrice(a.price)
+                          )}
                         </td>
                       </tr>
                     ))}

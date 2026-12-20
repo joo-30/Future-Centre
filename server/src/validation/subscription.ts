@@ -16,7 +16,9 @@ export const subscriptionSchema = z
     startDate: dateSchema,
     endDate: dateSchema,
     status: z.enum(['pending', 'active', 'paused', 'completed', 'cancelled']),
+    paymentMode: z.enum(['per_session', 'upfront']).optional(),
     notes: z.string().max(2000).default(''),
+    recordedByName: z.string().trim().max(60).optional().default(''),
   })
   .strict()
   .refine(

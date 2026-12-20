@@ -68,6 +68,8 @@ export interface Availability {
   mode?: 'turns' | 'duration';
   /** Average minutes between turns on this day (turn mode only). */
   turnPaceMinutes?: number;
+  /** Next sequential turn number that will be assigned to a new booking on this date. */
+  nextTurnNumber?: number;
   planning?: {
     plannedDurationMinutes: number;
     safetyBufferMinutes: number;
@@ -132,6 +134,23 @@ export interface AppointmentPublic {
   channel?: ConsultationChannel;
   onlineDetails?: OnlineConsultationDetails | null;
   age?: number | null;
+  recordedByName?: string;
+  subscriptionId?: string | null;
+  subscriptionSessionNumber?: number | null;
+  subscriptionTitle?: string;
+}
+
+export interface ActiveSubscriptionSummary {
+  id: string;
+  programId: string;
+  programTitle: string;
+  sessionsTotal: number;
+  sessionsUsed: number;
+  remainingSessions: number;
+  startDate: string;
+  endDate: string;
+  paymentMode?: 'per_session' | 'upfront';
+  perSessionPrice?: number;
 }
 
 export interface BookingResult {
@@ -166,6 +185,7 @@ export interface PatientLastVisit {
   statusBadge: 'valid' | 'expired' | 'registered' | 'new';
   humanLabel: string;
   history?: PatientVisitHistoryItem[];
+  activeSubscription?: ActiveSubscriptionSummary | null;
 }
 
 export interface PatientVisitEligibility {
@@ -183,6 +203,7 @@ export interface PatientVisitEligibility {
   humanLabel: string;
   notice: string;
   history?: PatientVisitHistoryItem[];
+  activeSubscription?: ActiveSubscriptionSummary | null;
 }
 
 export interface AdminAppointment extends AppointmentPublic {
@@ -193,6 +214,9 @@ export interface AdminAppointment extends AppointmentPublic {
   whatsapp: string;
   userId: string | null;
   fileNumber?: number;
+  patientCreditBalance?: number;
+  creditUsed?: number;
+  creditAdded?: number;
   createdAt: string;
   lastVisit?: PatientLastVisit;
 }
@@ -361,6 +385,19 @@ export interface OnlineConsultationDetails {
 
 export type DailyReportStatus = 'draft' | 'final';
 
+export interface ReportDiscountItem {
+  reference: string;
+  date: string;
+  patientName: string;
+  serviceTitle: string;
+  originalPrice: number;
+  paidPrice: number;
+  discountAmount: number;
+  kind: 'free' | 'discount';
+  isSubscription?: boolean;
+  recordedByName?: string;
+}
+
 export interface EndOfDayReport {
   date: string; // YYYY-MM-DD
   generatedAt: string; // ISO
@@ -383,11 +420,16 @@ export interface EndOfDayReport {
     clinicAppointmentsRevenue: number;
     deviceSessionsCollectedRevenue: number;
     subscriptionsCollectedRevenue: number;
+    inbodyCollectedRevenue?: number;
+    inbodyPaidCount?: number;
     outstandingUncollectedAmount: number;
     refundedAmount: number;
     dailyDrawerExpenses?: number;
     monthlyBudgetExpenses?: number;
     netDailyDrawerRevenue?: number;
+    freeVisitsCount?: number;
+    discountedVisitsCount?: number;
+    totalDiscountsAmount?: number;
 
     newPatientsCount: number;
     returningPatientsCount: number;
@@ -418,9 +460,26 @@ export interface EndOfDayReport {
     actualEndTime?: string | null;
     durationMinutes?: number | null;
     price: number;
+    originalPrice?: number;
+    discountAmount?: number;
+    isSubscriptionCovered?: boolean;
+    subscriptionSessionNumber?: number | null;
     paid: boolean;
     isNewPatient: boolean;
   }>;
+
+  discountsList?: ReportDiscountItem[];
+
+  inbodyList?: Array<{
+    id: string;
+    patientName: string;
+    patientPhone: string;
+    weight: number;
+    feeAmount: number;
+    recordedByName?: string;
+  }>;
+
+  inbodyCollectionsList?: InBodyCollectionPublic[];
 
   unresolvedAppointments: Array<{
     reference: string;
@@ -463,6 +522,8 @@ export interface MonthlyReport {
     clinicAppointmentsRevenue: number;
     deviceSessionsCollectedRevenue: number;
     subscriptionsCollectedRevenue: number;
+    inbodyCollectedRevenue?: number;
+    inbodyPaidCount?: number;
 
     totalExpenses: number;
     dailyDrawerExpenses: number;
@@ -497,6 +558,9 @@ export interface MonthlyReport {
     averageConsultationDurationMinutes: number;
     totalDoctorShiftActiveMinutes: number;
     totalDoctorShiftPausedMinutes: number;
+    freeVisitsCount?: number;
+    discountedVisitsCount?: number;
+    totalDiscountsAmount?: number;
   };
 
   previousMonth: {
@@ -560,6 +624,8 @@ export interface MonthlyReport {
     createdByName?: string;
   }>;
 
+  discountsList?: ReportDiscountItem[];
+
   dailyBreakdown: Array<{
     date: string;
     completedCount: number;
@@ -568,10 +634,21 @@ export interface MonthlyReport {
     appointmentsRevenue: number;
     deviceRevenue: number;
     subscriptionsRevenue: number;
+    inbodyRevenue?: number;
     grossRevenue: number;
     drawerExpenses: number;
     budgetExpenses: number;
     netRevenue: number;
     reportStatus: 'final' | 'draft' | 'none';
   }>;
+}
+
+export interface InBodyCollectionPublic {
+  id: string;
+  date: string;
+  amount: number;
+  patientName: string;
+  notes: string;
+  recordedByName: string;
+  createdAt: string;
 }

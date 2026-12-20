@@ -41,6 +41,7 @@ import {
   formatBillingMonthLabel,
 } from '../components/ExpensesDrawerModal';
 import { MonthlyReportModal } from '../reports/MonthlyReportModal';
+import { InBodyCollectionModal } from '../components/InBodyCollectionModal';
 
 type PresetRange = 'today' | '7d' | 'this_month' | '1m' | '2m' | '3m' | 'custom';
 
@@ -174,6 +175,7 @@ export function AdminExpenses() {
   const [staffFilter, setStaffFilter] = useState('');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [inbodyCollectionOpen, setInbodyCollectionOpen] = useState(false);
   const [monthlyReportOpen, setMonthlyReportOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpensePublic | null>(null);
 
@@ -333,6 +335,14 @@ export function AdminExpenses() {
         </div>
 
         <div className="expenses-ledger-top-actions">
+          <button
+            type="button"
+            className="exp-ledger-btn is-outline"
+            onClick={() => setInbodyCollectionOpen(true)}
+          >
+            <Tag size={15} />
+            <span>تحصيل InBody</span>
+          </button>
           {isDirector && (
             <button
               type="button"
@@ -438,6 +448,14 @@ export function AdminExpenses() {
             }))}
           />
 
+          <button
+            type="button"
+            className="exp-ledger-btn is-outline"
+            onClick={() => setInbodyCollectionOpen(true)}
+          >
+            <Tag size={15} />
+            <span>تحصيل InBody</span>
+          </button>
           {isDirector && (
             <AdminFilterDropdown
               value={sourceFilter}
@@ -530,7 +548,15 @@ export function AdminExpenses() {
                     <span>{formatArabicCountWord(drawerItemsCount)} من الإيراد اليومي</span>
                   </div>
 
-                  {isDirector && (
+                  <button
+            type="button"
+            className="exp-ledger-btn is-outline"
+            onClick={() => setInbodyCollectionOpen(true)}
+          >
+            <Tag size={15} />
+            <span>تحصيل InBody</span>
+          </button>
+          {isDirector && (
                     <div className="exp-sub-num-block">
                       <small>الميزانية الشهرية / الإيجار</small>
                       <strong className="is-blue">
@@ -636,7 +662,15 @@ export function AdminExpenses() {
                           <strong className="exp-day-tx-amount">
                             - {formatPrice(item.amount)} ج.م
                           </strong>
-                          {isDirector && (
+                          <button
+            type="button"
+            className="exp-ledger-btn is-outline"
+            onClick={() => setInbodyCollectionOpen(true)}
+          >
+            <Tag size={15} />
+            <span>تحصيل InBody</span>
+          </button>
+          {isDirector && (
                             <div className="expense-row-actions no-print">
                               <button
                                 type="button"
@@ -699,6 +733,11 @@ export function AdminExpenses() {
           initialMonth={bounds.endDate.slice(0, 7)}
         />
       )}
+      <InBodyCollectionModal
+        open={inbodyCollectionOpen}
+        onClose={() => setInbodyCollectionOpen(false)}
+        initialDate={today}
+      />
     </section>
   );
 }

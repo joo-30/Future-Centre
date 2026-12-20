@@ -364,7 +364,7 @@ export function AdminLayout() {
           </div>
         </header>
         <main id="admin-main" className="console-content">
-          <AdminPageErrorBoundary>
+          <AdminPageErrorBoundary key={location.pathname}>
             <Outlet />
           </AdminPageErrorBoundary>
         </main>

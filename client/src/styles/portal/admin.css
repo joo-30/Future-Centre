@@ -547,16 +547,20 @@
 }
 .console-content {
   padding: 31px 33px 55px;
-  max-width: 1800px;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin: auto;
 }
 .console-title {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 25px;
+  gap: 20px;
   margin-bottom: 29px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 .console-title .kicker {
   font-size: 12px;
@@ -1726,9 +1730,11 @@
   bottom: 0 !important;
   left: 0 !important;
   right: auto !important;
-  width: min(480px, 94vw) !important;
-  max-width: 480px !important;
-  height: 100dvh !important;
+  width: min(480px, 94%) !important;
+  max-width: 94% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
   z-index: 260 !important;
   background: #ffffff !important;
   border-radius: 0 !important;
@@ -1737,6 +1743,7 @@
   border-top: none !important;
   border-bottom: none !important;
   box-shadow: 20px 0 60px rgba(10, 35, 20, 0.28) !important;
+  overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch !important;
   animation: slideInReviewDrawer 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -1744,6 +1751,10 @@
   margin: 0 !important;
   scrollbar-width: thin;
   scrollbar-color: #c4d7bb #f4f7ee;
+}
+.clinic-console.zoom-110 .appointment-review,
+.clinic-console[data-admin-zoom='110'] .appointment-review {
+  width: min(calc(480px / 1.1), 94%) !important;
 }
 
 .appointment-review-scrim {
@@ -1790,7 +1801,8 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   margin: 14px 0;
   font-size: 13.5px;
   line-height: 1.6;
@@ -1809,6 +1821,9 @@
   font-weight: 600;
   font-size: 13.5px;
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
   word-break: normal;
   overflow-wrap: break-word;
 }
@@ -1959,7 +1974,7 @@
 
 .prog-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 24px;
 }
 
@@ -3377,9 +3392,11 @@
 }
 .admin-request-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 20px;
   align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .request-card-pro {
@@ -3393,6 +3410,8 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
   transition: all 0.22s ease-out;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .request-card-pro:hover {
@@ -3631,7 +3650,8 @@
   position: absolute;
   bottom: calc(100% + 8px);
   right: 0;
-  min-width: 250px;
+  min-width: min(250px, calc(100vw - 48px));
+  max-width: calc(100vw - 36px);
   background: #ffffff;
   border: 1.5px solid #dce4d1;
   border-radius: 14px;
@@ -5663,10 +5683,15 @@
   color: #204c2f;
   font-weight: 700;
 }
-.day-cell.is-selected {
+.day-cell.is-selected,
+.day-cell.is-selected span,
+.day-cell.is-selected:hover,
+.day-cell.is-selected:hover span {
   background: #275635 !important;
   color: #ffffff !important;
   font-weight: 700;
+}
+.day-cell.is-selected {
   box-shadow: 0 3px 10px rgba(39, 86, 53, 0.35);
 }
 .day-cell:disabled {
@@ -6482,7 +6507,7 @@
     0 16px 45px rgba(10, 36, 18, 0.4),
     0 2px 10px rgba(0, 0, 0, 0.15);
   direction: rtl;
-  min-width: 320px;
+  min-width: min(320px, 92vw);
   max-width: 92vw;
   animation: rxToastSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   pointer-events: auto;
@@ -8449,11 +8474,48 @@ input.rx-num-input,
     padding: 10px 12px !important;
   }
   .admin-request-list {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
-  .appointment-review {
+  @media (max-width: 480px) {
+    .request-card-pro {
+      padding: 14px 12px !important;
+      overflow: hidden !important;
+    }
+    .request-details-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 10px !important;
+      padding: 10px 12px !important;
+    }
+    .request-card-footer {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .request-whatsapp-action,
+    .interest-status-dropdown-wrap,
+    .interest-status-trigger {
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+      justify-content: center !important;
+      min-height: 44px !important;
+    }
+    .request-register-btn {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      margin-inline-start: 0 !important;
+      min-height: 44px !important;
+      box-sizing: border-box !important;
+    }
+  }
+  .appointment-review,
+  .clinic-console.zoom-110 .appointment-review,
+  .clinic-console[data-admin-zoom='110'] .appointment-review {
     width: 100% !important;
     max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-right: none !important;
     border-radius: 0 !important;
     padding: 20px 16px 40px !important;
   }
@@ -8612,6 +8674,10 @@ input.rx-num-input,
   .console-topbar {
     padding-inline: 6px;
     gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
   }
   .console-topbar-actions {
     gap: 4px;
@@ -9499,8 +9565,11 @@ input.rx-num-input,
   .patients-list > div:not(.portal-empty) {
     flex-direction: column !important;
     align-items: flex-start !important;
-    gap: 14px !important;
-    padding: 18px !important;
+    gap: 12px !important;
+    padding: 14px 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   .patients-list > div > span:not(.table-avatar) {
     margin-inline-start: 0 !important;
@@ -10754,10 +10823,10 @@ dialog.advanced-capacity-modal-dialog {
 
 .admin-appointment-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px 16px;
   align-items: center;
-  margin-block: 0 18px;
+  margin-block: 4px 14px;
 }
 
 .admin-appointment-search,

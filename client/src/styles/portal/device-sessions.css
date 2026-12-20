@@ -1542,21 +1542,24 @@
 
 @media (max-width: 650px) {
   .ds-dossier-metrics-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ds-v2-header-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .ds-v2-header-actions > button {
     width: 100%;
+    min-width: 0;
     min-height: 44px;
     height: auto;
     padding: 8px 10px;
     justify-content: center;
     text-align: center;
+    white-space: normal;
+    line-height: 1.25;
   }
   .ds-v2-header-actions > .ds-btn-main {
     grid-column: 1 / -1;

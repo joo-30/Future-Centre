@@ -70,12 +70,24 @@
     box-shadow 0.15s ease !important;
 }
 
-.clinic-console input:not(.admin-search-field):focus,
+.clinic-console input:not(.admin-search-field):not([type='checkbox']):not([type='radio']):focus,
 .clinic-console select:focus,
 .clinic-console textarea:focus {
   border-color: #059669 !important;
   outline: none !important;
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16) !important;
+}
+
+.clinic-console input[type='checkbox']:focus,
+.clinic-console input[type='radio']:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.clinic-console input[type='checkbox']:focus-visible,
+.clinic-console input[type='radio']:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
 }
 
 .clinic-console .admin-search-field,
@@ -347,9 +359,10 @@
   padding: 3px 9px !important;
 }
 
-.clinic-console.zoom-110 input:not(.admin-search-field),
+.clinic-console.zoom-110 input:not(.admin-search-field):not([type='checkbox']):not([type='radio']),
 .clinic-console.zoom-110 select,
-.clinic-console[data-admin-zoom='110'] input:not(.admin-search-field),
+.clinic-console[data-admin-zoom='110']
+  input:not(.admin-search-field):not([type='checkbox']):not([type='radio']),
 .clinic-console[data-admin-zoom='110'] select {
   font-size: 15px !important;
   min-height: 46px !important;

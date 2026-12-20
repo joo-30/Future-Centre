@@ -29,7 +29,10 @@ export interface Subscription {
   startDate: string;
   endDate: string;
   status: 'pending' | 'active' | 'paused' | 'completed' | 'cancelled';
+  paymentMode?: 'per_session' | 'upfront';
+  perSessionPrice?: number;
   notes?: string;
+  recordedByName?: string;
 }
 
 export interface InBodyRecordPublic {
@@ -45,6 +48,9 @@ export interface InBodyRecordPublic {
   visceralFat?: number;
   waistCm?: number;
   doctorNotes?: string;
+  isPaid?: boolean;
+  feeAmount?: number;
+  recordedByName?: string;
   createdAt?: string;
 }
 
@@ -187,6 +193,7 @@ export interface AnalyticsPeriod {
   expectedRevenue?: number;
   appointmentRevenue?: number;
   subscriptionRevenue?: number;
+  inbodyRevenue?: number;
   expenses?: number;
   drawerExpenses?: number;
   budgetExpenses?: number;
@@ -275,6 +282,18 @@ export interface PatientHistoryMetrics {
   bmiCategory: string | null;
 }
 
+export interface PatientCreditTransaction {
+  id: string;
+  type: 'add' | 'deduct';
+  amount: number;
+  balanceAfter: number;
+  note: string;
+  date: string;
+  appointmentRef?: string;
+  actorName?: string;
+  createdAt: string;
+}
+
 export interface PatientHistoryData {
   patient: {
     id?: string | null;
@@ -283,6 +302,7 @@ export interface PatientHistoryData {
     phone: string;
     role?: string;
     age?: number | null;
+    creditBalance?: number;
     createdAt?: string;
   };
   metrics: PatientHistoryMetrics;
@@ -292,5 +312,51 @@ export interface PatientHistoryData {
   prescriptions: PrescriptionPublic[];
   appointments: PatientHistoryAppointment[];
   clinicalNotes: PatientClinicalNote[];
+  creditHistory?: PatientCreditTransaction[];
   deviceCourses?: DeviceCourse[];
+}
+
+export interface PatientDeletePreview {
+  patient: {
+    id: string | null;
+    hasAccount: boolean;
+    fileNumber?: number;
+    name: string;
+    phone: string;
+  };
+  summary: {
+    appointmentsCount: number;
+    activeAppointmentsCount: number;
+    appointmentsPreview: {
+      reference: string;
+      serviceTitle: string;
+      date: string;
+      time: string;
+      status: string;
+    }[];
+    subscriptionsCount: number;
+    subscriptionsPreview: {
+      id: string;
+      programTitle: string;
+      status: string;
+      sessionsUsed: number;
+      sessionsTotal: number;
+    }[];
+    deviceCoursesCount: number;
+    deviceCoursesPreview: {
+      id: string;
+      reference: string;
+      packageTitle: string;
+      completedSessions: number;
+      totalSessions: number;
+      paidAmount: number;
+      finalPrice: number;
+    }[];
+    inbodyCount: number;
+    prescriptionsCount: number;
+    notesCount: number;
+    interestsCount: number;
+    notificationsCount: number;
+    totalLinkedRecords: number;
+  };
 }

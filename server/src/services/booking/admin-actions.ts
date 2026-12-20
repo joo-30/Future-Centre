@@ -5,18 +5,47 @@ import { ApiError } from '../../lib/api-error.js';
 import { Appointment, type AppointmentRecord } from '../../models/appointment.model.js';
 import { Clinic } from '../../models/clinic.model.js';
 import { Reservation } from '../../models/reservation.model.js';
+import { ServiceModel } from '../../models/service.model.js';
+import { SubscriptionModel } from '../../models/subscription.model.js';
 import { publicAppointment, waitingQueueKey } from '../../presenters/appointment.js';
+import {
+  resolveSubscriptionPayment,
+  resolveSubscriptionSessions,
+} from '../../presenters/portal.js';
 import {
   dayTurnGrid,
   isTurnMode,
   minutes,
+  nextSequentialTurnNumber,
   resolveTurnRange,
   slotPolicy,
   timeString,
 } from './policy.js';
 import { expirePending, reserve } from './reservations.js';
 import { analyzeAppointmentDrift } from '../operations/schedule-drift.service.js';
+import {
+  createPendingMonthlySubscriptionOnBooking,
+  revertSubscriptionOnAppointmentDelete,
+  syncSubscriptionOnAppointmentComplete,
+} from '../patients/subscription-sync.service.js';
+import { applyPatientCreditChange } from '../patients/patient-credit.service.js';
 import { DoctorShift } from '../../models/doctor-shift.model.js';
+
+async function nextTurnNumberForDate(
+  date: string,
+  ignoreAppointmentId: mongoose.Types.ObjectId,
+  session: mongoose.ClientSession,
+): Promise<number> {
+  const dayAppts = await Appointment.find({
+    date,
+    status: { $in: ['pending', 'confirmed', 'completed'] },
+    _id: { $ne: ignoreAppointmentId },
+  })
+    .select('turnNumber')
+    .session(session)
+    .lean();
+  return nextSequentialTurnNumber(dayAppts);
+}
 
 export async function adminDecision(
   reference: string,
@@ -26,6 +55,9 @@ export async function adminDecision(
   newTime?: string,
   newPrice?: number | null,
   skipSteps?: number,
+  useSubscriptionId?: string,
+  newServiceId?: string,
+  creditOptions?: { creditUsed?: number; creditAdded?: number; actorName?: string },
 ) {
   await expirePending();
   let result: AppointmentRecord | undefined;
@@ -60,6 +92,17 @@ export async function adminDecision(
             appointment.endMinute,
             session,
             isTurnMode(clinic) ? 1 : Math.max(1, Number(clinic.dailyLimit?.slotCapacity) || 1),
+          );
+        }
+        if (
+          isTurnMode(clinic) &&
+          !appointment.isQueueOnly &&
+          !(typeof appointment.turnNumber === 'number' && appointment.turnNumber > 0)
+        ) {
+          appointment.turnNumber = await nextTurnNumberForDate(
+            appointment.date,
+            appointment._id,
+            session,
           );
         }
         status = 'confirmed';
@@ -223,7 +266,13 @@ export async function adminDecision(
         );
         appointment.startMinute = turn.start;
         appointment.endMinute = turn.end;
-        appointment.turnNumber = turn.turnNumber;
+        if (!(typeof appointment.turnNumber === 'number' && appointment.turnNumber > 0)) {
+          appointment.turnNumber = await nextTurnNumberForDate(
+            appointment.date,
+            appointment._id,
+            session,
+          );
+        }
         appointment.turnSpan = turn.span;
         appointment.plannedDurationMinutes = turn.end - turn.start;
         appointment.bookedDurationMinutes = turn.end - turn.start;
@@ -247,6 +296,7 @@ export async function adminDecision(
       } else if (action === 'cancel') {
         if (!['pending', 'confirmed'].includes(appointment.status))
           throw new ApiError(409, 'INVALID_STATE', 'هذا الموعد غير نشط.');
+        await revertSubscriptionOnAppointmentDelete(appointment, session);
         status = 'cancelled';
         appointment.sessionStartedAt = null;
         message = reason || 'ألغى المركز الموعد.';
@@ -265,6 +315,7 @@ export async function adminDecision(
           );
         const now = new Date();
         status = action === 'complete' ? 'completed' : 'no_show';
+        let subSuffix = '';
         if (action === 'complete') {
           appointment.arrivedAt = appointment.arrivedAt || appointment.sessionStartedAt || now;
           appointment.sessionEndedAt = now;
@@ -279,6 +330,67 @@ export async function adminDecision(
           if (newPrice !== undefined) {
             appointment.price = newPrice;
           }
+          const syncRes = await syncSubscriptionOnAppointmentComplete({
+            appointment,
+            collectedPrice: newPrice,
+            useSubscriptionId,
+            session,
+          });
+          subSuffix = syncRes.messageSuffix;
+
+          const creditUsed =
+            typeof creditOptions?.creditUsed === 'number' && creditOptions.creditUsed > 0
+              ? Math.round(creditOptions.creditUsed * 100) / 100
+              : 0;
+          const creditAdded =
+            typeof creditOptions?.creditAdded === 'number' && creditOptions.creditAdded > 0
+              ? Math.round(creditOptions.creditAdded * 100) / 100
+              : 0;
+
+          if (creditUsed > 0 || creditAdded > 0) {
+            const creditIdentifier = appointment.userId
+              ? String(appointment.userId)
+              : appointment.phone || '';
+            if (!creditIdentifier) {
+              throw new ApiError(
+                400,
+                'PATIENT_IDENTIFIER_REQUIRED',
+                'يرجى توفر رقم هاتف المريض لحساب الرصيد.',
+              );
+            }
+
+            if (creditUsed > 0) {
+              await applyPatientCreditChange({
+                identifier: creditIdentifier,
+                action: 'deduct',
+                amount: creditUsed,
+                note: `خصم من الرصيد في زيارة ${appointment.serviceTitle}`,
+                date: appointment.date,
+                appointmentRef: appointment.reference,
+                actorName: creditOptions?.actorName || '',
+                patientName: appointment.name,
+                session,
+              });
+              appointment.creditUsed = creditUsed;
+              subSuffix += ` | خصم ${creditUsed} ج.م من الرصيد`;
+            }
+
+            if (creditAdded > 0) {
+              await applyPatientCreditChange({
+                identifier: creditIdentifier,
+                action: 'add',
+                amount: creditAdded,
+                note: `باقي مدفوع للمرة القادمة من زيارة ${appointment.serviceTitle}`,
+                date: appointment.date,
+                appointmentRef: appointment.reference,
+                actorName: creditOptions?.actorName || '',
+                patientName: appointment.name,
+                session,
+              });
+              appointment.creditAdded = creditAdded;
+              subSuffix += ` | إضافة ${creditAdded} ج.م لرصيد المريض`;
+            }
+          }
         } else {
           appointment.sessionStartedAt = null;
         }
@@ -289,14 +401,146 @@ export async function adminDecision(
         message =
           action === 'complete'
             ? appointment.price !== null && appointment.price !== undefined
-              ? `تم تسجيل الزيارة كمكتملة (تم الحضور)${durNote} - المبلغ المحصل: ${appointment.price} ج.م.`
-              : `تم تسجيل الزيارة كمكتملة (تم الحضور)${durNote}.`
+              ? `تم تسجيل الزيارة كمكتملة (تم الحضور)${durNote} - المبلغ المحصل: ${appointment.price} ج.م${subSuffix}.`
+              : `تم تسجيل الزيارة كمكتملة (تم الحضور)${durNote}${subSuffix}.`
             : 'سجل المركز عدم الحضور.';
       } else if (action === 'update_price') {
         if (newPrice !== undefined) {
           appointment.price = newPrice;
         }
         message = `تم تعديل رسوم الكشف إلى: ${appointment.price ?? 0} ج.م.`;
+      } else if (action === 'change_service') {
+        if (!['pending', 'confirmed', 'completed'].includes(appointment.status)) {
+          throw new ApiError(
+            409,
+            'INVALID_STATE',
+            'يمكن تعديل نوع الزيارة للمواعيد النشطة أو المكتملة فقط.',
+          );
+        }
+        if (!newServiceId) {
+          throw new ApiError(400, 'SERVICE_REQUIRED', 'يرجى اختيار نوع الزيارة الجديد.');
+        }
+        const targetService = await ServiceModel.findOne({ id: newServiceId })
+          .session(session)
+          .lean();
+        if (!targetService) {
+          throw new ApiError(404, 'SERVICE_NOT_FOUND', 'الخدمة الطبية المختارة غير موجودة.');
+        }
+
+        const oldTitle = appointment.serviceTitle;
+        const oldPrice = appointment.price;
+        const linkedSub: any = appointment.subscriptionId
+          ? await SubscriptionModel.findById(appointment.subscriptionId).session(session)
+          : null;
+        const isFollowupSessionOfExistingSub = Boolean(
+          linkedSub &&
+            (!linkedSub.sourceAppointmentId ||
+              String(linkedSub.sourceAppointmentId) !== String(appointment._id)),
+        );
+        const isAutoMonthlySource = Boolean(
+          linkedSub &&
+            linkedSub.sourceAppointmentId &&
+            String(linkedSub.sourceAppointmentId) === String(appointment._id),
+        );
+
+        if (isFollowupSessionOfExistingSub && targetService.id === 'monthly') {
+          throw new ApiError(
+            409,
+            'SUBSCRIPTION_SESSION_LOCKED',
+            'هذه الزيارة محسوبة ضمن اشتراك نشط بالفعل — لا يمكن تحويلها إلى باقة جديدة.',
+          );
+        }
+
+        if (isAutoMonthlySource && targetService.id !== 'monthly') {
+          const { sessionsUsed } = resolveSubscriptionSessions(linkedSub);
+          if (sessionsUsed > 1) {
+            throw new ApiError(
+              409,
+              'SUBSCRIPTION_HAS_SESSIONS',
+              'لا يمكن تغيير نوع الزيارة لأن الباقة المرتبطة بها استُهلكت منها جلسات متابعة أخرى بالفعل.',
+            );
+          }
+          await revertSubscriptionOnAppointmentDelete(appointment, session);
+          appointment.subscriptionId = null;
+          appointment.subscriptionTitle = '';
+          appointment.subscriptionSessionNumber = null;
+        }
+
+        appointment.serviceId = targetService.id;
+        appointment.serviceTitle = targetService.title;
+        appointment.duration = targetService.duration;
+        if (!isTurnMode(clinic)) {
+          appointment.plannedDurationMinutes = targetService.duration;
+        }
+
+        if (isFollowupSessionOfExistingSub) {
+          const { paymentMode, perSessionPrice } = resolveSubscriptionPayment(linkedSub);
+          appointment.price =
+            newPrice !== undefined ? newPrice : paymentMode === 'per_session' ? perSessionPrice : 0;
+        } else if (targetService.id === 'monthly') {
+          const packagePrice = targetService.price ?? 280;
+          const sessionsTotal = Math.max(1, Number(targetService.sessions) || 4);
+          const defaultSessionPrice = Math.round((packagePrice / sessionsTotal) * 100) / 100;
+          const effectiveSessionPrice =
+            newPrice !== undefined ? newPrice : defaultSessionPrice;
+          if (linkedSub) {
+            const { paymentMode } = resolveSubscriptionPayment(linkedSub);
+            if (paymentMode === 'per_session') {
+              appointment.price = effectiveSessionPrice;
+            } else {
+              if (newPrice !== undefined) {
+                linkedSub.price = newPrice ?? linkedSub.price;
+                await linkedSub.save({ session });
+              }
+              appointment.price = appointment.status === 'completed' ? 0 : packagePrice;
+            }
+          } else if (appointment.status === 'completed') {
+            appointment.price = effectiveSessionPrice;
+            await syncSubscriptionOnAppointmentComplete({
+              appointment,
+              collectedPrice: effectiveSessionPrice,
+              session,
+            });
+          } else {
+            appointment.price = effectiveSessionPrice;
+            const createdSub = await createPendingMonthlySubscriptionOnBooking({
+              appointmentId: appointment._id,
+              appointmentReference: appointment.reference,
+              userId: appointment.userId ? String(appointment.userId) : undefined,
+              name: appointment.name,
+              phone: appointment.phone || appointment.whatsapp || '',
+              date: appointment.date,
+              service: {
+                id: targetService.id,
+                title: targetService.title,
+                price: packagePrice,
+                sessions: targetService.sessions,
+              },
+              recordedByName: appointment.recordedByName,
+              session,
+            });
+            appointment.subscriptionId = createdSub._id;
+            appointment.subscriptionTitle = createdSub.programTitle;
+            appointment.subscriptionSessionNumber = null;
+          }
+        } else {
+          appointment.price =
+            newPrice !== undefined ? newPrice : (targetService.price ?? null);
+        }
+
+        const displayPrice =
+          appointment.subscriptionId && appointment.price === 0
+            ? 'ضمن الباقة'
+            : `${appointment.price ?? 0} ج.م`;
+        appointment.history.push({
+          status: appointment.status,
+          at: new Date(),
+          message: `تم تعديل نوع الزيارة من «${oldTitle}» (${oldPrice ?? 0} ج.م) إلى «${appointment.serviceTitle}» (${displayPrice}).`,
+          actor: 'admin',
+        });
+        await appointment.save({ session });
+        result = appointment.toObject();
+        return;
       } else if (action === 'decline_change') {
         if (!['pending', 'confirmed'].includes(appointment.status) || !appointment.reschedule)
           throw new ApiError(409, 'INVALID_STATE', 'لا يوجد طلب تغيير قائم.');
@@ -334,7 +578,12 @@ export async function adminDecision(
           if (!turn) throw new ApiError(409, 'SLOT_UNAVAILABLE', 'الوقت الجديد خارج أدوار اليوم.');
           lockStart = turn.start;
           lockEnd = turn.end;
-          turnNumber = turn.turnNumber;
+          turnNumber =
+            date === appointment.date &&
+            typeof appointment.turnNumber === 'number' &&
+            appointment.turnNumber > 0
+              ? appointment.turnNumber
+              : await nextTurnNumberForDate(date, appointment._id, session);
           turnSpan = turn.span;
         }
         if (

@@ -404,12 +404,12 @@
   flex-direction: column;
   gap: 18px;
 }
-.kpi-cards-grid {
+.member-overview-strip .kpi-cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
-.kpi-card {
+.member-overview-strip .kpi-card {
   background: #ffffff;
   border: 1.5px solid #e1ebde;
   border-radius: 18px;
@@ -422,8 +422,9 @@
   box-shadow: 0 4px 14px rgba(20, 68, 42, 0.03);
   position: relative;
   overflow: hidden;
+  min-width: 0;
 }
-.kpi-card::after {
+.member-overview-strip .kpi-card::after {
   content: '';
   position: absolute;
   top: 0;
@@ -433,12 +434,12 @@
   background: transparent;
   transition: background 0.2s ease;
 }
-.kpi-card:hover {
+.member-overview-strip .kpi-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(20, 68, 42, 0.08);
   border-color: #c4dcbe;
 }
-.kpi-card:hover::after {
+.member-overview-strip .kpi-card:hover::after {
   background: #14442a;
 }
 .kpi-card-top {

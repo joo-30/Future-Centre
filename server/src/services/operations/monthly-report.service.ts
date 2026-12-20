@@ -8,9 +8,12 @@ import { DailyReport } from '../../models/daily-report.model.js';
 import { DeviceCourseModel } from '../../models/device-course.model.js';
 import { DoctorShift } from '../../models/doctor-shift.model.js';
 import { Expense } from '../../models/expense.model.js';
+import { InBody } from '../../models/inbody.model.js';
+import { InBodyPayment } from '../../models/inbody-payment.model.js';
 import { MonthlyReportModel } from '../../models/monthly-report.model.js';
 import { SubscriptionModel } from '../../models/subscription.model.js';
 import { audit } from '../audit.service.js';
+import { loadServiceCatalogPriceMap, summarizeReportDiscounts } from './discount-summary.js';
 
 const ARABIC_MONTHS = [
   'يناير',
@@ -56,10 +59,21 @@ function buildPatientKey(appt: { userId?: unknown; phone?: string; reference: st
   return `r:${appt.reference}`;
 }
 
+function appointmentCashCollected(a: {
+  price?: number | null;
+  creditUsed?: number | null;
+  creditAdded?: number | null;
+}): number {
+  const base = typeof a.price === 'number' ? a.price : 0;
+  const used = typeof a.creditUsed === 'number' ? a.creditUsed : 0;
+  const added = typeof a.creditAdded === 'number' ? a.creditAdded : 0;
+  return Math.max(0, base - used) + added;
+}
+
 async function computePeriodHeadline(startDate: string, endDate: string) {
-  const [appts, deviceCourses, subs, expenses] = await Promise.all([
+  const [appts, deviceCourses, subs, inbodies, standaloneInbodies, expenses] = await Promise.all([
     Appointment.find({ date: { $gte: startDate, $lte: endDate } })
-      .select('userId phone reference status price')
+      .select('userId phone reference status price creditUsed creditAdded')
       .lean(),
     DeviceCourseModel.find({ 'payments.date': { $gte: startDate, $lte: endDate } })
       .select('payments')
@@ -67,8 +81,22 @@ async function computePeriodHeadline(startDate: string, endDate: string) {
     SubscriptionModel.find({
       startDate: { $gte: startDate, $lte: endDate },
       status: { $nin: ['pending', 'cancelled'] },
+      paymentMode: { $ne: 'per_session' },
     })
       .select('price')
+      .lean(),
+    InBody.find({
+      date: { $gte: startDate, $lte: endDate },
+      isPaid: true,
+      feeAmount: { $gt: 0 },
+    })
+      .select('feeAmount')
+      .lean(),
+    InBodyPayment.find({
+      date: { $gte: startDate, $lte: endDate },
+      amount: { $gt: 0 },
+    })
+      .select('amount')
       .lean(),
     Expense.find({ date: { $gte: startDate, $lte: endDate } })
       .select('amount')
@@ -76,7 +104,7 @@ async function computePeriodHeadline(startDate: string, endDate: string) {
   ]);
 
   const completed = appts.filter((a) => a.status === 'completed');
-  const apptRev = completed.reduce((s, a) => s + (typeof a.price === 'number' ? a.price : 0), 0);
+  const apptRev = completed.reduce((s, a) => s + appointmentCashCollected(a), 0);
 
   let deviceRev = 0;
   for (const c of deviceCourses) {
@@ -88,7 +116,10 @@ async function computePeriodHeadline(startDate: string, endDate: string) {
   }
 
   const subRev = subs.reduce((s, sub) => s + (typeof sub.price === 'number' ? sub.price : 0), 0);
-  const grossRevenue = roundMoney(apptRev + deviceRev + subRev);
+  const inbodyRev =
+    inbodies.reduce((s, r) => s + (typeof r.feeAmount === 'number' ? r.feeAmount : 0), 0) +
+    standaloneInbodies.reduce((s, r) => s + (typeof r.amount === 'number' ? r.amount : 0), 0);
+  const grossRevenue = roundMoney(apptRev + deviceRev + subRev + inbodyRev);
   const totalExpenses = roundMoney(
     expenses.reduce((s, e) => s + (typeof e.amount === 'number' ? e.amount : 0), 0),
   );
@@ -137,9 +168,12 @@ export async function generateMonthlyReport(
     monthExpenses,
     coursesWithActivity,
     subsStarted,
+    paidInbodies,
+    standaloneInbodyPayments,
     shifts,
     dailyReports,
     prevHeadline,
+    servicePriceMap,
   ] = await Promise.all([
     Appointment.find({ date: { $gte: startDate, $lte: endDate } })
       .select('+phone +whatsapp')
@@ -160,11 +194,25 @@ export async function generateMonthlyReport(
       startDate: { $gte: startDate, $lte: endDate },
       status: { $nin: ['pending', 'cancelled'] },
     }).lean(),
+    InBody.find({
+      date: { $gte: startDate, $lte: endDate },
+      isPaid: true,
+      feeAmount: { $gt: 0 },
+    })
+      .select('date feeAmount')
+      .lean(),
+    InBodyPayment.find({
+      date: { $gte: startDate, $lte: endDate },
+      amount: { $gt: 0 },
+    })
+      .select('date amount')
+      .lean(),
     DoctorShift.find({ date: { $gte: startDate, $lte: endDate } }).lean(),
     DailyReport.find({ date: { $gte: startDate, $lte: endDate } })
       .select('date status -_id')
       .lean(),
     computePeriodHeadline(prevStartDate, prevEndDate),
+    loadServiceCatalogPriceMap(),
   ]);
 
   // 1. Appointments & Patient Counts
@@ -237,16 +285,26 @@ export async function generateMonthlyReport(
 
   // 2. Revenues
   const clinicAppointmentsRevenue = roundMoney(
-    completedAppts.reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0),
+    completedAppts
+      .filter((a) => !a.subscriptionId)
+      .reduce((sum, a) => sum + appointmentCashCollected(a), 0),
+  );
+  const subscriptionApptsRevenue = roundMoney(
+    completedAppts
+      .filter((a) => Boolean(a.subscriptionId))
+      .reduce((sum, a) => sum + appointmentCashCollected(a), 0),
   );
   const outstandingAppointmentsAmount = roundMoney(
     unresolvedAppts.reduce((sum, a) => sum + (typeof a.price === 'number' ? a.price : 0), 0),
   );
 
   const subscriptionsStartedCount = subsStarted.length;
-  const subscriptionsCollectedRevenue = roundMoney(
-    subsStarted.reduce((sum, s) => sum + (typeof s.price === 'number' ? s.price : 0), 0),
+  const upfrontSubsRevenue = roundMoney(
+    subsStarted
+      .filter((s) => s.paymentMode !== 'per_session')
+      .reduce((sum, s) => sum + (typeof s.price === 'number' ? s.price : 0), 0),
   );
+  const subscriptionsCollectedRevenue = roundMoney(upfrontSubsRevenue + subscriptionApptsRevenue);
 
   let deviceSessionsCollectedRevenue = 0;
   let deviceCoursesStartedCount = 0;
@@ -322,8 +380,20 @@ export async function generateMonthlyReport(
   deviceSessionsCollectedRevenue = roundMoney(deviceSessionsCollectedRevenue);
   outstandingDeviceDebtAmount = roundMoney(outstandingDeviceDebtAmount);
 
+  const inbodyPaidCount = paidInbodies.length + standaloneInbodyPayments.length;
+  const inbodyCollectedRevenue = roundMoney(
+    paidInbodies.reduce((sum, r) => sum + (typeof r.feeAmount === 'number' ? r.feeAmount : 0), 0) +
+      standaloneInbodyPayments.reduce(
+        (sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0),
+        0,
+      ),
+  );
+
   const grossRevenue = roundMoney(
-    clinicAppointmentsRevenue + deviceSessionsCollectedRevenue + subscriptionsCollectedRevenue,
+    clinicAppointmentsRevenue +
+      deviceSessionsCollectedRevenue +
+      subscriptionsCollectedRevenue +
+      inbodyCollectedRevenue,
   );
 
   // 3. Expenses & Zakat
@@ -422,7 +492,9 @@ export async function generateMonthlyReport(
     entry.bookingsCount++;
     if (a.status === 'completed') {
       entry.completedCount++;
-      entry.revenue = roundMoney(entry.revenue + (typeof a.price === 'number' ? a.price : 0));
+      if (!a.subscriptionId) {
+        entry.revenue = roundMoney(entry.revenue + (typeof a.price === 'number' ? a.price : 0));
+      }
     }
     serviceMap.set(key, entry);
   }
@@ -449,8 +521,35 @@ export async function generateMonthlyReport(
       revenue: 0,
     };
     entry.count++;
-    entry.revenue = roundMoney(entry.revenue + (typeof s.price === 'number' ? s.price : 0));
+    if (s.paymentMode !== 'per_session') {
+      entry.revenue = roundMoney(entry.revenue + (typeof s.price === 'number' ? s.price : 0));
+    }
     subProgramMap.set(key, entry);
+  }
+  const subApptsWithPrice = completedAppts.filter(
+    (a) => Boolean(a.subscriptionId) && typeof a.price === 'number' && a.price > 0,
+  );
+  if (subApptsWithPrice.length > 0) {
+    const subIds = Array.from(
+      new Set(subApptsWithPrice.map((a) => String(a.subscriptionId)).filter(Boolean)),
+    );
+    const linkedSubs = await SubscriptionModel.find({ _id: { $in: subIds } })
+      .select('programId programTitle')
+      .lean();
+    const linkedSubMeta = new Map(linkedSubs.map((s) => [String(s._id), s]));
+    for (const a of subApptsWithPrice) {
+      const meta = a.subscriptionId ? linkedSubMeta.get(String(a.subscriptionId)) : undefined;
+      const key = meta?.programId || 'monthly';
+      const title = meta?.programTitle || a.subscriptionTitle || 'برنامج متابعة شهرية بالعيادة';
+      const entry = subProgramMap.get(key) ?? {
+        programId: key,
+        title,
+        count: 0,
+        revenue: 0,
+      };
+      entry.revenue = roundMoney(entry.revenue + (a.price || 0));
+      subProgramMap.set(key, entry);
+    }
   }
 
   // 5. Operations & Shift metrics
@@ -520,6 +619,7 @@ export async function generateMonthlyReport(
         appointmentsRevenue: 0,
         deviceRevenue: 0,
         subscriptionsRevenue: 0,
+        inbodyRevenue: 0,
         grossRevenue: 0,
         drawerExpenses: 0,
         budgetExpenses: 0,
@@ -536,9 +636,12 @@ export async function generateMonthlyReport(
     row.completedCount++;
     if (a.channel === 'online') row.onlineCount++;
     else row.clinicCount++;
-    row.appointmentsRevenue = roundMoney(
-      row.appointmentsRevenue + (typeof a.price === 'number' ? a.price : 0),
-    );
+    const amt = appointmentCashCollected(a);
+    if (a.subscriptionId) {
+      row.subscriptionsRevenue = roundMoney(row.subscriptionsRevenue + amt);
+    } else {
+      row.appointmentsRevenue = roundMoney(row.appointmentsRevenue + amt);
+    }
   }
 
   for (const [d, rev] of dailyDeviceRevMap.entries()) {
@@ -547,9 +650,24 @@ export async function generateMonthlyReport(
   }
 
   for (const s of subsStarted) {
+    if (s.paymentMode === 'per_session') continue;
     const row = ensureDay(s.startDate);
     row.subscriptionsRevenue = roundMoney(
       row.subscriptionsRevenue + (typeof s.price === 'number' ? s.price : 0),
+    );
+  }
+
+  for (const r of paidInbodies) {
+    const row = ensureDay(r.date);
+    row.inbodyRevenue = roundMoney(
+      (row.inbodyRevenue || 0) + (typeof r.feeAmount === 'number' ? r.feeAmount : 0),
+    );
+  }
+
+  for (const r of standaloneInbodyPayments) {
+    const row = ensureDay(r.date);
+    row.inbodyRevenue = roundMoney(
+      (row.inbodyRevenue || 0) + (typeof r.amount === 'number' ? r.amount : 0),
     );
   }
 
@@ -570,7 +688,10 @@ export async function generateMonthlyReport(
   const dailyBreakdown = [...dayBucketMap.values()]
     .map((row) => {
       const gross = roundMoney(
-        row.appointmentsRevenue + row.deviceRevenue + row.subscriptionsRevenue,
+        row.appointmentsRevenue +
+          row.deviceRevenue +
+          row.subscriptionsRevenue +
+          (row.inbodyRevenue || 0),
       );
       const net = roundMoney(gross - row.drawerExpenses - row.budgetExpenses);
       return { ...row, grossRevenue: gross, netRevenue: net };
@@ -581,6 +702,11 @@ export async function generateMonthlyReport(
 
   const status: MonthlyReportStatus =
     monthStr < currentMonthInTz && unresolvedCount === 0 ? 'final' : 'draft';
+  const discountSummary = summarizeReportDiscounts({
+    completedAppts,
+    subscriptions: subsStarted,
+    servicePriceMap,
+  });
 
   const existingRecord = await MonthlyReportModel.findOne({ month: monthStr })
     .select('summaryNotes finalizedAt finalizedByName status')
@@ -609,6 +735,8 @@ export async function generateMonthlyReport(
       clinicAppointmentsRevenue,
       deviceSessionsCollectedRevenue,
       subscriptionsCollectedRevenue,
+      inbodyCollectedRevenue,
+      inbodyPaidCount,
       totalExpenses,
       dailyDrawerExpenses,
       monthlyBudgetExpenses,
@@ -638,6 +766,9 @@ export async function generateMonthlyReport(
       averageConsultationDurationMinutes,
       totalDoctorShiftActiveMinutes,
       totalDoctorShiftPausedMinutes,
+      freeVisitsCount: discountSummary.freeVisitsCount,
+      discountedVisitsCount: discountSummary.discountedVisitsCount,
+      totalDiscountsAmount: discountSummary.totalDiscountsAmount,
     },
     previousMonth: {
       month: prevMonth,
@@ -662,6 +793,7 @@ export async function generateMonthlyReport(
       .map(([category, stats]) => ({ category, ...stats }))
       .sort((a, b) => b.amount - a.amount),
     monthlyBudgetItems,
+    discountsList: discountSummary.discountsList,
     dailyBreakdown,
   };
 

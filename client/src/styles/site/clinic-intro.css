@@ -900,9 +900,283 @@
     sans-serif;
 }
 
+.clinic-sculpting-box {
+  position: relative;
+  overflow: hidden;
+  text-align: start;
+  margin-block-start: clamp(22px, 2.5vw, 32px);
+  padding: clamp(20px, 2.5vw, 28px) clamp(18px, 2.6vw, 30px);
+  border: 1px solid #c5d1b4;
+  border-radius: clamp(18px, 1.85vw, 24px);
+  background:
+    radial-gradient(circle at 8% 12%, rgba(228, 238, 167, 0.45), transparent 46%),
+    radial-gradient(circle at 92% 95%, rgba(16, 56, 42, 0.04), transparent 42%),
+    linear-gradient(135deg, #fcfaf4 0%, #f1f6e7 100%);
+  box-shadow: 0 18px 36px -28px rgba(16, 56, 42, 0.32);
+}
+
+.clinic-sculpting-box::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #e4eea7 0%, #10382a 50%, #9db18e 100%);
+  opacity: 0.75;
+}
+
+.clinic-sculpting-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 22px;
+  flex-wrap: wrap;
+  padding-block-end: 18px;
+  border-block-end: 1px solid rgba(197, 209, 180, 0.8);
+}
+
+.clinic-sculpting-head-copy {
+  min-inline-size: 0;
+  flex: 1 1 420px;
+}
+
+.clinic-sculpting-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #466131;
+  font:
+    700 13.5px / 1.4 'Tajawal',
+    'Alexandria',
+    sans-serif;
+}
+
+.clinic-sculpting-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 1.5px;
+  background: #8ba369;
+}
+
+.clinic-sculpting-head h3 {
+  margin: 5px 0 0;
+  color: #10382a;
+  font:
+    760 clamp(20px, 1.9vw, 25px) / 1.32 Alex,
+    'Alexandria',
+    sans-serif;
+}
+
+.clinic-sculpting-sub {
+  margin: 6px 0 0;
+  color: #355041;
+  font:
+    500 clamp(14.5px, 1.15vw, 16px) / 1.65 'Tajawal',
+    'Alexandria',
+    sans-serif;
+  max-inline-size: 66ch;
+}
+
+.clinic-sculpting-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 42px;
+  padding: 0 18px;
+  border: 1px solid #63785e;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #10382a;
+  font:
+    700 14.5px / 1.3 'Tajawal',
+    'Alexandria',
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.clinic-sculpting-all:hover {
+  background: #10382a;
+  border-color: #10382a;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.clinic-sculpting-lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px 20px;
+  align-items: end;
+  margin-block-start: 18px;
+}
+
+.clinic-sculpting-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-inline-size: 0;
+}
+
+.clinic-sculpting-lane.is-devices {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid rgba(197, 209, 180, 0.85);
+}
+
+.clinic-sculpting-group-label {
+  color: #365040;
+  font:
+    800 13.5px / 1.4 'Tajawal',
+    'Alexandria',
+    sans-serif;
+}
+
+.clinic-sculpting-pills {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.clinic-sculpting-pills.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.clinic-sculpting-pills.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.clinic-sculpting-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 46px;
+  padding: 8px 12px;
+  border: 1.5px solid #c3cdb4;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #103629;
+  font:
+    700 13.5px / 1.35 'Tajawal',
+    'Alexandria',
+    sans-serif;
+  text-decoration: none;
+  box-shadow: 0 3px 10px -7px rgba(16, 56, 42, 0.25);
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clinic-sculpting-pill:hover {
+  border-color: #10382a;
+  background: #edf4e1;
+  box-shadow: 0 10px 20px -14px rgba(16, 56, 42, 0.38);
+  transform: translateY(-2px);
+}
+
+.clinic-sculpting-pill:focus-visible,
+.clinic-sculpting-all:focus-visible {
+  outline: 2.5px solid #10382a;
+  outline-offset: 2px;
+}
+
+.clinic-sculpting-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #edf3df;
+  color: #10382a;
+  flex-shrink: 0;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.clinic-sculpting-pill:hover .clinic-sculpting-pill-icon {
+  background: #10382a;
+  color: #e4eea7;
+}
+
+.clinic-sculpting-pill-text {
+  min-inline-size: 0;
+  flex: 1;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clinic-sculpting-pill-arrow {
+  color: #506b37;
+  flex-shrink: 0;
+  transition:
+    transform 180ms ease,
+    color 180ms ease;
+}
+
+.clinic-sculpting-pill:hover .clinic-sculpting-pill-arrow {
+  color: #10382a;
+  transform: translateX(-3px);
+}
+
+@media (max-width: 1180px) {
+  .clinic-sculpting-lanes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .clinic-sculpting-lane.is-devices {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-block-start: 14px;
+    border-block-start: 1px dashed rgba(197, 209, 180, 0.9);
+  }
+}
+
 @media (max-width: 830px) {
   .clinic-service-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .clinic-sculpting-pills.is-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .clinic-sculpting-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .clinic-sculpting-head-copy {
+    flex: none;
+    width: 100%;
+  }
+
+  .clinic-sculpting-pills.is-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clinic-sculpting-pill {
+    min-block-size: 48px;
+    padding: 9px 14px;
+    font-size: 14.5px;
+  }
+
+  .clinic-sculpting-pill-text {
+    white-space: normal;
   }
 }
 
@@ -958,6 +1232,11 @@
   .clinic-service.is-monthly .clinic-service-actions {
     flex-direction: column;
     align-items: start;
+  }
+
+  .clinic-sculpting-all {
+    width: auto;
+    align-self: flex-start;
   }
 }
 

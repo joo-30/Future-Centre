@@ -366,12 +366,17 @@ export function DatePicker({
               className={`day-cell ${d.isCurrentMonth ? 'in-month' : 'out-month'} ${
                 d.isSelected ? 'is-selected' : ''
               } ${d.isToday ? 'is-today' : ''}`}
+              style={
+                d.isSelected
+                  ? { backgroundColor: '#275635', color: '#ffffff' }
+                  : undefined
+              }
               onClick={(e) => {
                 e.stopPropagation();
                 selectDate(d.dateStr);
               }}
             >
-              <span>{d.dayNum}</span>
+              <span style={d.isSelected ? { color: '#ffffff' } : undefined}>{d.dayNum}</span>
             </button>
           ))}
         </div>

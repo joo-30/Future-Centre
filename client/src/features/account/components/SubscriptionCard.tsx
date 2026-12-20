@@ -12,7 +12,7 @@ export function SubscriptionCard({ s }: { s: Subscription }) {
         {expired ? (
           <span className="state-badge">انتهت المدة</span>
         ) : (
-          <StatusBadge status={s.status} />
+          <StatusBadge status={s.status} context="subscription" />
         )}
       </div>
       <h3>{s.programTitle}</h3>
@@ -30,7 +30,9 @@ export function SubscriptionCard({ s }: { s: Subscription }) {
         </span>
         <span>
           {s.price !== null
-            ? `${formatPrice(s.price)} ج.م · قيمة البرنامج`
+            ? s.paymentMode === 'per_session'
+              ? `${formatPrice(s.price)} ج.م · (${formatPrice(s.perSessionPrice ?? Math.round((s.price / Math.max(1, s.sessionsTotal)) * 100) / 100)} ج.م/جلسة)`
+              : `${formatPrice(s.price)} ج.م · قيمة البرنامج`
             : 'السعر يحدد مع المركز'}
         </span>
       </div>

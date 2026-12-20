@@ -3,6 +3,7 @@ import { isDirectorRole, type PatientLastVisit, type DoctorPauseReason } from '@
 import { DoctorShiftBar } from './DoctorShiftBar';
 import { DoctorPauseModal } from './DoctorPauseModal';
 import { EndOfDayReportModal } from '../reports/EndOfDayReportModal';
+import { InBodyCollectionModal } from '../components/InBodyCollectionModal';
 import {
   Activity,
   ArrowDown,
@@ -46,6 +47,7 @@ import { Button, ErrorState, Loading, Modal } from '../../../components/ui';
 import {
   addDays,
   dateLabel,
+  formatPrice,
   relativeDateLabel,
   timeLabel,
   today,
@@ -67,6 +69,7 @@ export function AdminAppointments() {
   const isDirector = isDirectorRole(user?.role);
   const client = useQueryClient();
   const results = useRef<HTMLHeadingElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [date, setDate] = useState('');
@@ -77,6 +80,7 @@ export function AdminAppointments() {
   const [selected, setSelected] = useState('');
   const [manual, setManual] = useState(false);
   const [eodReportOpen, setEodReportOpen] = useState(false);
+  const [inbodyCollectionOpen, setInbodyCollectionOpen] = useState(false);
   const [quickBookingPatient, setQuickBookingPatient] = useState<ManualBookingPatient | null>(null);
   const [prescriptionPatient, setPrescriptionPatient] = useState<{
     name: string;
@@ -282,8 +286,12 @@ export function AdminAppointments() {
     remindersQuery.data?.appointments.find((a) => a.reference === selected) ||
     awaitingQuery.data?.appointments.find((a) => a.reference === selected);
   const revealResults = () => {
+    searchInputRef.current?.blur();
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== results.current) {
+      document.activeElement.blur();
+    }
     results.current?.focus({ preventScroll: true });
-    results.current?.scrollIntoView({ block: 'start' });
+    results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   // Live Clinic Queue & Flow Management
@@ -699,8 +707,26 @@ export function AdminAppointments() {
 
   const handleCompleteAndNext = async (patient: any, startNextImmediately = false) => {
     try {
+      let creditUsed: number | undefined;
+      const patientCredit =
+        typeof patient.patientCreditBalance === 'number' ? patient.patientCreditBalance : 0;
+      const visitPrice = typeof patient.price === 'number' ? patient.price : 0;
+      if (patientCredit > 0 && visitPrice > 0) {
+        const deductable = Math.min(patientCredit, visitPrice);
+        const netCash = Math.max(0, visitPrice - deductable);
+        const confirmed = window.confirm(
+          `المريض «${patient.name}» له رصيد متاح (${patientCredit} ج.م).\nهل تريد خصم ${deductable} ج.م من رصيده الآن (المطلوب نقداً: ${netCash} ج.م)؟\n\nاضغط «موافق» للخصم، أو «إلغاء» لإنهاء الكشف بدون خصم الرصيد.`,
+        );
+        if (confirmed) {
+          creditUsed = deductable;
+        }
+      }
+
       setBusyActionRef(patient.reference);
-      await adminApi.decision(patient.reference, { action: 'complete' });
+      await adminApi.decision(patient.reference, {
+        action: 'complete',
+        ...(creditUsed ? { creditUsed } : {}),
+      });
       if (startNextImmediately && nextActivePatient) {
         await adminApi.decision(nextActivePatient.reference, { action: 'start_session' });
         setActiveQueueRef(nextActivePatient.reference);
@@ -822,6 +848,9 @@ export function AdminAppointments() {
       )}
       <ConsoleTitle title="المواعيد وطلبات الحجز">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <Button onClick={() => setInbodyCollectionOpen(true)} kind="secondary" icon={false}>
+            <Activity size={17} /> تحصيل InBody
+          </Button>
           <Button onClick={() => setEodReportOpen(true)} kind="secondary" icon={false}>
             <FileText size={17} /> تقرير نهاية اليوم
           </Button>
@@ -830,43 +859,6 @@ export function AdminAppointments() {
           </Button>
         </div>
       </ConsoleTitle>
-      <section className="admin-appointment-tools" aria-label="إجراءات المواعيد">
-        <form
-          className="admin-appointment-search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setDebounced(search);
-            setPage(1);
-            revealResults();
-          }}
-        >
-          <div className="admin-search-box">
-            <Search size={16} className="search-icon-svg" />
-            <input
-              aria-label="البحث عن موعد"
-              placeholder="اسم المريض، الهاتف، رقم الملف أو الحجز"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="admin-search-field"
-            />
-            {search && (
-              <button
-                type="button"
-                className="search-clear-icon"
-                onClick={() => setSearch('')}
-                aria-label="مسح البحث"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-          <Button type="submit" kind="outline" icon={false}>
-            بحث
-          </Button>
-        </form>
-      </section>
-
       {/* جدول مواعيد اليوم · المطلوب منكِ اليوم (today's work comes first) */}
       <section className="today-agenda-section">
         {/* Modern Unified Chamber Hero Header */}
@@ -1912,7 +1904,20 @@ export function AdminAppointments() {
                                               ملف <bdi dir="ltr">#{a.fileNumber}</bdi>
                                             </span>
                                           )}
-                                          {typeof a.age === 'number' && a.age > 0 && (
+                                          {typeof a.patientCreditBalance === 'number' && a.patientCreditBalance > 0 && (
+                              <span
+                                className="appointment-meta-chip"
+                                style={{
+                                  background: '#e7f3ea',
+                                  color: '#14442a',
+                                  borderColor: '#b7d7c2',
+                                  fontWeight: 800,
+                                }}
+                              >
+                                له رصيد: {formatPrice(a.patientCreditBalance)}
+                              </span>
+                            )}
+                            {typeof a.age === 'number' && a.age > 0 && (
                                             <span className="today-tag-age">السن: {a.age}</span>
                                           )}
                                           <span
@@ -2209,6 +2214,49 @@ export function AdminAppointments() {
         appointments={todayAppointments}
         todayStr={todayStr}
       />
+
+      <section className="admin-appointment-tools" aria-label="البحث في قائمة المواعيد">
+        <form
+          className="admin-appointment-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setDebounced(search);
+            setPage(1);
+            revealResults();
+          }}
+        >
+          <div className="admin-search-box">
+            <Search size={16} className="search-icon-svg" />
+            <input
+              ref={searchInputRef}
+              enterKeyHint="search"
+              aria-label="البحث عن موعد"
+              placeholder="اسم المريض، الهاتف، رقم الملف أو الحجز"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="admin-search-field"
+            />
+            {search && (
+              <button
+                type="button"
+                className="search-clear-icon"
+                onClick={() => {
+                  setSearch('');
+                  setDebounced('');
+                  setPage(1);
+                }}
+                aria-label="مسح البحث"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <Button type="submit" kind="outline" icon={false}>
+            بحث
+          </Button>
+        </form>
+      </section>
 
       <div className={'booking-console-grid ' + (current ? 'has-detail' : '')}>
         {/* قائمة المواعيد: same visual language as "today" and "awaiting outcome" (header, tabs, cards) */}
@@ -2605,7 +2653,15 @@ export function AdminAppointments() {
               <p>لا توجد مواعيد بهذا الاختيار. جرّبي تغيير الفلاتر أو مسحها.</p>
             </div>
           ) : (
-            <ul className="awaiting-cards-list" role="list">
+            <ul
+              className="awaiting-cards-list"
+              role="list"
+              onTouchStart={() => {
+                if (document.activeElement === searchInputRef.current) {
+                  searchInputRef.current?.blur();
+                }
+              }}
+            >
               {appointmentsQuery.data.appointments.map((a) => {
                 const isOpen = selected === a.reference;
                 const isToday = a.date === todayStr;
@@ -2630,7 +2686,11 @@ export function AdminAppointments() {
                             ) : null}
                           </div>
                           <div className="awaiting-patient-sub-row">
-                            <span className="awaiting-service-name">{a.serviceTitle}</span>
+                            <span className="awaiting-service-name">
+                              {a.subscriptionId && a.serviceId !== 'monthly'
+                                ? `تكملة ${a.subscriptionTitle || 'باقة المتابعة الشهرية'}`
+                                : a.serviceTitle}
+                            </span>
                             <a
                               href={whatsappUrl(
                                 a.whatsapp || a.phone,
@@ -2649,9 +2709,40 @@ export function AdminAppointments() {
                             <span
                               className={`appointment-meta-chip ${a.bookingSource === 'admin' ? 'is-clinic' : 'is-web'}`}
                             >
-                              {a.bookingSource === 'admin' ? 'سجّلته العيادة' : 'من الموقع'}
+                              {a.bookingSource === 'admin'
+                                ? a.recordedByName
+                                  ? `سجّلته العيادة (${a.recordedByName})`
+                                  : 'سجّلته العيادة'
+                                : 'من الموقع'}
                             </span>
                             {!a.userId && <span className="appointment-meta-chip">بدون حساب</span>}
+                            {a.subscriptionId ? (
+                              <span className="appointment-meta-chip is-subscription">
+                                ضمن الاشتراك
+                                {a.subscriptionSessionNumber
+                                  ? ` · جلسة ${a.subscriptionSessionNumber}`
+                                  : ''}
+                              </span>
+                            ) : a.lastVisit?.activeSubscription ? (
+                              <span className="appointment-meta-chip is-subscription">
+                                اشتراك نشط · متبقي{' '}
+                                {a.lastVisit.activeSubscription.remainingSessions}/
+                                {a.lastVisit.activeSubscription.sessionsTotal}
+                              </span>
+                            ) : null}
+                            {typeof a.patientCreditBalance === 'number' && a.patientCreditBalance > 0 && (
+                              <span
+                                className="appointment-meta-chip"
+                                style={{
+                                  background: '#e7f3ea',
+                                  color: '#14442a',
+                                  borderColor: '#b7d7c2',
+                                  fontWeight: 800,
+                                }}
+                              >
+                                له رصيد: {formatPrice(a.patientCreditBalance)}
+                              </span>
+                            )}
                             {typeof a.age === 'number' && a.age > 0 && (
                               <span className="appointment-meta-chip">{a.age} سنة</span>
                             )}
@@ -2810,6 +2901,14 @@ export function AdminAppointments() {
               onClose={() => setSelected('')}
               onDone={() => refreshAdmin(client)}
               onRebook={openQuickBooking}
+              onDeleted={(deleted, scope) =>
+                showActionToast(
+                  scope === 'case'
+                    ? `تم حذف حالة «${deleted.name}» وجميع مواعيدها وسجلاتها نهائياً.`
+                    : `تم حذف موعد «${deleted.name}» (#${deleted.reference}) نهائياً.`,
+                  'success',
+                )
+              }
             />
           </>
         )}
@@ -2993,6 +3092,12 @@ export function AdminAppointments() {
       <EndOfDayReportModal
         open={eodReportOpen}
         onClose={() => setEodReportOpen(false)}
+        initialDate={agendaDate}
+      />
+
+      <InBodyCollectionModal
+        open={inbodyCollectionOpen}
+        onClose={() => setInbodyCollectionOpen(false)}
         initialDate={agendaDate}
       />
     </>

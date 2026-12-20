@@ -19,12 +19,19 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../../components/Auth';
 import { DatePicker } from '../../../components/forms/DatePicker';
 import { Loading } from '../../../components/ui';
 import { useCatalog } from '../../../hooks/useCatalog';
-import { addDays, dateLabel, timeLabel, today } from '../../../lib/api';
+import { addDays, dateLabel, formatPrice, timeLabel, today } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { Notice } from '../components/Notice';
+import {
+  StaffRecorderField,
+  getInitialStaffName,
+  saveStaffToHistory,
+} from '../components/StaffRecorderField';
+import { VisitPriceControl } from './VisitPriceControl';
 
 export interface ManualBookingPatient {
   name: string;
@@ -80,6 +87,7 @@ function currentCairoTime(): string {
 }
 
 export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookingProps) {
+  const { user } = useAuth();
   const { data: catalog } = useCatalog();
   const services = catalog?.services || [];
 
@@ -97,6 +105,11 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
   const [longVisit, setLongVisit] = useState<boolean>(false);
   const [queueOnly, setQueueOnly] = useState<boolean>(false);
   const [historyExpanded, setHistoryExpanded] = useState<boolean>(false);
+  const [useActiveSubscription, setUseActiveSubscription] = useState<boolean>(true);
+  const [customPrice, setCustomPrice] = useState<string>('');
+  const [recordedByName, setRecordedByName] = useState<string>(() =>
+    getInitialStaffName(user?.name || ''),
+  );
   const [consent, setConsent] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
@@ -121,9 +134,10 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     return () => window.clearTimeout(timer);
   }, [phone]);
 
-  // Reset history accordion to collapsed whenever patient selection changes
+  // Reset history accordion & subscription toggle whenever patient selection changes
   useEffect(() => {
     setHistoryExpanded(false);
+    setUseActiveSubscription(true);
   }, [debouncedPhone, initialPatient?.userId]);
 
   const phoneLookupEnabled = Boolean(isLookupReadyPhone(debouncedPhone) || initialPatient?.userId);
@@ -142,11 +156,13 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     staleTime: 0,
   });
   const eligibility = eligibilityQuery.data;
+  const activeSubscription = eligibility?.activeSubscription || null;
+  const isCoveredByActiveSubscription = Boolean(activeSubscription && useActiveSubscription);
 
   // Auto-suggest service and guarantee followup is never left selected when ineligible
   useEffect(() => {
     if (!eligibility) return;
-    if (!eligibility.isConsultationValid && serviceId === 'followup') {
+    if (!eligibility.isConsultationValid && !activeSubscription && serviceId === 'followup') {
       setServiceId(eligibility.suggestedServiceId || 'nutrition');
       return;
     }
@@ -231,6 +247,39 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
     [services, serviceId],
   );
 
+  const getEffectiveSessionCatalogPrice = (svc?: typeof selectedService) => {
+    if (!svc || svc.price === null || svc.price === undefined) return null;
+    if (svc.id === 'monthly') {
+      const sessionsCount = Math.max(1, Number(svc.sessions) || 4);
+      return Math.round((svc.price / sessionsCount) * 100) / 100;
+    }
+    return svc.price;
+  };
+
+  const activeSubSessionPrice = activeSubscription
+    ? activeSubscription.paymentMode === 'per_session'
+      ? (activeSubscription.perSessionPrice ?? 70)
+      : 0
+    : 0;
+
+  // Sync default booking price whenever the selected service or active subscription toggle changes
+  useEffect(() => {
+    if (isCoveredByActiveSubscription && activeSubscription) {
+      setCustomPrice(String(activeSubSessionPrice));
+      return;
+    }
+    if (!selectedService) return;
+    const defaultPrice = getEffectiveSessionCatalogPrice(selectedService);
+    setCustomPrice(defaultPrice !== null && defaultPrice !== undefined ? String(defaultPrice) : '');
+  }, [
+    selectedService?.id,
+    selectedService?.price,
+    selectedService?.sessions,
+    isCoveredByActiveSubscription,
+    activeSubscription?.id,
+    activeSubSessionPrice,
+  ]);
+
   // Quick Days
   const quickDays = useMemo(
     () => [
@@ -255,7 +304,12 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
       setError('يرجى اختيار وقت أو تفعيل الإضافة على طابور اليوم');
       return;
     }
-    if (serviceId === 'followup' && eligibility && !eligibility.isConsultationValid) {
+    if (
+      serviceId === 'followup' &&
+      eligibility &&
+      !eligibility.isConsultationValid &&
+      !isCoveredByActiveSubscription
+    ) {
       setError(
         'لا يمكن حجز «إعادة كشف» بعد مرور أكثر من 30 يوماً على آخر موعد. يرجى اختيار «كشف واستشارة بالعيادة».',
       );
@@ -265,6 +319,10 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
       setError(
         'التوقيت المختار يتعارض مع حجز قائم أو فترة غير متاحة. اختر موعداً متاحاً أو فعّل خيار «تجاوز التعارض يدوياً» أسفل الأوقات.',
       );
+      return;
+    }
+    if (recordedByName.trim().length < 2) {
+      setError('يرجى تحديد أو كتابة اسم السكرتيرة أو المسؤول عن تسجيل الموعد.');
       return;
     }
 
@@ -288,6 +346,19 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         ? { bypassDailyCapacity: true }
         : {}),
       ...(initialPatient?.userId ? { userId: initialPatient.userId } : {}),
+      ...(isCoveredByActiveSubscription && activeSubscription
+        ? {
+            subscriptionId: activeSubscription.id,
+            ...(activeSubscription.paymentMode === 'per_session' &&
+            customPrice.trim() !== '' &&
+            !isNaN(Number(customPrice))
+              ? { price: Math.max(0, Math.round(Number(customPrice))) }
+              : {}),
+          }
+        : customPrice.trim() !== '' && !isNaN(Number(customPrice))
+          ? { price: Math.max(0, Math.round(Number(customPrice))) }
+          : {}),
+      recordedByName: recordedByName.trim(),
     };
 
     const payload = JSON.stringify(body);
@@ -297,6 +368,7 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
 
     try {
       await adminApi.manual(body, key.current.id);
+      saveStaffToHistory(recordedByName.trim());
       void queryClient.invalidateQueries({ queryKey: ['admin', 'visit-eligibility'] });
       onDone({
         name: name.trim(),
@@ -543,6 +615,61 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           </div>
         )}
 
+        {/* Active Monthly / Package Subscription Auto-Linking Banner */}
+        {activeSubscription && (
+          <div className="mb-subscription-banner">
+            <div className="mb-sub-banner-top">
+              <div className="mb-sub-banner-title-wrap">
+                <CheckCircle2 size={18} color="#065f46" style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>اشتراك نشط: {activeSubscription.programTitle}</strong>
+                  <div className="mb-sub-banner-meta">
+                    <span>
+                      متبقي <strong>{activeSubscription.remainingSessions}</strong> من{' '}
+                      {activeSubscription.sessionsTotal} جلسات
+                    </span>
+                    {activeSubscription.endDate && (
+                      <span>
+                        {' '}
+                        · ساري حتى{' '}
+                        {dateLabel(activeSubscription.endDate, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <span className="mb-sub-count-pill">
+                {activeSubscription.sessionsUsed}/{activeSubscription.sessionsTotal} مستخدمة
+              </span>
+            </div>
+
+            <label className="mb-sub-toggle-label">
+              <input
+                type="checkbox"
+                checked={useActiveSubscription}
+                onChange={(e) => setUseActiveSubscription(e.target.checked)}
+              />
+              <span>
+                {activeSubSessionPrice > 0
+                  ? `احتساب هذه الزيارة ضمن الاشتراك النشط (رسوم الجلسة: ${formatPrice(activeSubSessionPrice)} ج.م — وتُخصم جلسة تلقائياً عند إتمام الكشف)`
+                  : 'احتساب هذه الزيارة ضمن الاشتراك النشط (0 ج.م إضافي — وتُخصم جلسة تلقائياً عند إتمام الكشف)'}
+              </span>
+            </label>
+          </div>
+        )}
+
+        {!isCoveredByActiveSubscription && serviceId === 'monthly' && (
+          <div className="mb-monthly-auto-note">
+            💡 بمجرد حفظ هذا الموعد، سيتم إدراج باقة «برنامج متابعة شهرية (4 جلسات · 280 ج.م — 70
+            ج.م/جلسة)» تلقائياً في تبويب الاشتراكات (بانتظار التفعيل)، وتتفعّل وتُحسب الجلسة الأولى
+            (1 من 4) مع تحصيل 70 ج.م عند حضور كل جلسة.
+          </div>
+        )}
+
         {/* In-Clinic Visit Badge (Online consultations removed — all bookings are clinic visits) */}
         <div
           style={{
@@ -573,14 +700,58 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
           )}
         </div>
 
-        <div className="mb-services-grid" role="radiogroup" aria-label="الخدمة الطبية">
+        {isCoveredByActiveSubscription && activeSubscription ? (
+          <div className="mb-services-grid" role="radiogroup" aria-label="الخدمة الطبية">
+            <div
+              role="radio"
+              aria-checked="true"
+              className="mb-service-card is-selected"
+              style={{ gridColumn: '1 / -1' }}
+            >
+              <div className="mb-service-top">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <CalendarCheck size={18} color="#194f2c" />
+                  <h4 className="mb-service-title">
+                    تكملة باقة المتابعة الشهرية — جلسة رقم{' '}
+                    {Math.min(
+                      activeSubscription.sessionsUsed + 1,
+                      activeSubscription.sessionsTotal,
+                    )}{' '}
+                    من {activeSubscription.sessionsTotal}
+                  </h4>
+                </div>
+                <div className="mb-service-radio">
+                  <Check size={12} strokeWidth={3} />
+                </div>
+              </div>
+              <div className="mb-service-tags">
+                <span className="mb-service-pill is-price">
+                  {activeSubSessionPrice > 0
+                    ? `${formatPrice(activeSubSessionPrice)} ج.م (ضمن الاشتراك)`
+                    : '0 ج.م (ضمن الاشتراك)'}
+                </span>
+                <span className="mb-service-pill">
+                  <Clock size={11} /> {selectedService?.duration || 30} دقيقة
+                </span>
+                <span className="mb-service-pill">
+                  متبقي {activeSubscription.remainingSessions} من {activeSubscription.sessionsTotal}{' '}
+                  جلسات
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-services-grid" role="radiogroup" aria-label="الخدمة الطبية">
           {services.map((s) => {
             const isSelected = s.id === serviceId;
             const isSpecialty = s.id === 'women';
             const Icon =
               s.id === 'monthly' ? CalendarCheck : isSpecialty ? HeartPulse : Stethoscope;
             const isFollowupBlocked =
-              s.id === 'followup' && Boolean(eligibility && !eligibility.isConsultationValid);
+              s.id === 'followup' &&
+              Boolean(
+                eligibility && !eligibility.isConsultationValid && !isCoveredByActiveSubscription,
+              );
             const isFollowupExpired = isFollowupBlocked && Boolean(eligibility?.hasPreviousVisit);
 
             return (
@@ -647,7 +818,41 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
               </div>
             );
           })}
-        </div>
+          </div>
+        )}
+
+        {!isCoveredByActiveSubscription && selectedService && (
+          <div style={{ marginTop: '12px' }}>
+            <VisitPriceControl
+              value={customPrice}
+              onChange={setCustomPrice}
+              catalogPrice={getEffectiveSessionCatalogPrice(selectedService)}
+              label={
+                selectedService.id === 'monthly'
+                  ? 'رسوم هذه الجلسة من الاشتراك / الخصم (ج.م)'
+                  : 'رسوم الزيارة / الخصم (ج.م)'
+              }
+              helper={
+                selectedService.id === 'monthly'
+                  ? 'يدفع المريض 70 ج.م مع كل جلسة من الـ 4 جلسات (إجمالي 280 ج.م)، ويمكنك تعديل رسوم هذه الجلسة أو تطبيق خصم.'
+                  : 'يمكنك اعتماد السعر الرسمي، أو تطبيق خصم 50%، أو اختيار بالمجان (0 ج.م)، أو كتابة أي مبلغ مخفّض.'
+              }
+              disabled={busy}
+            />
+          </div>
+        )}
+        {isCoveredByActiveSubscription && activeSubscription?.paymentMode === 'per_session' && (
+          <div style={{ marginTop: '12px' }}>
+            <VisitPriceControl
+              value={customPrice}
+              onChange={setCustomPrice}
+              catalogPrice={activeSubSessionPrice}
+              label="رسوم جلسة الاشتراك (ج.م)"
+              helper="يمكنك اعتماد رسوم الجلسة ضمن الاشتراك أو تعديلها أو عمل خصم لهذه الجلسة."
+              disabled={busy}
+            />
+          </div>
+        )}
       </div>
 
       {/* 4. Date & Time Selection */}
@@ -717,6 +922,9 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                   }}
                 >
                   {dailyCapacity.bookedCount} / {dailyCapacity.limit} حالة
+                  {turnMode && availabilityQuery.data?.nextTurnNumber
+                    ? ` · الدور التالي #${availabilityQuery.data.nextTurnNumber}`
+                    : ''}
                 </span>
               )}
               <button
@@ -809,8 +1017,8 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                       <Clock size={12} />
                       <span>
                         {isExtra
-                          ? `دور #${s.turnNumber || dailyCapacity?.bookedCount ? s.turnNumber || (dailyCapacity?.bookedCount || 0) + 1 : ''}`
-                          : `${s.turnNumber ? `${s.turnNumber}. ` : ''}${timeLabel(s.time)}`}
+                          ? `دور #${s.turnNumber || availabilityQuery.data?.nextTurnNumber || (dailyCapacity?.bookedCount || 0) + 1}`
+                          : timeLabel(s.time)}
                       </span>
                       {isExtra ? (
                         <span className={`mb-slot-tag is-extra ${isChosen ? 'is-selected' : ''}`}>
@@ -926,13 +1134,49 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         </div>
       </div>
 
-      {/* 5. Summary Strip */}
+      {/* 5. Staff Recorder Attribution */}
+      <div className="mb-section">
+        <h3 className="mb-section-title">
+          <span className="mb-section-icon" aria-hidden="true">
+            <UserCheck size={15} />
+          </span>
+          سُجّل بواسطة مين؟ (المسؤول عن تسجيل الحجز)
+        </h3>
+        <div className="mb-staff-card">
+          <StaffRecorderField
+            value={recordedByName}
+            onChange={setRecordedByName}
+            label="اختاري اسم السكرتيرة أو المسؤول:"
+          />
+        </div>
+      </div>
+
+      {/* 6. Summary Strip */}
       {selectedService && (
         <div className="mb-summary-strip">
-          <CheckCircle2 size={18} color="#174d2b" />
+          <CheckCircle2 size={18} color="#174d2b" style={{ flexShrink: 0 }} />
           <div>
             <span>
-              <strong>الخدمة:</strong> {selectedService.title} ({selectedService.price} ج.م)
+              <strong>الخدمة:</strong>{' '}
+              {isCoveredByActiveSubscription && activeSubscription
+                ? `تكملة باقة المتابعة الشهرية · جلسة ${Math.min(activeSubscription.sessionsUsed + 1, activeSubscription.sessionsTotal)} من ${activeSubscription.sessionsTotal} (0 ج.م · ضمن الاشتراك)`
+                : (() => {
+                    const effectivePrice =
+                      customPrice.trim() !== '' && !isNaN(Number(customPrice))
+                        ? Math.max(0, Math.round(Number(customPrice)))
+                        : selectedService.price;
+                    if (effectivePrice === 0) {
+                      return `${selectedService.title} (بالمجان · 0 ج.م)`;
+                    }
+                    if (
+                      typeof selectedService.price === 'number' &&
+                      effectivePrice !== null &&
+                      effectivePrice < selectedService.price
+                    ) {
+                      return `${selectedService.title} (${effectivePrice} ج.م بعد الخصم بدل ${selectedService.price} ج.م)`;
+                    }
+                    return `${selectedService.title} (${effectivePrice ?? selectedService.price} ج.م)`;
+                  })()}
             </span>
             <span className="mb-summary-bullet"> • </span>
             <span>
@@ -944,8 +1188,8 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                 <span className="mb-summary-bullet"> • </span>
                 <span>
                   <strong>الترتيب:</strong>{' '}
-                  {extraTurnSlot?.turnNumber
-                    ? `دور #${extraTurnSlot.turnNumber} · طابور مرن (بدون ساعة محددة)`
+                  {availabilityQuery.data?.nextTurnNumber || extraTurnSlot?.turnNumber
+                    ? `دور #${availabilityQuery.data?.nextTurnNumber || extraTurnSlot?.turnNumber} · طابور مرن (بدون ساعة محددة)`
                     : 'طابور اليوم (بدون ساعة محددة)'}
                 </span>
               </>
@@ -954,10 +1198,23 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
                 <span className="mb-summary-bullet"> • </span>
                 <span>
                   <strong>الساعة:</strong> {timeLabel(time)}
+                  {turnMode &&
+                  availabilityQuery.data?.nextTurnNumber &&
+                  (!hasTimeConflict || allowOverlap)
+                    ? ` (دور #${availabilityQuery.data.nextTurnNumber})`
+                    : ''}
                 </span>
               </>
             ) : (
               <span style={{ color: '#b45309', fontWeight: 600 }}> (يرجى اختيار التوقيت)</span>
+            )}
+            {recordedByName.trim() && (
+              <>
+                <span className="mb-summary-bullet"> • </span>
+                <span>
+                  <strong>بواسطة:</strong> {recordedByName.trim()}
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -991,7 +1248,14 @@ export function ManualBooking({ onDone, onCancel, initialPatient }: ManualBookin
         <button
           type="submit"
           className="mb-submit-btn"
-          disabled={busy || (!time && !queueOnly) || !name.trim() || !phone.trim() || !consent}
+          disabled={
+            busy ||
+            (!time && !queueOnly) ||
+            !name.trim() ||
+            !phone.trim() ||
+            recordedByName.trim().length < 2 ||
+            !consent
+          }
         >
           <CalendarCheck size={18} />
           <span>{busy ? 'جاري الحفظ والتسجيل...' : 'تأكيد وتسجيل الموعد في السيستم'}</span>

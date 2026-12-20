@@ -45,6 +45,12 @@ export interface AppointmentRecord {
   channel?: ConsultationChannel;
   onlineDetails?: OnlineConsultationDetails | null;
   age?: number | null;
+  recordedByName?: string;
+  subscriptionId?: mongoose.Types.ObjectId | null;
+  subscriptionSessionNumber?: number | null;
+  subscriptionTitle?: string;
+  creditUsed?: number;
+  creditAdded?: number;
   history: { status: AppointmentStatus; at: Date; message: string; actor: string }[];
   reschedule: { date: string; time: string; requestedAt: Date } | null;
   createdAt: Date;
@@ -98,6 +104,12 @@ const apptSchema = new Schema<AppointmentRecord>(
     channel: { type: String, enum: ['clinic', 'online'], default: 'clinic', index: true },
     onlineDetails: { type: Schema.Types.Mixed, default: null },
     age: { type: Number, default: null },
+    recordedByName: { type: String, trim: true, default: '' },
+    subscriptionId: { type: Schema.Types.ObjectId, default: null, index: true },
+    subscriptionSessionNumber: { type: Number, default: null },
+    subscriptionTitle: { type: String, trim: true, default: '' },
+    creditUsed: { type: Number, default: 0 },
+    creditAdded: { type: Number, default: 0 },
     history: { type: [historySchema], default: [] },
     reschedule: { type: rescheduleEntry, default: null },
   },

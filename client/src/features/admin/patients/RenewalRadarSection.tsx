@@ -1,5 +1,5 @@
 import type { Subscription } from '@future/shared';
-import { Bell, Calendar, FolderHeart, Leaf, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Bell, Calendar, FolderHeart, Leaf, Pencil, RotateCcw, Trash2, UserCheck } from 'lucide-react';
 import { useMemo } from 'react';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
@@ -184,10 +184,10 @@ export function RenewalRadarSection({
             >
               <div className="request-card-header">
                 <div className="request-patient-profile">
-                  <span className="request-avatar-circle">{s.name.slice(0, 1)}</span>
+                  <span className="request-avatar-circle">{(s.name || 'ع').trim().slice(0, 1)}</span>
                   <div>
                     <div className="request-name-row">
-                      <h3 className="request-patient-name">{s.name}</h3>
+                      <h3 className="request-patient-name">{s.name || 'عميل'}</h3>
                       <span className={`user-type-tag ${s.userId ? 'is-user' : 'is-guest'}`}>
                         {s.userId ? 'حساب مريض' : 'اشتراك ضيف'}
                       </span>
@@ -195,14 +195,24 @@ export function RenewalRadarSection({
                     <div className="request-patient-subtags">
                       <span className="request-date-tag">
                         <Calendar size={11} />
-                        <span>
-                          {dateLabel(s.startDate)} — {dateLabel(s.endDate)}
-                        </span>
+                        {s.startDate && s.endDate ? (
+                          <span>
+                            {dateLabel(s.startDate)} — {dateLabel(s.endDate)}
+                          </span>
+                        ) : (
+                          <span>{dateLabel(s.startDate || s.endDate || '') || 'بدون تاريخ'}</span>
+                        )}
                       </span>
+                      {s.recordedByName && (
+                        <span className="request-date-tag" title="سُجّل الاشتراك بواسطة">
+                          <UserCheck size={11} />
+                          <span>بواسطة: {s.recordedByName}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
-                <StatusBadge status={s.status} />
+                <StatusBadge status={s.status} context="subscription" />
               </div>
 
               {/* Urgency Strip for Expiring Subscriptions */}
@@ -248,10 +258,22 @@ export function RenewalRadarSection({
                     </strong>
                   </div>
                   <div className="ledger-price">
-                    <span className="detail-label">السعر المتفق عليه</span>
+                    <span className="detail-label">
+                      {s.paymentMode === 'per_session' ? 'قيمة الباقة (دفع بالجلسة)' : 'السعر المتفق عليه'}
+                    </span>
                     <span className="detail-price-value">
                       {s.price !== null ? formatPrice(s.price) + ' ج.م' : 'غير محدد'}
                     </span>
+                    {s.paymentMode === 'per_session' && s.price !== null && (
+                      <small style={{ display: 'block', color: '#047857', fontSize: '11px', fontWeight: 700 }}>
+                        {formatPrice(s.perSessionPrice ?? Math.round((s.price / Math.max(1, s.sessionsTotal)) * 100) / 100)} ج.م/جلسة · مدفوع حتى الآن:{' '}
+                        {formatPrice(
+                          (s.perSessionPrice ?? Math.round((s.price / Math.max(1, s.sessionsTotal)) * 100) / 100) *
+                            s.sessionsUsed,
+                        )}{' '}
+                        ج.م
+                      </small>
+                    )}
                   </div>
                 </div>
               </div>

@@ -16,12 +16,18 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../../components/Auth';
 import { DatePicker } from '../../../components/forms/DatePicker';
 import { PatientSearchSelect } from '../../../components/forms/PatientSearchSelect';
 import { addDays, dateLabel, formatPrice, today, whatsappUrl } from '../../../lib/api';
 import { adminApi } from '../../../lib/portal-api';
 import { Notice } from '../components/Notice';
+import {
+  StaffRecorderField,
+  getInitialStaffName,
+  saveStaffToHistory,
+} from '../components/StaffRecorderField';
 import { WhatsAppIcon } from '../../../components/icons/WhatsAppIcon';
 
 const STATUS_CONFIG = [
@@ -41,6 +47,7 @@ export function SubscriptionEditor({
   onSaved: () => void;
   onDeleted?: () => void;
 }) {
+  const { user } = useAuth();
   const isEditing = Boolean(s.id);
   const services = useQuery({ queryKey: ['admin', 'services'], queryFn: adminApi.services });
   const patients = useQuery({
@@ -52,13 +59,40 @@ export function SubscriptionEditor({
   const [name, setName] = useState(s.name || '');
   const [phone, setPhone] = useState(s.phone || '');
   const [chosenProgram, setChosenProgram] = useState(s.programId || '');
+
+  const subscriptionPrograms = (services.data?.services || []).filter(
+    (prog) =>
+      (prog.sessions ?? 1) > 1 ||
+      prog.id === 'monthly' ||
+      (isEditing && Boolean(chosenProgram) && prog.id === chosenProgram),
+  );
+
+  useEffect(() => {
+    if (!chosenProgram && s.programTitle && services.data?.services?.length) {
+      const matched = services.data.services.find(
+        (srv) => srv.title === s.programTitle || srv.id === s.programId,
+      );
+      if (matched) setChosenProgram(matched.id);
+    } else if (!isEditing && !chosenProgram && subscriptionPrograms.length > 0) {
+      const def = subscriptionPrograms[0];
+      setChosenProgram(def.id);
+      if (def.sessions) setSessionsTotal(def.sessions);
+      if (def.price !== undefined && price === '') setPrice(def.price ?? '');
+    }
+  }, [chosenProgram, isEditing, s.programId, s.programTitle, services.data?.services]);
   const [price, setPrice] = useState<number | ''>(s.price ?? '');
   const [status, setStatus] = useState<Subscription['status']>(s.status || 'active');
+  const [paymentMode, setPaymentMode] = useState<'per_session' | 'upfront'>(
+    s.paymentMode || (s.programId === 'monthly' || !s.id ? 'per_session' : 'upfront'),
+  );
   const [sessionsTotal, setSessionsTotal] = useState<number>(s.sessionsTotal || 4);
   const [sessionsUsed, setSessionsUsed] = useState<number>(s.sessionsUsed ?? 0);
   const [startDate, setStartDate] = useState(s.startDate || today());
   const [endDate, setEndDate] = useState(s.endDate || addDays(today(), 30));
   const [notes, setNotes] = useState(s.notes || '');
+  const [recordedByName, setRecordedByName] = useState(
+    () => s.recordedByName || getInitialStaffName(user?.name || ''),
+  );
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -127,6 +161,10 @@ export function SubscriptionEditor({
       setError('تاريخ نهاية الاشتراك يجب أن يكون بعد تاريخ البداية.');
       return;
     }
+    if (recordedByName.trim().length < 2) {
+      setError('يرجى تحديد أو كتابة اسم السكرتيرة أو المسؤول عن تسجيل الاشتراك.');
+      return;
+    }
 
     setBusy(true);
     setError('');
@@ -142,8 +180,11 @@ export function SubscriptionEditor({
         startDate,
         endDate,
         status,
+        paymentMode,
         notes: notes.trim(),
+        recordedByName: recordedByName.trim(),
       });
+      saveStaffToHistory(recordedByName.trim());
       onSaved();
     } catch (err) {
       setError((err as Error).message || 'تعذر حفظ الاشتراك.');
@@ -364,7 +405,7 @@ export function SubscriptionEditor({
         </div>
 
         <div className="sub-programs-grid">
-          {services.data?.services.map((prog) => {
+          {subscriptionPrograms.map((prog) => {
             const isSelected = chosenProgram === prog.id;
             return (
               <div
@@ -554,6 +595,26 @@ export function SubscriptionEditor({
           </div>
         </div>
 
+        <div className="sub-input-wrap" style={{ marginTop: '8px' }}>
+          <label>طريقة التحصيل والدفع</label>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+            <button
+              type="button"
+              className={`sub-chip-btn ${paymentMode === 'per_session' ? 'is-active' : ''}`}
+              onClick={() => setPaymentMode('per_session')}
+            >
+              دفع بالجلسة ({price !== '' ? Math.round((Number(price) / Math.max(1, sessionsTotal)) * 100) / 100 : 70} ج.م/جلسة)
+            </button>
+            <button
+              type="button"
+              className={`sub-chip-btn ${paymentMode === 'upfront' ? 'is-active' : ''}`}
+              onClick={() => setPaymentMode('upfront')}
+            >
+              مدفوع بالكامل مقدمًا
+            </button>
+          </div>
+        </div>
+
         <div className="sub-inputs-two" style={{ marginTop: '4px' }}>
           <div className="sub-input-wrap">
             <label>القيمة المتفق عليها (الرسوم)</label>
@@ -581,7 +642,16 @@ export function SubscriptionEditor({
         </div>
       </div>
 
-      {/* 7. Live Preview Card (How it appears in patient's app) */}
+      {/* 7. Staff Attribution */}
+      <div className="sub-section-card sub-staff-section">
+        <StaffRecorderField
+          value={recordedByName}
+          onChange={setRecordedByName}
+          label="سُجّل بواسطة (اسم السكرتيرة / المسؤول):"
+        />
+      </div>
+
+      {/* 8. Live Preview Card (How it appears in patient's app) */}
       <div className="sub-preview-box">
         <div className="sub-preview-header">
           <span className="sub-preview-label">📱 معاينة بطاقة المريض في تطبيق الهاتف</span>

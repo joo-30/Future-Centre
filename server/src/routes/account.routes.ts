@@ -53,9 +53,9 @@ accountRouter.get('/', async (req, res) => {
   res.json({
     appointments: appointments.map(publicAppointment),
     interests: interests.map((s) => interestPublic(s)),
-    subscriptions: subscriptions.map((s) => subscriptionPublic(s)),
-    inbody: inbodyRecords.map(inbodyPublic),
-    prescriptions: prescriptions.map(prescriptionPublic),
+    subscriptions: subscriptions.map((s) => subscriptionPublic(s, false, req.authUser)),
+    inbody: inbodyRecords.map((r) => inbodyPublic(r, req.authUser)),
+    prescriptions: prescriptions.map((p) => prescriptionPublic(p, req.authUser)),
   });
 });
 

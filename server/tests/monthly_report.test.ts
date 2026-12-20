@@ -361,4 +361,105 @@ describe('Monthly Report API & Calculations', () => {
     expect(docFinalize.body.report.status).toBe('final');
     expect(docFinalize.body.report.summaryNotes).toBe('تمت مراجعة واعتماد الشهر بنجاح.');
   });
+
+  it('tracks free (0 EGP) and discounted visits in both Daily and Monthly reports without flagging subscription sessions', async () => {
+    const sub = await SubscriptionModel.create({
+      reference: 'SUB-DISC-1',
+      name: 'مشتركة باقة',
+      phone: '+201077770001',
+      programId: 'monthly',
+      programTitle: 'برنامج متابعة شهرية بالعيادة',
+      price: 280,
+      sessionsTotal: 4,
+      sessionsUsed: 1,
+      startDate: day1,
+      endDate: day2,
+      status: 'active',
+    });
+
+    await Appointment.create([
+      {
+        reference: 'EOD-FREE-1',
+        idempotencyHash: 'h-free-1',
+        payloadHash: 'p-free-1',
+        tokenHash: 't-free-1',
+        serviceId: 'nutrition',
+        serviceTitle: 'كشف واستشارة بالعيادة',
+        duration: 45,
+        price: 0,
+        name: 'حالة مجانية',
+        phone: '+201077770002',
+        date: day1,
+        time: '13:00',
+        startMinute: 780,
+        endMinute: 825,
+        status: 'completed',
+        recordedByName: 'سارة',
+      },
+      {
+        reference: 'EOD-DISC-2',
+        idempotencyHash: 'h-disc-2',
+        payloadHash: 'p-disc-2',
+        tokenHash: 't-disc-2',
+        serviceId: 'followup',
+        serviceTitle: 'إعادة كشف واستشارة متابعة بالعيادة',
+        duration: 30,
+        price: 35,
+        name: 'حالة بخصم',
+        phone: '+201077770003',
+        date: day1,
+        time: '14:00',
+        startMinute: 840,
+        endMinute: 870,
+        status: 'completed',
+        recordedByName: 'نور',
+      },
+      {
+        reference: 'EOD-SUB-3',
+        idempotencyHash: 'h-sub-3',
+        payloadHash: 'p-sub-3',
+        tokenHash: 't-sub-3',
+        serviceId: 'followup',
+        serviceTitle: 'إعادة كشف واستشارة متابعة بالعيادة',
+        duration: 30,
+        price: 0,
+        subscriptionId: sub._id,
+        subscriptionTitle: sub.programTitle,
+        subscriptionSessionNumber: 1,
+        name: 'مشتركة باقة',
+        phone: '+201077770001',
+        date: day1,
+        time: '15:00',
+        startMinute: 900,
+        endMinute: 930,
+        status: 'completed',
+      },
+    ]);
+
+    const dailyRes = await request(app)
+      .get(`/api/admin/reports/daily?date=${day1}`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY);
+    expect(dailyRes.status).toBe(200);
+    expect(dailyRes.body.metrics.freeVisitsCount).toBe(1);
+    expect(dailyRes.body.metrics.discountedVisitsCount).toBe(1);
+    expect(dailyRes.body.metrics.totalDiscountsAmount).toBe(235);
+    expect(dailyRes.body.discountsList).toHaveLength(2);
+    expect(dailyRes.body.discountsList.map((d: { reference: string }) => d.reference)).not.toContain(
+      'EOD-SUB-3',
+    );
+    const subRow = dailyRes.body.appointmentsList.find(
+      (a: { reference: string }) => a.reference === 'EOD-SUB-3',
+    );
+    expect(subRow?.isSubscriptionCovered).toBe(true);
+    expect(subRow?.discountAmount).toBe(0);
+
+    const monthlyRes = await request(app)
+      .get(`/api/admin/reports/monthly?month=${targetMonth}&refresh=1`)
+      .set('X-Admin-Key', config.ADMIN_API_KEY);
+    expect(monthlyRes.status).toBe(200);
+    expect(monthlyRes.body.metrics.freeVisitsCount).toBe(1);
+    expect(monthlyRes.body.metrics.discountedVisitsCount).toBe(1);
+    expect(monthlyRes.body.metrics.totalDiscountsAmount).toBe(235);
+    expect(monthlyRes.body.discountsList).toHaveLength(2);
+  });
 });

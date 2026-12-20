@@ -93,5 +93,12 @@ export function publicAppointment(appointment: AppointmentRecord): AppointmentPu
     channel: appointment.channel || 'clinic',
     onlineDetails: appointment.onlineDetails || null,
     age: typeof appointment.age === 'number' ? appointment.age : null,
+    ...(appointment.recordedByName ? { recordedByName: appointment.recordedByName } : {}),
+    subscriptionId: appointment.subscriptionId ? String(appointment.subscriptionId) : null,
+    subscriptionSessionNumber:
+      typeof appointment.subscriptionSessionNumber === 'number'
+        ? appointment.subscriptionSessionNumber
+        : null,
+    ...(appointment.subscriptionTitle ? { subscriptionTitle: appointment.subscriptionTitle } : {}),
   };
 }

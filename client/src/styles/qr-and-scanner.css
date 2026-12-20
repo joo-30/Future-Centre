@@ -2597,7 +2597,7 @@ select.input:hover:not(:disabled) {
 
   /* 3. Clinical Metrics Vitals on Mobile */
   .ppf-vitals-strip {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 18px;
     width: 100%;
@@ -2605,10 +2605,11 @@ select.input:hover:not(:disabled) {
   }
 
   .vital-card {
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 10px 10px;
+    gap: 8px;
     border-radius: 14px;
     box-sizing: border-box;
+    min-width: 0;
   }
 
   .vital-icon-wrap {
@@ -5923,6 +5924,11 @@ select.input:hover:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
   border: 1.5px solid #fde68a;
   border-radius: 14px;
@@ -5936,6 +5942,8 @@ select.input:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
 }
 
 .nlab-icon-circle {
@@ -5989,7 +5997,9 @@ select.input:hover:not(:disabled) {
   padding: 2px 8px;
   border-radius: 999px;
   letter-spacing: 0.2px;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 .nlab-time {
@@ -6002,49 +6012,9 @@ select.input:hover:not(:disabled) {
   white-space: nowrap !important;
 }
 
-@media (max-width: 640px) {
-  .new-lead-alert-banner {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 12px 14px !important;
-    gap: 12px !important;
-  }
-  .nlab-body {
-    align-items: flex-start !important;
-    width: 100% !important;
-  }
-  .nlab-info {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-  .nlab-header-row {
-    width: 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-  }
-  .nlab-actions {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-  }
-  .nlab-actions .btn {
-    width: 100% !important;
-    justify-content: center !important;
-    text-align: center !important;
-    padding: 8px 10px !important;
-    font-size: 12px !important;
-  }
-  .nlab-actions .btn:nth-child(3) {
-    grid-column: 1 / -1 !important;
-  }
-  .btn-view-requests {
-    grid-column: 1 / -1 !important;
-    width: 100% !important;
-  }
+.nlab-info {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .nlab-title {
@@ -6052,6 +6022,8 @@ select.input:hover:not(:disabled) {
   font-size: 15px;
   font-weight: 800;
   color: #78350f;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 
 .nlab-program-name {
@@ -6066,6 +6038,7 @@ select.input:hover:not(:disabled) {
   align-items: center;
   gap: 5px;
   font-weight: 600;
+  flex-wrap: wrap;
 }
 
 .nlab-actions {
@@ -6073,11 +6046,14 @@ select.input:hover:not(:disabled) {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .btn-wa-lead {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   background: #16a34a !important;
   color: #ffffff !important;
@@ -6087,6 +6063,7 @@ select.input:hover:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
+  box-sizing: border-box;
   box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
   transition: all 0.15s ease;
 }
@@ -6099,6 +6076,7 @@ select.input:hover:not(:disabled) {
 .btn-call-lead {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   background: #ffffff !important;
   color: #78350f !important;
@@ -6108,6 +6086,7 @@ select.input:hover:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
@@ -6124,6 +6103,73 @@ select.input:hover:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .new-lead-alert-banner {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  .nlab-body {
+    align-items: flex-start !important;
+    width: 100% !important;
+    flex: none !important;
+    gap: 10px !important;
+  }
+  .nlab-icon-circle {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+  }
+  .nlab-info {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .nlab-header-row {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .nlab-actions {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .nlab-actions .btn,
+  .nlab-actions .btn-view-requests {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 8px 8px !important;
+    font-size: 12px !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+  }
+  .nlab-actions .btn:nth-child(3) {
+    grid-column: 1 / -1 !important;
+  }
+  .nlab-actions .btn-view-requests {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .nlab-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 /* Patient Console Tabs with Badges */
@@ -6218,21 +6264,29 @@ select.input:hover:not(:disabled) {
 
 .patient-actions-2x2-grid {
   display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 8px !important;
   width: 100% !important;
+  max-width: 100% !important;
   box-sizing: border-box !important;
 }
 
 .btn-patient-subaction {
   width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
-  min-height: 40px !important;
+  min-height: 44px !important;
+  height: auto !important;
+  padding: 8px 8px !important;
   font-size: 12.5px !important;
   font-weight: 700 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
   border-radius: 8px !important;
   border: 1.5px solid #dce8d7 !important;
   background: #ffffff !important;
@@ -6242,6 +6296,38 @@ select.input:hover:not(:disabled) {
   margin: 0 !important;
   margin-inline-start: 0 !important;
   box-sizing: border-box !important;
+}
+
+@media (max-width: 400px) {
+  .patient-actions-2x2-grid {
+    gap: 6px !important;
+  }
+  .btn-patient-subaction {
+    font-size: 11.5px !important;
+    padding: 8px 5px !important;
+    gap: 4px !important;
+  }
+  .section-search-bar-pro {
+    padding: 12px !important;
+    border-radius: 14px !important;
+    margin-bottom: 14px !important;
+  }
+  input.search-pill-input,
+  .search-pill-input {
+    min-height: 44px !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    padding-right: 40px !important;
+    padding-left: 36px !important;
+    font-size: 13px !important;
+    border-radius: 12px !important;
+  }
+  .search-pill-icon {
+    right: 12px !important;
+  }
+  .search-pill-clear {
+    left: 10px !important;
+  }
 }
 
 .btn-patient-subaction:hover {
@@ -6576,6 +6662,10 @@ input.search-pill-input:focus,
   padding: 4px 12px;
   border-radius: 10px;
   border: 1px solid #dbe8d8;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  line-height: 1.45;
 }
 
 .search-latest-badge.rx-latest {
@@ -7598,4 +7688,362 @@ input.search-pill-input:focus,
   .sdc-stepper-num {
     font-size: 26px;
   }
+}
+
+/* ==========================================================================
+   Delete Appointment (Details Drawer) & Delete Client (Impact Preview Modal)
+   ========================================================================== */
+.btn-review-delete-appt {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-review-delete-appt:hover {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+
+.btn-review-delete-single {
+  width: 100%;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px dashed #fda4af;
+  background: #ffffff;
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-review-delete-single:hover {
+  background: #fff1f2;
+  border-style: solid;
+}
+
+.btn-patient-delete {
+  width: 100%;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1.5px solid #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-patient-delete:hover {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+
+.delete-confirm-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.delete-patient-header-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.delete-patient-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #183d33;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.delete-patient-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.delete-patient-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.delete-patient-phone {
+  font-size: 13px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.delete-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.delete-warning-banner.is-clean {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.delete-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.delete-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #475569;
+  flex-wrap: wrap;
+}
+
+.delete-summary-row strong {
+  color: #0f172a;
+}
+
+.patient-delete-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.impact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.impact-item.is-always,
+.impact-item.has-data {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+
+.impact-label {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.impact-count {
+  font-size: 13.5px;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.impact-item.is-always .impact-count,
+.impact-item.has-data .impact-count {
+  color: #be123c;
+}
+
+.patient-delete-details-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.patient-delete-details-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.patient-delete-details-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.patient-delete-details-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #1e293b;
+  flex-wrap: wrap;
+}
+
+.patient-delete-details-list li small {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.delete-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.btn-confirm-danger {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: none;
+  background: #be123c;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-confirm-danger:hover:not(:disabled) {
+  background: #9f1239;
+}
+
+.btn-confirm-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .patient-card-actions-layout {
+    width: 100%;
+    min-width: 0;
+  }
+  .btn-patient-delete {
+    min-height: 44px;
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .patient-role-badge-pill {
+    margin-inline-start: 0 !important;
+  }
+  .rx-uploaded-info-card {
+    padding: 12px 14px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .appointment-review,
+  .clinic-console.zoom-110 .appointment-review,
+  .clinic-console[data-admin-zoom='110'] .appointment-review {
+    width: 100% !important;
+    max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-right: none !important;
+    padding: 18px 16px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .patient-delete-impact-grid {
+    grid-template-columns: 1fr;
+  }
+  .delete-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .delete-modal-actions .btn-confirm-danger,
+  .delete-modal-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.appointment-meta-chip.is-subscription {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #86efac;
+  font-weight: 800;
+}
+
+.admin-patients-section,
+.patients-table-panel,
+.inbody-records-list {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.patients-list > div:not(.portal-empty) {
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+
+.admin-appointment-results:focus,
+.admin-appointment-results:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }

@@ -1,4 +1,4 @@
-import type { Availability } from '@future/shared';
+import { type Availability } from '@future/shared';
 import { DateTime } from 'luxon';
 import mongoose from 'mongoose';
 import { ApiError } from '../../lib/api-error.js';
@@ -8,13 +8,16 @@ import { Reservation } from '../../models/reservation.model.js';
 import { ServiceModel } from '../../models/service.model.js';
 import {
   cells,
+  clinicNowMinute,
   dayTurnGrid,
   isTurnMode,
   minutes,
+  nextSequentialTurnNumber,
   resolveBookingPlanning,
   resolveDayLimit,
   slotPolicy,
   timeString,
+  toTurnSnapshots,
 } from './policy.js';
 import { expirePending } from './reservations.js';
 
@@ -23,6 +26,8 @@ type ClinicDoc = ClinicRecord;
 /**
  * Turn mode: one slot per turn. A turn is taken as soon as any booking (website, front
  * desk, or an older duration-based booking) holds any minute inside it.
+ * Turn numbers are never pre-assigned to empty clock slots; they count sequentially
+ * starting from 1 as appointments are actually booked.
  */
 async function buildTurnSlots(params: {
   clinic: ClinicDoc;
@@ -30,10 +35,21 @@ async function buildTurnSlots(params: {
   ignoreAppointment?: string;
   allowPast?: boolean;
   allowClosedDay?: boolean;
+  allowActiveTurn?: boolean;
 }) {
-  const { clinic, date, ignoreAppointment, allowPast = false, allowClosedDay = false } = params;
+  const {
+    clinic,
+    date,
+    ignoreAppointment,
+    allowPast = false,
+    allowClosedDay = false,
+    allowActiveTurn = false,
+  } = params;
   const { grid, pace } = dayTurnGrid(clinic, date, { allowClosedDay });
-  const [locks, bookedCount] = await Promise.all([
+  const ignoreFilter = ignoreAppointment
+    ? { _id: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
+    : {};
+  const [locks, dayAppts] = await Promise.all([
     Reservation.find({
       provider: 'main',
       date,
@@ -43,33 +59,46 @@ async function buildTurnSlots(params: {
     })
       .select('minute')
       .lean(),
-    Appointment.countDocuments({
+    Appointment.find({
       date,
       status: { $in: ['pending', 'confirmed', 'completed'] },
-      ...(ignoreAppointment
-        ? { _id: { $ne: new mongoose.Types.ObjectId(ignoreAppointment) } }
-        : {}),
-    }),
+      ...ignoreFilter,
+    })
+      .select('_id time startMinute endMinute duration bookedDurationMinutes turnNumber status isQueueOnly')
+      .lean(),
   ]);
+  const now = DateTime.now();
+  const nowMinute = clinicNowMinute(clinic, date, now);
   const taken = new Set(locks.map((l) => l.minute));
+  const snapshots = toTurnSnapshots(dayAppts);
+  const nextTurnNumber = nextSequentialTurnNumber(snapshots);
+
   const slots: Availability['slots'] = grid.map((turn) => {
     const time = timeString(turn.start);
-    const policy = slotPolicy(clinic, date, time, turn.end - turn.start, DateTime.now(), {
+    const policy = slotPolicy(clinic, date, time, turn.end - turn.start, now, {
       allowPast,
       allowClosedDay,
     });
     const busy = cells(turn.start, turn.end).some((m) => taken.has(m));
+    // For the clinic desk, a turn whose window hasn't ended yet is still active right now.
+    const effectiveOk =
+      policy.ok || (allowActiveTurn && policy.reason === 'past' && turn.end > nowMinute);
+    const effectiveReason = busy
+      ? 'booked'
+      : effectiveOk
+        ? 'available'
+        : policy.reason;
+
     return {
       time,
       endTime: timeString(turn.end),
-      turnNumber: turn.turnNumber,
-      available: policy.ok && !busy,
-      reason: busy ? 'booked' : policy.ok ? 'available' : policy.reason,
+      available: effectiveOk && !busy,
+      reason: effectiveReason,
       bookedCount: busy ? 1 : 0,
       capacity: 1,
     };
   });
-  return { slots, bookedCount, pace, grid, taken };
+  return { slots, bookedCount: dayAppts.length, nextTurnNumber, pace, grid, taken };
 }
 
 async function buildUnifiedSlots(params: {
@@ -259,7 +288,7 @@ export async function availability(
     };
 
   if (turnMode) {
-    const { slots, bookedCount, pace } = await buildTurnSlots({
+    const { slots, bookedCount, nextTurnNumber, pace } = await buildTurnSlots({
       clinic,
       date,
       ignoreAppointment,
@@ -275,6 +304,7 @@ export async function availability(
         planning,
         mode: 'turns',
         turnPaceMinutes: pace,
+        nextTurnNumber,
         message: clinic.dailyLimit?.closedMessage || closedForCapacityMessage,
         dailyCapacity,
       };
@@ -287,6 +317,7 @@ export async function availability(
       planning,
       mode: 'turns',
       turnPaceMinutes: pace,
+      nextTurnNumber,
       message: slots.some((s) => s.available)
         ? 'اختاري دورك. الوقت الظاهر تقريبي لدخولك.'
         : 'لا توجد أدوار متاحة في هذا اليوم. اختاري يومًا آخر.',
@@ -371,32 +402,24 @@ export async function adminManualAvailability(
   const closedMessage = 'اليوم عطلة أسبوعية (متاح للتسجيل الإداري عند اللزوم).';
 
   if (isTurnMode(clinic)) {
-    const { slots, bookedCount, pace, grid } = await buildTurnSlots({
+    const { slots, bookedCount, nextTurnNumber, pace } = await buildTurnSlots({
       clinic,
       date,
       allowPast: false,
       allowClosedDay: !hours?.open,
+      allowActiveTurn: true,
     });
     const dailyCapacity = dailyCapacityFor(clinic, date, bookedCount);
     const hasOpenGridTurn = slots.some((s) => s.available);
 
     if (dailyCapacity?.isFull || !hasOpenGridTurn) {
-      const latestTurnDoc = await Appointment.findOne({
-        date,
-        status: { $in: ['pending', 'confirmed', 'completed'] },
-        turnNumber: { $ne: null },
-      })
-        .sort({ turnNumber: -1 })
-        .select('turnNumber')
-        .lean();
-      const nextTurnNum = Math.max(grid.length, bookedCount, latestTurnDoc?.turnNumber || 0) + 1;
       const activeHours = hours?.open ? hours : clinic.hours.find((h) => h.open);
       const anchorTime = activeHours?.end || '21:00';
 
       slots.push({
         time: anchorTime,
         endTime: anchorTime,
-        turnNumber: nextTurnNum,
+        turnNumber: nextTurnNumber,
         available: true,
         reason: 'available',
         bookedCount: 0,
@@ -414,6 +437,7 @@ export async function adminManualAvailability(
       planning,
       mode: 'turns',
       turnPaceMinutes: pace,
+      nextTurnNumber,
       message: hours?.open ? 'اختر دور المريض.' : closedMessage,
       dailyCapacity,
     };

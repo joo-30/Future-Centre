@@ -104,3 +104,28 @@ export function buildTurnGrid(hours: TurnHours, limit: number): TurnSlot[] {
 export function turnAt(grid: TurnSlot[], minute: number) {
   return grid.find((t) => minute >= t.start && minute < t.end) || null;
 }
+
+export interface TurnAppointmentSnapshot {
+  id: string;
+  startMinute: number;
+  endMinute: number;
+  turnNumber?: number | null;
+}
+
+/**
+ * Returns the next sequential turn number for a day based solely on actual active
+ * bookings (starting from 1, skipping any turn number already held by an active booking).
+ */
+export function nextSequentialTurnNumber(
+  appointments: Pick<TurnAppointmentSnapshot, 'turnNumber'>[],
+): number {
+  const used = new Set<number>();
+  for (const a of appointments) {
+    if (typeof a.turnNumber === 'number' && a.turnNumber > 0) {
+      used.add(a.turnNumber);
+    }
+  }
+  let candidate = appointments.length + 1;
+  while (used.has(candidate)) candidate++;
+  return candidate;
+}

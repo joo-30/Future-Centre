@@ -639,3 +639,276 @@
     justify-content: center;
   }
 }
+
+/* 3. Body Sculpting, Devices & Injections Showcase (Cohesive with Programs Sanctuary) */
+.programs-sculpting-section {
+  margin-top: 44px;
+  padding-top: 38px;
+  border-top: 1px solid #d8dec8;
+  scroll-margin-block-start: 100px;
+}
+
+.programs-sculpting-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.programs-sculpting-head h2 {
+  margin: 0;
+  font-size: clamp(25px, 2.6vw, 35px);
+  line-height: 1.3;
+  font-weight: 900;
+  color: #103629;
+}
+
+.programs-sculpting-subblock {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.programs-sculpting-subblock + .programs-sculpting-subblock {
+  margin-top: 32px;
+}
+
+.programs-sculpting-subhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.programs-sculpting-subicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #edf3df;
+  border: 1px solid #d7e2c1;
+  color: #10382a;
+  flex-shrink: 0;
+}
+
+.programs-sculpting-subhead h3 {
+  margin: 0;
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.35;
+  font-weight: 900;
+  color: #103629;
+}
+
+.programs-sculpting-subhead p {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #465f4e;
+}
+
+.programs-sculpting-grid {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.programs-sculpting-grid.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.programs-sculpting-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Deep Emerald Injection Cards (Matching .programs-spotlight-card) */
+.programs-sculpt-injection-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 28px 28px 24px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(228, 238, 167, 0.14), transparent 46%),
+    linear-gradient(135deg, #10382a 0%, #0b2d21 58%, #072118 100%);
+  border: 1px solid #164937;
+  color: #fcf7e9;
+  box-shadow: 0 18px 40px -22px rgba(16, 54, 41, 0.45);
+  min-width: 0;
+  scroll-margin-block-start: 110px;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.programs-sculpt-injection-card:hover {
+  transform: translateY(-2px);
+  border-color: #2b6e55;
+}
+
+.programs-sculpt-injection-card.is-targeted {
+  border-color: #e4eea7;
+  box-shadow:
+    0 0 0 3px rgba(228, 238, 167, 0.45),
+    0 20px 44px -20px rgba(16, 54, 41, 0.55);
+}
+
+.programs-sculpt-injection-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.programs-sculpt-injection-top h4 {
+  margin: 2px 0 0;
+  font-size: clamp(21px, 1.85vw, 25px);
+  line-height: 1.32;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.programs-sculpt-injection-paired {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(228, 238, 167, 0.18);
+}
+
+.programs-sculpt-paired-heading {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #e4eea7;
+}
+
+.programs-sculpt-paired-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.programs-sculpt-paired-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  font-weight: 600;
+  color: #f3f7ed;
+}
+
+.programs-sculpt-paired-list svg {
+  color: #e4eea7;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.programs-sculpt-injection-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.programs-sculpt-injection-foot .programs-spotlight-cta {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.programs-sculpt-wa-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Warm Linen Device Cards (Extending .programs-trio-card) */
+.programs-sculpt-device-card {
+  scroll-margin-block-start: 110px;
+  cursor: pointer;
+}
+
+.programs-sculpt-device-card .programs-trio-top {
+  flex: 1;
+}
+
+.programs-sculpt-device-card .programs-trio-includes {
+  margin-top: auto;
+}
+
+.programs-sculpt-device-card::after {
+  display: none;
+}
+
+.programs-sculpt-device-card.is-targeted {
+  border-color: #10382a;
+  box-shadow:
+    0 0 0 3px rgba(16, 56, 42, 0.16),
+    0 18px 34px -18px rgba(16, 54, 41, 0.34);
+}
+
+.programs-sculpt-device-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.programs-sculpt-device-top h4 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.35;
+  font-weight: 900;
+  color: #103629;
+}
+
+@media (max-width: 960px) {
+  .programs-sculpting-grid.is-three {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .programs-sculpting-grid.is-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .programs-sculpting-section {
+    margin-top: 32px;
+    padding-top: 28px;
+  }
+
+  .programs-sculpting-subhead {
+    align-items: flex-start;
+  }
+
+  .programs-sculpt-injection-card {
+    padding: 22px 18px 20px;
+  }
+
+  .programs-sculpt-injection-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .programs-sculpt-injection-foot .programs-spotlight-cta,
+  .programs-sculpt-injection-foot .programs-spotlight-details {
+    width: 100%;
+    justify-content: center;
+  }
+}
