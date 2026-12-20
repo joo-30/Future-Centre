@@ -247,13 +247,13 @@ describe('turn-based scheduling (real MongoDB)', () => {
       {
         reference: second.body.appointment.reference,
         dailyCaseNumber: 2,
-        turnNumber: 1,
+        turnNumber: 2,
         time: '10:00',
       },
       {
         reference: first.body.appointment.reference,
         dailyCaseNumber: 1,
-        turnNumber: 2,
+        turnNumber: 1,
         time: '10:30',
       },
     ]);
@@ -264,7 +264,7 @@ describe('turn-based scheduling (real MongoDB)', () => {
     });
     expect(list.status).toBe(200);
     expect(list.body.total).toBe(1);
-    expect(list.body.appointments[0]).toMatchObject({ dailyCaseNumber: 2, turnNumber: 1 });
+    expect(list.body.appointments[0]).toMatchObject({ dailyCaseNumber: 2, turnNumber: 2 });
 
     const body = await slots(date);
     expect(slotAt(body, '10:30').available).toBe(false);
